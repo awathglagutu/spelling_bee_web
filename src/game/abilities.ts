@@ -19,11 +19,11 @@ export interface EffectInfo {
 export const EFFECTS: Record<EffectId, EffectInfo> = {
   none: { label: 'No effect (cosmetic)', kind: 'passive', powerLabel: '', defaultPower: 0, summary: 'No gameplay effect.' },
   'speed-duel': {
-    label: 'Speed Typing duel',
+    label: 'Typing race',
     kind: 'passive',
     powerLabel: 'Players left when it triggers',
     defaultPower: 2,
-    summary: 'When only this many players are left (and this character is one of them), the match switches to Speed Typing: the word is shown on screen and the timer is short.',
+    summary: 'When only this many players are left (and this character is one of them), the match becomes a Typing Race: everyone types a running paragraph while an eraser wipes it from behind, speeding up to 150 wpm. Whoever gets caught is out.',
   },
   'extra-life': {
     label: 'Extra lives',
@@ -47,11 +47,11 @@ export const EFFECTS: Record<EffectId, EffectInfo> = {
     summary: 'When half your time has passed, some of the letters you haven’t typed yet appear in their places.',
   },
   'fatal-edge': {
-    label: 'Fatal edge',
-    kind: 'passive',
-    powerLabel: '',
-    defaultPower: 0,
-    summary: 'While this character is still in the match, opponents are eliminated the moment they type a wrong letter, without pressing Enter.',
+    label: 'Fatal edge (mark a rival)',
+    kind: 'active',
+    powerLabel: 'Rounds to recharge',
+    defaultPower: 3,
+    summary: 'Press the ability key to mark a random rival: until their turn ends, one wrong letter eliminates them instantly. Recharges every few rounds. Double-edged: the holder is always under this rule.',
   },
 };
 

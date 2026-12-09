@@ -31,6 +31,7 @@ export function splashScreen(root: HTMLElement) {
     const p = store.get();
     setLevels(p.settings.volume);
     music.setVolume(p.settings.volume.music);
+    music.setMatchLevel(p.settings.volume.match);
     music.setEnabled(p.musicOn);
     const c = characterById(p.characterId);
     music.play(c.id, themeTrack(c.theme));

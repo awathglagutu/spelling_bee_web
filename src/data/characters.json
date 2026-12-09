@@ -36,7 +36,7 @@
       },
       "ability": {
         "name": "Alternate Gameplay",
-        "desc": "Changes Spelling Bee to Speed Typing when only 2 player left",
+        "desc": "When only 2 players are left, the match becomes a typing race. Outrun the eraser — it speeds up to 150 wpm.",
         "effect": "speed-duel",
         "power": 2
       },
@@ -227,8 +227,9 @@
       },
       "ability": {
         "name": "Fatal Edge",
-        "desc": "One wrong letter equals death",
-        "effect": "fatal-edge"
+        "desc": "Tab: mark a random rival — one wrong letter and they’re out. Recharges every 3 rounds. Double-edged: Akame is always under it.",
+        "effect": "fatal-edge",
+        "power": 3
       },
       "placeholder": {
         "hair": "spiky",

@@ -77,7 +77,7 @@ export function openSettingsPanel() {
     <div class="vol" data-vol="${key}" style="--v:${value}">
       <div class="vol-bars">${Array.from({ length: 20 }, (_, i) => `<i style="--i:${i}"></i>`).join('')}</div>
       <input type="range" min="0" max="100" value="${Math.round(value * 100)}" aria-label="${key} volume" />
-      <span class="vol-num">${Math.round(value * 100)}</span>
+      <span class="vol-num">${key === 'match' && value === 0 ? 'Off' : Math.round(value * 100)}</span>
     </div>`;
 
   // ---------- sections ----------
@@ -90,6 +90,7 @@ export function openSettingsPanel() {
         ${row('Master', 'Everything at once.', volume('master', s.volume.master))}
         ${row('Music', 'Character themes on the menu.', volume('music', s.volume.music))}
         ${row('Music on menu', 'Same as the ♪ button on the main page.', toggle('musicOn', store.get().musicOn))}
+        ${row('Music during matches', 'How loud the music stays while you play, compared to the menu. All the way down turns it off.', volume('match', s.volume.match), 'set-row--match')}
         ${row('Sound effects', 'Clicks, typing, eliminations.', volume('sfx', s.volume.sfx))}
         ${row('Narrator', 'The voice reading each word.', volume('voice', s.volume.voice))}
       </section>
@@ -291,7 +292,7 @@ export function openSettingsPanel() {
     if (vol) {
       const v = Number(inp.value) / 100;
       vol.style.setProperty('--v', String(v));
-      $(vol, '.vol-num').textContent = inp.value;
+      $(vol, '.vol-num').textContent = vol.dataset.vol === 'match' && inp.value === '0' ? 'Off' : inp.value;
       set({ volume: { ...S().volume, [vol.dataset.vol!]: v } });
     }
   });
