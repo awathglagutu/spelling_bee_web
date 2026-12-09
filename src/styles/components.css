@@ -1,3 +1,29 @@
+/* ---------- character art inside a frame ----------
+   x / y / scale come from characters.json and are measured in % of the
+   frame's height (cqh), so framing holds when a card gets wider. */
+.art {
+  position: absolute;
+  inset: 0;
+  display: block;
+  container-type: size;
+  pointer-events: none;
+}
+.art-img {
+  position: absolute;
+  height: calc(var(--scale, 1) * 100cqh);
+  width: auto;
+  max-width: none;
+  left: calc(50% + var(--x, 0) * 1cqh);
+  top: calc(var(--y, 0) * 1cqh);
+  transform: translateX(-50%);
+  user-select: none;
+  -webkit-user-drag: none;
+}
+.art--locked img.art-img {
+  filter: brightness(0);
+  opacity: 0.9;
+}
+
 /* ---------- slanted buttons ---------- */
 .btn {
   position: relative;

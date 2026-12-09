@@ -25,18 +25,12 @@
     repeating-linear-gradient(-62deg, transparent 0 22px, rgba(255, 255, 255, 0.025) 22px 23px);
   pointer-events: none;
 }
-.menu-art .menu-portrait {
-  position: absolute;
-  left: 50%;
-  bottom: 0;
-  height: 112%;
-  width: auto;
-  bottom: -14%;
-  transform: translateX(-50%) skewX(var(--skew-soft-inv));
-  animation: float 6s ease-in-out infinite;
+.menu-art > .art {
+  inset: 0 -12%;
+  transform: skewX(var(--skew-soft-inv));
 }
-img.menu-portrait {
-  object-fit: contain;
+.menu-art .art-img {
+  animation: float 6s ease-in-out infinite;
 }
 @keyframes float {
   50% {
@@ -93,12 +87,8 @@ img.menu-portrait {
   background: #0c0c10;
   border: 1px solid var(--line-2);
 }
-.badge-avatar .avatar-portrait {
-  position: absolute;
-  width: 220%;
-  height: auto;
-  left: -60%;
-  top: -98%;
+.badge-avatar > .art {
+  inset: 0 -10px;
   transform: skewX(var(--skew-inv));
 }
 .badge-text {
@@ -182,7 +172,7 @@ img.menu-portrait {
   transform: rotate(45deg) scale(1.07);
   box-shadow:
     0 0 0 1px #fff,
-    0 0 0 8px rgba(124, 92, 255, 0.25),
+    0 0 0 8px color-mix(in srgb, var(--accent) 25%, transparent),
     0 30px 90px -10px var(--accent-glow);
 }
 .play-btn:hover .diamond-inner {

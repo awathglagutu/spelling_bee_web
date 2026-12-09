@@ -1,7 +1,7 @@
 /**
  * Placeholder character portraits, drawn as monochrome ink-style SVG busts so
  * the UI has something that matches the sketches until the real art is ready.
- * Replace by setting `art` on a character in data/characters.ts.
+ * Replaced by setting "image" for a character in data/characters.json.
  */
 
 export interface PortraitSpec {
@@ -135,10 +135,4 @@ export function portraitSVG(spec: PortraitSpec, opts: { locked?: boolean; classN
   if (spec.ponytail) out.push(p('M126 90 L140 80 L138 98 L152 104 L134 106 Z', ink, 1.4));
 
   return `<svg class="${opts.className ?? 'portrait'}" viewBox="0 0 200 300" preserveAspectRatio="xMidYMin slice" aria-hidden="true">${out.join('')}</svg>`;
-}
-
-/** Character art: the real image if one is set, otherwise the placeholder portrait. */
-export function characterArt(c: { art?: string; portrait: PortraitSpec; locked?: boolean }, className = 'portrait') {
-  if (c.art) return `<img class="${className}" src="${c.art}" alt="" draggable="false">`;
-  return portraitSVG(c.portrait, { locked: c.locked, className });
 }

@@ -125,7 +125,7 @@ kbd {
   text-transform: uppercase;
   padding: 2px 8px;
   border-radius: 999px;
-  background: rgba(124, 92, 255, 0.16);
+  background: color-mix(in srgb, var(--accent) 16%, transparent);
   color: var(--accent-2);
   vertical-align: middle;
 }
@@ -148,17 +148,13 @@ kbd {
 .bg-art.is-in {
   opacity: 1;
 }
-.bg-art .bg-portrait {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
+
 .bg-lines {
   position: absolute;
   inset: -50%;
   background:
     repeating-linear-gradient(-62deg, transparent 0 160px, rgba(255, 255, 255, 0.022) 160px 161px),
-    linear-gradient(118deg, transparent 0 46%, rgba(124, 92, 255, 0.08) 46% 46.15%, transparent 46.15%),
+    linear-gradient(118deg, transparent 0 46%, color-mix(in srgb, var(--accent) 8%, transparent) 46% 46.15%, transparent 46.15%),
     linear-gradient(118deg, transparent 0 58%, rgba(255, 255, 255, 0.04) 58% 58.08%, transparent 58.08%);
   animation: drift 40s linear infinite;
 }

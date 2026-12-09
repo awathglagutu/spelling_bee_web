@@ -35,7 +35,8 @@ src/
   main.ts                 starts the app, registers screens
   core/                   router (screen wipes), saved profile, DOM helpers
   data/
-    characters.ts         characters: name, art, menu theme, planned ability
+    characters.json       characters: name, image framing, theme, planned ability
+    character-schema.ts   what each field in characters.json means
     difficulties.ts       EZ / NORM / HARD / EXT / MAST settings
     words.json            word list (converted from the Java words.txt)
   screens/
@@ -46,24 +47,53 @@ src/
     panels/               difficulty, settings (name), multiplayer host/join
   audio/
     music.ts              per-character menu music (crossfades)
+    presets.ts            generated placeholder tunes
     narrator.ts           reads the word (recordings first, text-to-speech fallback)
     sfx.ts                UI sounds
   net/room.ts             multiplayer rooms with one-time codes (simulated for now)
   game/bot.ts             placeholder opponents
-  ui/                     overlays, icons, placeholder portraits
+  ui/                     overlays, icons, character art (art.ts), placeholder portraits
+  studio/                 the character studio page (dev only)
+public/characters/<id>/   each character's image and music
   styles/                 tokens.css holds all colours, fonts and the slant angle
 ```
 
-## Customising
+## Characters: images, framing and theme
 
-- **Character art**: drop an image in `public/assets/characters/` and set `art: '/assets/characters/rin.png'` on the character in `src/data/characters.ts`. Tall transparent PNGs (about 2:3) work best. Until then, a generated ink-style placeholder is drawn.
-- **Character music**: put a track in `public/assets/music/` and add `src: '/assets/music/rin.mp3'` to that character's `theme`. It loops and crossfades when the player switches characters. Without a file, a small generated tune plays.
+Everything about a character lives in two places:
+
+- `src/data/characters.json`: name, title, ability, accent colour, music, and how the image is framed.
+- `public/characters/<id>/`: that character's image and music files (e.g. `public/characters/rin/art.png`).
+
+The easy way to edit them is the **character studio**. Run `npm run dev` and open **http://localhost:5173/studio.html**:
+
+1. Pick a character on the left (or add a new one by typing an id and pressing **Add**).
+2. Drop an image onto the **Image** box. It's copied into `public/characters/<id>/` for you.
+3. Line it up in each of the four frames (main menu, character select, match lineup, profile badge):
+   drag to move, scroll to zoom, arrow keys to nudge (Shift for bigger steps), `+`/`-` to zoom, `Ctrl+Z` to undo.
+   The sliders show exact numbers; "Copy framing from" reuses one frame's framing as a starting point.
+4. In **Theme**, set the accent colour, the song title, and drop a music file (or pick a generated tune).
+   **Preview** plays it.
+5. Press **Save** (`Ctrl+S`), then reload the game tab to see it.
+
+Saving writes `characters.json` and keeps the previous version as `characters.backup.json` (not committed).
+Re-exporting an image with the same file name and dropping it again replaces it and keeps your framing.
+
+Framing numbers are measured in % of the frame's height: `x` moves left/right from the centre, `y` is the gap from the
+frame's top to the image's top, and `scale` is image height ÷ frame height. You can also edit them directly in `characters.json`.
+
+Tips: tall PNGs with a transparent background look best. Set `"locked": true` to show a character as a black silhouette
+that can't be picked yet.
+
+## Other customising
+
 - **Narrator voice**: put recordings in `public/assets/voice/` and set `"audio": "/assets/voice/abolish.mp3"` on each word in `src/data/words.json`. Words without a recording use the browser's text-to-speech.
-- **Colours / fonts / slant**: `src/styles/tokens.css`.
+- **Colours / fonts / slant**: `src/styles/tokens.css` (the accent colour is set per character).
 - **Difficulty tuning**: `src/data/difficulties.ts` (time per word, word length, hints, replays).
+- **Generated tunes**: `src/audio/presets.ts`.
 
 ## Next steps
 
 - **Multiplayer server**: replace `createRoom` / `joinRoom` in `src/net/room.ts` with a WebSocket version (for example a small Node server, or a hosted service). The game screen only uses the `Room` interface, so the UI doesn't need to change.
 - **Bots**: replace `src/game/bot.ts` with the real bot behaviour.
-- **Character abilities**: each character already has an `ability` entry; the match loop in `screens/game.ts` is where they would hook in (e.g. freezing the timer, adding a second word).
+- **Character abilities**: each character already has an `ability` entry in `characters.json`; the match loop in `screens/game.ts` is where they would hook in (e.g. freezing the timer, adding a second word).

@@ -1,0 +1,684 @@
+/**
+ * Character studio — a development tool for lining up character images and
+ * editing each character's theme. Open /studio.html while `npm run dev` runs.
+ *
+ * The previews use the same drawing code (ui/art.ts) and the same framing
+ * maths as the game, so what you see here is what the game shows.
+ */
+import '../styles/tokens.css';
+import '../styles/components.css';
+import './studio.css';
+import { h, $, $$, esc } from '../core/dom';
+import { artHTML } from '../ui/art';
+import { icons } from '../ui/icons';
+import {
+  normalizeCharacter,
+  applyAccent,
+  DEFAULT_FRAMES,
+  FRAME_NAMES,
+  FRAME_LABELS,
+  type Character,
+  type FrameName,
+  type Framing,
+} from '../data/character-schema';
+import { PRESET_NAMES, themeTrack } from '../audio/presets';
+import { unlock } from '../audio/engine';
+import { music } from '../audio/music';
+
+// ---------- preview frames (same proportions and slant as in the game) ----------
+interface PreviewDef {
+  w: number;
+  h: number;
+  skew: number;
+  inset: string;
+  label: string;
+  state?: 'dim' | 'bright' | 'active';
+  plate?: boolean;
+}
+const PREVIEWS: Record<FrameName, PreviewDef[]> = {
+  menu: [{ w: 262, h: 376, skew: -8, inset: '-12%', label: 'Left panel on the main menu' }],
+  select: [
+    { w: 132, h: 330, skew: -8, inset: '-20%', label: 'Normal', state: 'dim', plate: true },
+    { w: 198, h: 330, skew: -8, inset: '-20%', label: 'Hovered / selected', state: 'bright', plate: true },
+  ],
+  match: [
+    { w: 146, h: 194, skew: -8, inset: '-18%', label: 'Waiting', state: 'dim', plate: true },
+    { w: 228, h: 194, skew: -8, inset: '-18%', label: 'Their turn', state: 'active', plate: true },
+  ],
+  avatar: [{ w: 96, h: 96, skew: -12, inset: '-25%', label: 'Top-left of the main menu' }],
+};
+
+const LIMITS = {
+  x: { min: -150, max: 150, step: 0.1 },
+  y: { min: -250, max: 150, step: 0.1 },
+  scale: { min: 0.1, max: 8, step: 0.01 },
+};
+
+// ---------- state ----------
+let chars: Character[] = [];
+let savedJSON = '';
+let cur = 0;
+let frame: FrameName = 'menu';
+let files: { images: string[]; audio: string[] } = { images: [], audio: [] };
+const bust: Record<string, string> = {};
+const history: string[] = [];
+let lastEdit = 0;
+
+const char = () => chars[cur];
+const round = (n: number, d = 1) => Math.round(n * 10 ** d) / 10 ** d;
+const snapshotJSON = () => JSON.stringify({ characters: chars }, null, 2);
+
+/** Remember the state before an edit so Ctrl+Z can bring it back. */
+function beginEdit() {
+  const now = performance.now();
+  if (now - lastEdit > 600) {
+    const s = JSON.stringify(chars);
+    if (history[history.length - 1] !== s) history.push(s);
+    if (history.length > 80) history.shift();
+  }
+  lastEdit = now;
+}
+function undo() {
+  const prev = history.pop();
+  if (!prev) return toast('Nothing to undo');
+  chars = JSON.parse(prev);
+  cur = Math.min(cur, chars.length - 1);
+  renderAll();
+  toast('Undone');
+}
+
+// ---------- layout ----------
+const app = document.getElementById('studio')!;
+app.append(
+  h(`
+<div class="st">
+  <header class="st-top">
+    <div class="st-brand">
+      <span class="st-logo"></span>
+      <div><b>Character Studio</b><small>Saves to src/data/characters.json · files go in public/characters/&lt;id&gt;/</small></div>
+    </div>
+    <div class="st-top-right">
+      <span class="st-status js-status"></span>
+      <a class="btn btn--ghost" href="/" target="_blank" rel="noopener">Open game</a>
+      <button class="btn btn--primary js-save">Save <kbd>Ctrl S</kbd></button>
+    </div>
+  </header>
+
+  <aside class="st-list">
+    <span class="eyebrow">Characters</span>
+    <div class="st-items js-list"></div>
+    <form class="st-new js-new" autocomplete="off">
+      <input class="st-input" placeholder="new character id" maxlength="32" />
+      <button class="btn btn--ghost" type="submit">Add</button>
+    </form>
+    <p class="st-hint js-new-err">Lowercase letters, numbers and dashes. Becomes the folder name.</p>
+  </aside>
+
+  <main class="st-main">
+    <section class="st-card st-framing">
+      <div class="st-card-head">
+        <div><span class="eyebrow">Framing</span><h2 class="js-char-name"></h2></div>
+        <p class="st-hint">Drag to move · Scroll to zoom · Arrow keys nudge (Shift = bigger) · <kbd>+</kbd>/<kbd>−</kbd> zoom · <kbd>Ctrl Z</kbd> undo</p>
+      </div>
+      <div class="st-previews js-previews"></div>
+      <div class="st-controls">
+        <div class="st-tabs js-tabs">
+          ${FRAME_NAMES.map((f) => `<button class="st-tab" data-frame="${f}">${FRAME_LABELS[f]}</button>`).join('')}
+        </div>
+        ${(['x', 'y', 'scale'] as const)
+          .map(
+            (k) => `
+          <label class="st-slider">
+            <span>${k === 'x' ? 'Left / right' : k === 'y' ? 'Up / down' : 'Size'}</span>
+            <input type="range" data-k="${k}" min="${LIMITS[k].min}" max="${LIMITS[k].max}" step="${LIMITS[k].step}" />
+            <input class="st-input st-num" type="number" data-k="${k}" step="${LIMITS[k].step}" />
+          </label>`,
+          )
+          .join('')}
+        <div class="st-row">
+          <button class="btn btn--ghost js-fit">Fit to frame height</button>
+          <button class="btn btn--ghost js-reset">Reset to default</button>
+          <label class="st-copy">Copy framing from
+            <select class="st-input js-copy"><option value="">choose…</option>${FRAME_NAMES.map((f) => `<option value="${f}">${FRAME_LABELS[f]}</option>`).join('')}</select>
+          </label>
+        </div>
+      </div>
+    </section>
+
+    <div class="st-grid">
+      <section class="st-card">
+        <span class="eyebrow">Image</span>
+        <label class="st-field"><span>Image file</span><select class="st-input js-image"></select></label>
+        <div class="st-drop js-drop-image" tabindex="0">
+          ${icons.join}<b>Drop an image here</b><small>or click to choose · PNG with a transparent background works best</small>
+        </div>
+        <p class="st-hint js-image-info"></p>
+      </section>
+
+      <section class="st-card">
+        <span class="eyebrow">Theme</span>
+        <label class="st-field"><span>Accent colour</span>
+          <span class="st-color"><input type="color" class="js-accent" /><input class="st-input js-accent-hex" maxlength="7" /></span>
+        </label>
+        <label class="st-field"><span>Song title (shown in the menu)</span><input class="st-input js-song" /></label>
+        <label class="st-field"><span>Music file</span><select class="st-input js-music"></select></label>
+        <label class="st-field js-gen-wrap"><span>Generated tune (used when there is no music file)</span><select class="st-input js-gen">${PRESET_NAMES.map((p) => `<option>${p}</option>`).join('')}</select></label>
+        <div class="st-drop st-drop--small js-drop-music" tabindex="0">${icons.note}<b>Drop a music file</b><small>MP3 / OGG · it will loop</small></div>
+        <div class="st-row"><button class="btn btn--ghost js-play">${icons.play} Preview</button><button class="btn btn--ghost js-stop">Stop</button></div>
+      </section>
+
+      <section class="st-card">
+        <span class="eyebrow">Details</span>
+        <label class="st-field"><span>Name</span><input class="st-input js-name" maxlength="24" /></label>
+        <label class="st-field"><span>Title</span><input class="st-input js-title" maxlength="40" /></label>
+        <label class="st-field"><span>Ability name</span><input class="st-input js-ability" maxlength="40" /></label>
+        <label class="st-field"><span>Ability description</span><textarea class="st-input js-ability-desc" rows="2" maxlength="160"></textarea></label>
+        <label class="st-check"><input type="checkbox" class="js-locked" /> Locked (shown as a black silhouette, can't be picked)</label>
+        <div class="st-row st-row--end"><button class="btn btn--ghost st-danger js-remove">Remove character</button></div>
+      </section>
+    </div>
+  </main>
+  <input type="file" class="js-file" accept="image/*,audio/*" hidden />
+  <div class="st-toast js-toast"></div>
+</div>`),
+);
+
+const root = app.firstElementChild as HTMLElement;
+let toastTimer = 0;
+function toast(msg: string, bad = false) {
+  const t = $(root, '.js-toast');
+  t.textContent = msg;
+  t.classList.toggle('is-bad', bad);
+  t.classList.add('is-in');
+  clearTimeout(toastTimer);
+  toastTimer = window.setTimeout(() => t.classList.remove('is-in'), 2200);
+}
+
+// ---------- rendering ----------
+function renderList() {
+  $(root, '.js-list').innerHTML = chars
+    .map(
+      (c, i) => `
+    <div class="st-item ${i === cur ? 'is-current' : ''}" data-i="${i}">
+      <button class="st-item-main" data-act="pick">
+        <span class="st-thumb">${artHTML(c, 'avatar', { cacheBust: bust[c.image] })}</span>
+        <span class="st-item-text"><b>${esc(c.name)}</b><small>${esc(c.id)}${c.locked ? ' · locked' : ''}${c.image ? '' : ' · placeholder'}</small></span>
+      </button>
+      <span class="st-item-move">
+        <button data-act="up" aria-label="Move up" ${i === 0 ? 'disabled' : ''}>▲</button>
+        <button data-act="down" aria-label="Move down" ${i === chars.length - 1 ? 'disabled' : ''}>▼</button>
+      </span>
+    </div>`,
+    )
+    .join('');
+}
+
+function renderPreviews() {
+  const c = char();
+  $(root, '.js-char-name').textContent = `${c.name} · ${c.title}`;
+  $(root, '.js-previews').innerHTML = FRAME_NAMES.map(
+    (f) => `
+    <div class="st-group ${f === frame ? 'is-current' : ''}" data-frame="${f}">
+      <div class="st-group-row">
+        ${PREVIEWS[f]
+          .map(
+            (p) => `
+          <figure class="pv pv--${f} ${p.state ? `pv--${p.state}` : ''}" data-frame="${f}">
+            <div class="pv-box" style="width:${p.w}px;height:${p.h}px;--pv-skew:${p.skew}deg">
+              <div class="pv-layer" style="inset:0 ${p.inset}">${artHTML(c, f, { cacheBust: bust[c.image] })}</div>
+              ${f === 'menu' || p.plate ? '<div class="pv-shade"></div>' : ''}
+              ${p.plate ? `<div class="pv-plate"><b>${esc(c.name)}</b>${f === 'match' ? '<span>3</span>' : ''}</div>` : ''}
+            </div>
+            ${p.label ? `<figcaption>${p.label}</figcaption>` : ''}
+          </figure>`,
+          )
+          .join('')}
+      </div>
+      <span class="st-group-label">${FRAME_LABELS[f]}</span>
+    </div>`,
+  ).join('');
+
+  const img = $(root, '.js-previews img.art-img') as HTMLImageElement | null;
+  const info = $(root, '.js-image-info');
+  if (!c.image) info.textContent = 'Using the generated placeholder drawing.';
+  else if (img) {
+    const show = () => (info.textContent = img.naturalWidth ? `${c.image} · ${img.naturalWidth} × ${img.naturalHeight}px` : `${c.image} · could not load`);
+    img.complete ? show() : img.addEventListener('load', show, { once: true });
+    img.addEventListener('error', () => (info.textContent = `${c.image} · file not found`), { once: true });
+  }
+}
+
+/** Fast path while dragging: only update the numbers on the existing previews. */
+function updateFrame(f: FrameName) {
+  const v = char().frames[f];
+  $$(root, `.pv--${f} .art`).forEach((a) => {
+    a.style.setProperty('--x', String(v.x));
+    a.style.setProperty('--y', String(v.y));
+    a.style.setProperty('--scale', String(v.scale));
+  });
+  if (f === 'avatar') {
+    const t = $(root, `.st-item[data-i="${cur}"] .st-thumb .art`);
+    t?.style.setProperty('--x', String(v.x));
+    t?.style.setProperty('--y', String(v.y));
+    t?.style.setProperty('--scale', String(v.scale));
+  }
+  if (f === frame) renderControls();
+  updateStatus();
+}
+
+function renderControls() {
+  const v = char().frames[frame];
+  $$(root, '.st-tab').forEach((t) => t.classList.toggle('is-current', t.dataset.frame === frame));
+  $$(root, '.st-group').forEach((g) => g.classList.toggle('is-current', g.dataset.frame === frame));
+  $$<HTMLInputElement>(root, '.st-controls input[data-k]').forEach((inp) => {
+    if (document.activeElement === inp && inp.type === 'number') return;
+    const k = inp.dataset.k as keyof Framing;
+    inp.value = String(k === 'scale' ? round(v[k], 3) : round(v[k], 1));
+  });
+}
+
+function optionList(paths: string[], current: string, emptyLabel: string) {
+  const all = current && !paths.includes(current) ? [current, ...paths] : paths;
+  return [`<option value="">${emptyLabel}</option>`, ...all.map((p) => `<option value="${esc(p)}" ${p === current ? 'selected' : ''}>${esc(p.split('/').pop()!)}</option>`)].join('');
+}
+
+function renderDetails() {
+  const c = char();
+  $<HTMLSelectElement>(root, '.js-image').innerHTML = optionList(files.images, c.image, 'Placeholder drawing');
+  $<HTMLSelectElement>(root, '.js-music').innerHTML = optionList(files.audio, c.theme.music, 'Generated tune');
+  $<HTMLSelectElement>(root, '.js-gen').value = c.theme.generated;
+  $(root, '.js-gen-wrap').classList.toggle('is-muted', !!c.theme.music);
+  $<HTMLInputElement>(root, '.js-accent').value = c.accent;
+  $<HTMLInputElement>(root, '.js-accent-hex').value = c.accent;
+  $<HTMLInputElement>(root, '.js-song').value = c.theme.title;
+  $<HTMLInputElement>(root, '.js-name').value = c.name;
+  $<HTMLInputElement>(root, '.js-title').value = c.title;
+  $<HTMLInputElement>(root, '.js-ability').value = c.ability.name;
+  $<HTMLTextAreaElement>(root, '.js-ability-desc').value = c.ability.desc;
+  $<HTMLInputElement>(root, '.js-locked').checked = c.locked;
+  applyAccent(c.accent);
+}
+
+function updateStatus() {
+  const dirty = snapshotJSON() !== savedJSON;
+  const s = $(root, '.js-status');
+  s.textContent = dirty ? '● Unsaved changes' : 'All changes saved';
+  s.classList.toggle('is-dirty', dirty);
+}
+
+async function loadFiles() {
+  try {
+    const r = await fetch(`/__studio/files?id=${encodeURIComponent(char().id)}`);
+    files = r.ok ? await r.json() : { images: [], audio: [] };
+  } catch {
+    files = { images: [], audio: [] };
+  }
+}
+
+async function renderAll() {
+  renderList();
+  renderPreviews();
+  renderControls();
+  await loadFiles();
+  renderDetails();
+  updateStatus();
+}
+
+// ---------- framing interactions ----------
+function setFraming(f: FrameName, v: Partial<Framing>) {
+  const fr = char().frames[f];
+  if (v.x !== undefined) fr.x = round(Math.min(LIMITS.x.max, Math.max(LIMITS.x.min, v.x)), 2);
+  if (v.y !== undefined) fr.y = round(Math.min(LIMITS.y.max, Math.max(LIMITS.y.min, v.y)), 2);
+  if (v.scale !== undefined) fr.scale = round(Math.min(LIMITS.scale.max, Math.max(LIMITS.scale.min, v.scale)), 4);
+  updateFrame(f);
+}
+
+function selectFrame(f: FrameName) {
+  frame = f;
+  renderControls();
+}
+
+const previews = $(root, '.js-previews');
+let drag: { f: FrameName; x: number; y: number; hgt: number } | null = null;
+
+previews.addEventListener('pointerdown', (e) => {
+  const pv = (e.target as Element).closest<HTMLElement>('.pv');
+  if (!pv) return;
+  const f = pv.dataset.frame as FrameName;
+  selectFrame(f);
+  const layer = $(pv, '.pv-layer');
+  beginEdit();
+  drag = { f, x: e.clientX, y: e.clientY, hgt: layer.getBoundingClientRect().height };
+  pv.setPointerCapture(e.pointerId);
+  pv.classList.add('is-dragging');
+  e.preventDefault();
+});
+previews.addEventListener('pointermove', (e) => {
+  if (!drag) return;
+  const fr = char().frames[drag.f];
+  const dx = ((e.clientX - drag.x) / drag.hgt) * 100;
+  const dy = ((e.clientY - drag.y) / drag.hgt) * 100;
+  drag.x = e.clientX;
+  drag.y = e.clientY;
+  setFraming(drag.f, { x: fr.x + dx, y: fr.y + dy });
+});
+const endDrag = () => {
+  drag = null;
+  $$(root, '.pv.is-dragging').forEach((p) => p.classList.remove('is-dragging'));
+};
+previews.addEventListener('pointerup', endDrag);
+previews.addEventListener('pointercancel', endDrag);
+
+/** Zoom keeping the point under the cursor in place. */
+function zoomAt(f: FrameName, factor: number, layer: HTMLElement, clientX?: number, clientY?: number) {
+  const r = layer.getBoundingClientRect();
+  const H = r.height;
+  const half = (r.width / 2 / H) * 100;
+  const fr = char().frames[f];
+  const px = clientX === undefined ? half : ((clientX - r.left) / H) * 100;
+  const py = clientY === undefined ? 50 : ((clientY - r.top) / H) * 100;
+  const s2 = Math.min(LIMITS.scale.max, Math.max(LIMITS.scale.min, fr.scale * factor));
+  const k = s2 / fr.scale;
+  const cx = half + fr.x;
+  setFraming(f, { scale: s2, x: px - (px - cx) * k - half, y: py - (py - fr.y) * k });
+}
+
+previews.addEventListener(
+  'wheel',
+  (e) => {
+    const pv = (e.target as Element).closest<HTMLElement>('.pv');
+    if (!pv) return;
+    e.preventDefault();
+    const f = pv.dataset.frame as FrameName;
+    if (f !== frame) selectFrame(f);
+    beginEdit();
+    zoomAt(f, Math.exp(-e.deltaY * 0.0015), $(pv, '.pv-layer'), e.clientX, e.clientY);
+  },
+  { passive: false },
+);
+
+$(root, '.js-tabs').addEventListener('click', (e) => {
+  const t = (e.target as Element).closest<HTMLElement>('.st-tab');
+  if (t) selectFrame(t.dataset.frame as FrameName);
+});
+
+$$<HTMLInputElement>(root, '.st-controls input[data-k]').forEach((inp) =>
+  inp.addEventListener('input', () => {
+    const n = parseFloat(inp.value);
+    if (!Number.isFinite(n)) return;
+    beginEdit();
+    setFraming(frame, { [inp.dataset.k!]: n } as Partial<Framing>);
+  }),
+);
+$(root, '.js-fit').addEventListener('click', () => {
+  beginEdit();
+  setFraming(frame, { x: 0, y: 0, scale: 1 });
+});
+$(root, '.js-reset').addEventListener('click', () => {
+  beginEdit();
+  setFraming(frame, { ...DEFAULT_FRAMES[frame] });
+});
+$<HTMLSelectElement>(root, '.js-copy').addEventListener('change', (e) => {
+  const sel = e.target as HTMLSelectElement;
+  const from = sel.value as FrameName;
+  sel.value = '';
+  if (!from || from === frame) return;
+  beginEdit();
+  setFraming(frame, { ...char().frames[from] });
+  toast(`Copied framing from ${FRAME_LABELS[from]}`);
+});
+
+// ---------- character list ----------
+$(root, '.js-list').addEventListener('click', async (e) => {
+  const btn = (e.target as Element).closest<HTMLElement>('[data-act]');
+  const item = (e.target as Element).closest<HTMLElement>('.st-item');
+  if (!btn || !item) return;
+  const i = Number(item.dataset.i);
+  if (btn.dataset.act === 'pick') {
+    cur = i;
+    music.stop();
+  } else {
+    const j = btn.dataset.act === 'up' ? i - 1 : i + 1;
+    if (j < 0 || j >= chars.length) return;
+    beginEdit();
+    [chars[i], chars[j]] = [chars[j], chars[i]];
+    if (cur === i) cur = j;
+    else if (cur === j) cur = i;
+  }
+  await renderAll();
+});
+
+$(root, '.js-new').addEventListener('submit', async (e) => {
+  e.preventDefault();
+  const inp = $<HTMLInputElement>(root, '.js-new input');
+  const id = inp.value.trim().toLowerCase();
+  const err = $(root, '.js-new-err');
+  if (!/^[a-z0-9][a-z0-9-]{0,31}$/.test(id)) {
+    err.textContent = 'Use lowercase letters, numbers and dashes (e.g. "mika" or "mika-2").';
+    err.classList.add('is-bad');
+    return;
+  }
+  if (chars.some((c) => c.id === id)) {
+    err.textContent = `"${id}" already exists.`;
+    err.classList.add('is-bad');
+    return;
+  }
+  beginEdit();
+  const name = id.replace(/-/g, ' ').replace(/\b\w/g, (m) => m.toUpperCase());
+  chars.push(normalizeCharacter({ id, name, title: 'New character', theme: { title: `${name}'s theme`, music: '', generated: 'lanterns' } }));
+  cur = chars.length - 1;
+  inp.value = '';
+  err.textContent = 'Lowercase letters, numbers and dashes. Becomes the folder name.';
+  err.classList.remove('is-bad');
+  await renderAll();
+  toast(`Added ${name}. Drop an image for them, then Save.`);
+});
+
+$(root, '.js-remove').addEventListener('click', async () => {
+  const c = char();
+  if (chars.length <= 1) return toast('Keep at least one character', true);
+  if (!confirm(`Remove ${c.name} from the game?\n\nTheir files in public/characters/${c.id}/ are kept. You can undo before saving.`)) return;
+  beginEdit();
+  chars.splice(cur, 1);
+  cur = Math.max(0, cur - 1);
+  await renderAll();
+});
+
+// ---------- details + theme fields ----------
+function bindText(sel: string, set: (c: Character, v: string) => void, rerender = false) {
+  $<HTMLInputElement>(root, sel).addEventListener('input', (e) => {
+    beginEdit();
+    set(char(), (e.target as HTMLInputElement).value);
+    if (rerender) {
+      renderList();
+      renderPreviews();
+    }
+    updateStatus();
+  });
+}
+bindText('.js-name', (c, v) => (c.name = v), true);
+bindText('.js-title', (c, v) => (c.title = v), true);
+bindText('.js-ability', (c, v) => (c.ability.name = v));
+bindText('.js-ability-desc', (c, v) => (c.ability.desc = v));
+bindText('.js-song', (c, v) => (c.theme.title = v));
+
+$<HTMLInputElement>(root, '.js-locked').addEventListener('change', (e) => {
+  beginEdit();
+  char().locked = (e.target as HTMLInputElement).checked;
+  renderList();
+  renderPreviews();
+  updateStatus();
+});
+
+const setAccent = (v: string) => {
+  if (!/^#[0-9a-f]{6}$/i.test(v)) return;
+  beginEdit();
+  char().accent = v.toLowerCase();
+  $<HTMLInputElement>(root, '.js-accent').value = v;
+  $<HTMLInputElement>(root, '.js-accent-hex').value = v;
+  applyAccent(v);
+  updateStatus();
+};
+$<HTMLInputElement>(root, '.js-accent').addEventListener('input', (e) => setAccent((e.target as HTMLInputElement).value));
+$<HTMLInputElement>(root, '.js-accent-hex').addEventListener('input', (e) => setAccent((e.target as HTMLInputElement).value.trim()));
+
+$<HTMLSelectElement>(root, '.js-image').addEventListener('change', (e) => {
+  beginEdit();
+  char().image = (e.target as HTMLSelectElement).value;
+  renderList();
+  renderPreviews();
+  updateStatus();
+});
+$<HTMLSelectElement>(root, '.js-music').addEventListener('change', (e) => {
+  beginEdit();
+  char().theme.music = (e.target as HTMLSelectElement).value;
+  $(root, '.js-gen-wrap').classList.toggle('is-muted', !!char().theme.music);
+  updateStatus();
+});
+$<HTMLSelectElement>(root, '.js-gen').addEventListener('change', (e) => {
+  beginEdit();
+  char().theme.generated = (e.target as HTMLSelectElement).value;
+  updateStatus();
+});
+
+$(root, '.js-play').addEventListener('click', async () => {
+  await unlock();
+  music.setEnabled(true);
+  music.stop();
+  const t = char().theme;
+  music.play(`preview-${Date.now()}`, themeTrack(t));
+  toast(t.music ? `Playing ${t.music.split('/').pop()}` : `Playing generated tune "${t.generated}"`);
+});
+$(root, '.js-stop').addEventListener('click', () => music.stop());
+
+// ---------- uploads ----------
+const fileInput = $<HTMLInputElement>(root, '.js-file');
+
+async function upload(file: File) {
+  const isImage = file.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|avif|svg)$/i.test(file.name);
+  const isAudio = file.type.startsWith('audio/') || /\.(mp3|ogg|wav|m4a|aac|flac)$/i.test(file.name);
+  if (!isImage && !isAudio) return toast('Only image or music files', true);
+  const c = char();
+  toast(`Uploading ${file.name}…`);
+  try {
+    const r = await fetch(`/__studio/upload?id=${encodeURIComponent(c.id)}&name=${encodeURIComponent(file.name)}`, { method: 'POST', body: file });
+    const res = await r.json();
+    if (!r.ok) throw new Error(res.error);
+    beginEdit();
+    bust[res.path] = String(Date.now());
+    if (isImage) c.image = res.path;
+    else c.theme.music = res.path;
+    await loadFiles();
+    renderList();
+    renderPreviews();
+    renderDetails();
+    updateStatus();
+    toast(`Saved ${res.path.split('/').pop()} to public/characters/${c.id}/`);
+  } catch (err) {
+    toast(`Upload failed: ${(err as Error).message}`, true);
+  }
+}
+
+for (const [sel, kind] of [
+  ['.js-drop-image', 'image'],
+  ['.js-drop-music', 'audio'],
+] as const) {
+  const zone = $(root, sel);
+  zone.addEventListener('click', () => {
+    fileInput.accept = kind === 'image' ? 'image/*' : 'audio/*';
+    fileInput.click();
+  });
+  zone.addEventListener('keydown', (e) => (e.key === 'Enter' || e.key === ' ') && zone.click());
+  zone.addEventListener('dragover', (e) => {
+    e.preventDefault();
+    zone.classList.add('is-over');
+  });
+  zone.addEventListener('dragleave', () => zone.classList.remove('is-over'));
+  zone.addEventListener('drop', (e) => {
+    e.preventDefault();
+    zone.classList.remove('is-over');
+    const f = e.dataTransfer?.files[0];
+    if (f) upload(f);
+  });
+}
+fileInput.addEventListener('change', () => {
+  const f = fileInput.files?.[0];
+  if (f) upload(f);
+  fileInput.value = '';
+});
+// Dropping an image anywhere on the previews also works
+previews.addEventListener('dragover', (e) => e.preventDefault());
+previews.addEventListener('drop', (e) => {
+  e.preventDefault();
+  const f = e.dataTransfer?.files[0];
+  if (f) upload(f);
+});
+
+// ---------- save ----------
+async function save() {
+  const body = snapshotJSON();
+  try {
+    const r = await fetch('/__studio/save', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body });
+    if (!r.ok) throw new Error((await r.json()).error);
+    savedJSON = body;
+    updateStatus();
+    toast('Saved. Reload the game tab to see it.');
+  } catch (err) {
+    toast(`Save failed: ${(err as Error).message}`, true);
+  }
+}
+$(root, '.js-save').addEventListener('click', save);
+
+// ---------- keyboard ----------
+window.addEventListener('keydown', (e) => {
+  const mod = e.ctrlKey || e.metaKey;
+  if (mod && e.key.toLowerCase() === 's') {
+    e.preventDefault();
+    save();
+    return;
+  }
+  const typing = (e.target as Element).closest('input, textarea, select');
+  if (mod && e.key.toLowerCase() === 'z' && !typing) {
+    e.preventDefault();
+    undo();
+    return;
+  }
+  if (typing) return;
+  const step = e.shiftKey ? 5 : 0.5;
+  const fr = char().frames[frame];
+  const layer = $(root, `.pv--${frame} .pv-layer`);
+  const moves: Record<string, Partial<Framing>> = {
+    ArrowLeft: { x: fr.x - step },
+    ArrowRight: { x: fr.x + step },
+    ArrowUp: { y: fr.y - step },
+    ArrowDown: { y: fr.y + step },
+  };
+  if (moves[e.key]) {
+    e.preventDefault();
+    beginEdit();
+    setFraming(frame, moves[e.key]);
+  } else if ((e.key === '+' || e.key === '=' || e.key === '-' || e.key === '_') && layer) {
+    e.preventDefault();
+    beginEdit();
+    const factor = e.key === '+' || e.key === '=' ? (e.shiftKey ? 1.1 : 1.02) : e.shiftKey ? 1 / 1.1 : 1 / 1.02;
+    zoomAt(frame, factor, layer);
+  }
+});
+
+window.addEventListener('beforeunload', (e) => {
+  if (snapshotJSON() !== savedJSON) e.preventDefault();
+});
+
+// ---------- start ----------
+(async () => {
+  try {
+    const r = await fetch('/__studio/data');
+    if (!r.ok) throw new Error();
+    const data = await r.json();
+    chars = (data.characters as Array<Partial<Character> & { id: string }>).map(normalizeCharacter);
+    savedJSON = snapshotJSON();
+    await renderAll();
+  } catch {
+    root.innerHTML = `<div class="st-offline"><h1>Character Studio</h1><p>The studio only works while the dev server is running.<br>Run <code>npm run dev</code> and open <code>http://localhost:5173/studio.html</code>.</p></div>`;
+  }
+})();
