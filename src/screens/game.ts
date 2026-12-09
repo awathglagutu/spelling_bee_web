@@ -1,4 +1,5 @@
 import { go } from '../core/router';
+import { ambience } from '../ui/ambience';
 import { h, $, $$, esc, shuffle } from '../core/dom';
 import { store } from '../core/store';
 import { PLAYABLE, characterById } from '../data/characters';
@@ -46,6 +47,7 @@ type Outcome = { attempt: string; reason: 'submit' | 'timeout' | 'fatal'; left?:
 const SEATS = 5;
 
 export function gameScreen(root: HTMLElement, params: Params) {
+  ambience.setScene('match');
   const mode: Mode = params.mode ?? 'solo';
   const room = params.room;
   const profile = store.get();
@@ -520,6 +522,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
     freezeProgress = 0;
     abilityUses++;
     sfx.freeze();
+    ambience.burstAt(yourChar, seatEl(you), true);
     callout(you, yourChar.ability.name);
     store.updateStats((st) => (st.counters.freezes = (st.counters.freezes ?? 0) + 1));
     checkAchievements();
@@ -609,6 +612,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
         tileState = { ...tileState, slots: target.length, ghosts: new Map(pick.map((i) => [i, target[i]])) };
         renderTiles(typed, tileState);
         sfx.reveal();
+        ambience.burstAt(yourChar, tilesEl, true);
         callout(youSeat(), yourChar.ability.name);
         abilityUses++;
       };
@@ -796,6 +800,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
     markedBy = holder;
     seatEl(target)?.classList.add('is-marked');
     sfx.mark();
+    ambience.burstAt(c, seatEl(target), holder.kind === 'you');
     marking = false;
     if (yourTurnActive) renderEffects(true);
     renderAbility();
@@ -830,6 +835,8 @@ export function gameScreen(root: HTMLElement, params: Params) {
     const c = characterById(holder.characterId);
     callout(holder, c.ability.name);
     sfx.ability();
+    ambience.burstAt(c, seatEl(holder), holder.kind === 'you');
+    ambience.setScene('race');
     updateMeta();
     setHint(currentWord, false);
     renderAbility();
@@ -860,6 +867,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
           seatEl(s)?.classList.add('is-shielded');
           setTimeout(() => seatEl(s)?.classList.remove('is-shielded'), 900);
           sfx.shield();
+          ambience.burstAt(characterById(s.characterId), seatEl(s), s.kind === 'you');
           if (s.kind === 'you') checkAchievements(['survivor']);
           return true;
         }
@@ -891,6 +899,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
     }
     await wait(400);
     racing = false;
+    ambience.setScene('match');
     el.classList.remove('is-racing');
     seats.forEach((s) => seatEl(s)?.classList.remove('is-racing'));
     $(el, '.js-race').innerHTML = '';
@@ -1084,6 +1093,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
           setTimeout(() => seatEl(s)?.classList.remove('is-shielded'), 900);
           callout(s, c.ability.name);
           sfx.shield();
+          ambience.burstAt(c, seatEl(s), s.kind === 'you');
           if (s.kind === 'you') checkAchievements(['survivor']);
           updateStats();
           await wait(1500);

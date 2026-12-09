@@ -7,6 +7,7 @@
  */
 import '../styles/tokens.css';
 import '../styles/components.css';
+import '../styles/ambience.css';
 import './studio.css';
 import { h, $, $$, esc } from '../core/dom';
 import { artHTML } from '../ui/art';
@@ -17,6 +18,11 @@ import {
   DEFAULT_FRAMES,
   FRAME_NAMES,
   FRAME_LABELS,
+  PARTICLE_LABELS,
+  LIGHT_LABELS,
+  RING_LABELS,
+  MOMENT_LABELS,
+  type Ambience,
   type Character,
   type FrameName,
   type Framing,
@@ -25,6 +31,14 @@ import { PRESET_NAMES, themeTrack } from '../audio/presets';
 import { EFFECTS, EFFECT_IDS, effectPower, type EffectId } from '../game/abilities';
 import { unlock } from '../audio/engine';
 import { music } from '../audio/music';
+import { AmbienceEngine } from '../ui/ambience';
+import { orbitHTML } from '../ui/orbit';
+
+// ---------- ambience controls ----------
+type AmbNumber = 'density' | 'glow' | 'rays' | 'tint';
+function ambRange(k: AmbNumber, label: string, min: number, max: number) {
+  return `<label class="st-range"><span>${label}</span><input type="range" class="js-amb" data-k="${k}" min="${min}" max="${max}" step="0.05" /><b class="js-amb-v" data-k="${k}"></b></label>`;
+}
 
 // ---------- preview frames (same proportions and slant as in the game) ----------
 interface PreviewDef {
@@ -183,6 +197,51 @@ app.append(
         <div class="st-row st-row--end"><button class="btn btn--ghost st-danger js-remove">Remove character</button></div>
       </section>
     </div>
+
+    <section class="st-card st-amb">
+      <div class="st-card-head">
+        <div><span class="eyebrow">Ambience</span><h2>Main menu atmosphere</h2></div>
+        <p class="st-hint">Light, colour, particles and the ring around Play. Character select previews it at lower strength; matches keep only a trace.</p>
+      </div>
+      <div class="st-amb-body">
+        <div class="amb-pv-wrap">
+          <div class="amb-pv js-amb-pv">
+            <div class="amb-pv-bg amb-root"><div class="bg-tint"></div><div class="bg-light"><i></i></div><div class="amb-pv-vig"></div><canvas class="bg-fx"></canvas></div>
+            <div class="amb-pv-port"><div class="pv-box" style="width:196px;height:324px;--pv-skew:-8deg"><div class="pv-layer js-amb-art" style="inset:0 -12%"></div><div class="pv-shade"></div></div></div>
+            <div class="amb-pv-play"><span class="amb-pv-orbit js-amb-orbit"></span><span class="amb-pv-diamond">${icons.play}</span></div>
+            <canvas class="amb-front"></canvas>
+          </div>
+          <div class="st-row">
+            <button class="btn btn--ghost js-amb-moment">Play rare moment</button>
+            <button class="btn btn--ghost js-amb-burst">Ability burst</button>
+            <span class="st-hint">The preview always runs at full strength.</span>
+          </div>
+        </div>
+        <div class="st-amb-controls">
+          <label class="st-field"><span>Particles</span>
+            <select class="st-input js-amb" data-k="particles">${Object.entries(PARTICLE_LABELS).map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>
+          </label>
+          ${ambRange('density', 'Amount', 0.25, 2)}
+          <label class="st-field"><span>Light comes from</span>
+            <select class="st-input js-amb" data-k="light">${Object.entries(LIGHT_LABELS).map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>
+          </label>
+          ${ambRange('glow', 'Light strength', 0, 1)}
+          ${ambRange('rays', 'God rays', 0, 1)}
+          ${ambRange('tint', 'Colour wash', 0, 1)}
+          <div class="st-field"><span>Effect colour (light, rays, particles)</span>
+            <span class="st-color">
+              <input type="color" class="js-amb-color" />
+              <input class="st-input js-amb-color-hex" maxlength="7" placeholder="accent" />
+              <label class="st-check"><input type="checkbox" class="js-amb-accent" /> Same as accent</label>
+            </span>
+          </div>
+          <label class="st-field"><span>Ring around Play</span>
+            <select class="st-input js-amb" data-k="ring">${Object.entries(RING_LABELS).map(([v, l]) => `<option value="${v}">${l}</option>`).join('')}</select>
+          </label>
+          <label class="st-check js-amb-moments-wrap"><input type="checkbox" class="js-amb-moments" /> <span class="js-amb-moments-label"></span></label>
+        </div>
+      </div>
+    </section>
   </main>
   <input type="file" class="js-file" accept="image/*,audio/*" hidden />
   <div class="st-toast js-toast"></div>
@@ -257,7 +316,7 @@ function renderPreviews() {
 /** Fast path while dragging: only update the numbers on the existing previews. */
 function updateFrame(f: FrameName) {
   const v = char().frames[f];
-  $$(root, `.pv--${f} .art`).forEach((a) => {
+  $$(root, f === 'menu' ? '.pv--menu .art, .js-amb-art .art' : `.pv--${f} .art`).forEach((a) => {
     a.style.setProperty('--x', String(v.x));
     a.style.setProperty('--y', String(v.y));
     a.style.setProperty('--scale', String(v.scale));
@@ -304,6 +363,63 @@ function renderDetails() {
   $<HTMLInputElement>(root, '.js-locked').checked = c.locked;
   renderEffect();
   applyAccent(c.accent);
+  renderAmbience(true);
+}
+
+// ---------- ambience (live preview uses the game's own engine) ----------
+const ambPv = $(root, '.js-amb-pv');
+const ambEngine = new AmbienceEngine();
+ambEngine.mount({
+  root: $<HTMLElement>(ambPv, '.amb-root'),
+  front: $<HTMLCanvasElement>(ambPv, '.amb-front'),
+  box: ambPv,
+  scale: 0.45,
+  ignoreSettings: true,
+});
+ambEngine.setScene('menu');
+ambEngine.setOpenLeft(() => {
+  const p = $(ambPv, '.amb-pv-port').getBoundingClientRect();
+  return p.right - ambPv.getBoundingClientRect().left - 20;
+});
+let ambRing = '';
+let ambArtFor = '';
+
+function renderAmbience(full = false) {
+  const c = char();
+  const a = c.ambience;
+  $$<HTMLSelectElement | HTMLInputElement>(root, '.js-amb').forEach((inp) => {
+    const k = inp.dataset.k as keyof Ambience;
+    if (document.activeElement !== inp || full) inp.value = String(a[k]);
+  });
+  $$(root, '.js-amb-v').forEach((b) => (b.textContent = (a[b.dataset.k as AmbNumber] as number).toFixed(2)));
+  const col = a.color || c.accent;
+  $<HTMLInputElement>(root, '.js-amb-color').value = col;
+  const hex = $<HTMLInputElement>(root, '.js-amb-color-hex');
+  if (document.activeElement !== hex || full) hex.value = a.color;
+  $<HTMLInputElement>(root, '.js-amb-accent').checked = !a.color;
+  const moment = MOMENT_LABELS[a.particles];
+  $(root, '.js-amb-moments-wrap').hidden = !moment;
+  $(root, '.js-amb-moments-label').textContent = `Rare moment: ${moment ?? ''}`;
+  $<HTMLInputElement>(root, '.js-amb-moments').checked = a.moments;
+  $<HTMLButtonElement>(root, '.js-amb-moment').disabled = !moment;
+  $(root, '.st-amb').classList.toggle('no-rays', a.light === 'none');
+  if (ambRing !== a.ring || full) {
+    ambRing = a.ring;
+    $(root, '.js-amb-orbit').innerHTML = `<span class="orbit" data-ring="${a.ring}">${orbitHTML(a.ring)}</span>`;
+  }
+  const artKey = `${c.id}|${c.image}|${bust[c.image] ?? ''}`;
+  if (ambArtFor !== artKey || full) {
+    ambArtFor = artKey;
+    $(root, '.js-amb-art').innerHTML = artHTML(c, 'menu', { cacheBust: bust[c.image] });
+  }
+  ambEngine.setCharacter(c);
+}
+
+function setAmb(patch: Partial<Ambience>) {
+  beginEdit();
+  Object.assign(char().ambience, patch);
+  renderAmbience();
+  updateStatus();
 }
 
 function renderEffect() {
@@ -551,16 +667,42 @@ const setAccent = (v: string) => {
   $<HTMLInputElement>(root, '.js-accent').value = v;
   $<HTMLInputElement>(root, '.js-accent-hex').value = v;
   applyAccent(v);
+  renderAmbience();
   updateStatus();
 };
 $<HTMLInputElement>(root, '.js-accent').addEventListener('input', (e) => setAccent((e.target as HTMLInputElement).value));
 $<HTMLInputElement>(root, '.js-accent-hex').addEventListener('input', (e) => setAccent((e.target as HTMLInputElement).value.trim()));
+
+$(root, '.st-amb').addEventListener('input', (e) => {
+  const t = e.target as HTMLInputElement;
+  if (t.matches('.js-amb')) {
+    const k = t.dataset.k as keyof Ambience;
+    setAmb({ [k]: t.type === 'range' ? Math.round(Number(t.value) * 100) / 100 : t.value } as Partial<Ambience>);
+  } else if (t.matches('.js-amb-color')) setAmb({ color: t.value.toLowerCase() });
+  else if (t.matches('.js-amb-color-hex')) {
+    const v = t.value.trim();
+    if (v === '') setAmb({ color: '' });
+    else if (/^#[0-9a-f]{6}$/i.test(v)) setAmb({ color: v.toLowerCase() });
+  }
+});
+$(root, '.st-amb').addEventListener('change', (e) => {
+  const t = e.target as HTMLInputElement;
+  if (t.matches('.js-amb-accent')) setAmb({ color: t.checked ? '' : char().accent });
+  else if (t.matches('.js-amb-moments')) setAmb({ moments: t.checked });
+});
+$(root, '.js-amb-moment').addEventListener('click', () => ambEngine.playMoment());
+$(root, '.js-amb-burst').addEventListener('click', () => {
+  const r = $(ambPv, '.amb-pv-diamond').getBoundingClientRect();
+  const b = ambPv.getBoundingClientRect();
+  ambEngine.burst(char(), r.left - b.left + r.width / 2, r.top - b.top + r.height / 2, true);
+});
 
 $<HTMLSelectElement>(root, '.js-image').addEventListener('change', (e) => {
   beginEdit();
   char().image = (e.target as HTMLSelectElement).value;
   renderList();
   renderPreviews();
+  renderAmbience();
   updateStatus();
 });
 $<HTMLSelectElement>(root, '.js-music').addEventListener('change', (e) => {

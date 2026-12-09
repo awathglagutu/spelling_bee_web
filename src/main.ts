@@ -11,18 +11,21 @@ import { splashScreen } from './screens/splash';
 import { menuScreen } from './screens/menu';
 import { charactersScreen } from './screens/characters';
 import { gameScreen } from './screens/game';
+import { ambience } from './ui/ambience';
 
 register('splash', splashScreen);
 register('menu', menuScreen);
 register('characters', charactersScreen);
 register('game', gameScreen);
 
-// Background art follows the selected character
+// Background art and ambience follow the selected character
 const bgArt = document.querySelector<HTMLElement>('#bg .bg-art')!;
 let shownChar = '';
+ambience.mount();
 function syncBackground() {
   const c = characterById(store.get().characterId);
   applyAccent(c.accent);
+  ambience.setCharacter(c);
   if (c.id === shownChar) return;
   shownChar = c.id;
   bgArt.classList.remove('is-in');

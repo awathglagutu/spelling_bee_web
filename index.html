@@ -14,15 +14,22 @@
     />
   </head>
   <body>
-    <!-- Persistent background: blurred character art + diagonal lines (Phigros style) -->
-    <div id="bg" aria-hidden="true">
+    <!-- Persistent background: blurred character art, the character's light and colour,
+         diagonal lines (Phigros style) and the ambience canvas (particles, god rays) -->
+    <div id="bg" class="amb-root" aria-hidden="true">
       <div class="bg-art"></div>
+      <div class="bg-tint"></div>
+      <div class="bg-light"><i></i></div>
       <div class="bg-lines"></div>
       <div class="bg-vignette"></div>
+      <canvas class="bg-fx"></canvas>
     </div>
 
     <!-- Current screen is mounted here -->
     <main id="app"></main>
+
+    <!-- Near particles and ability bursts, in front of the screen but under panels -->
+    <canvas id="fx-front" aria-hidden="true"></canvas>
 
     <!-- Panels, modals and popups -->
     <div id="overlay-root"></div>

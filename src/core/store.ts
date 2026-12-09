@@ -20,6 +20,10 @@ export interface Settings {
   visualizer: 'bars' | 'wave' | 'off';
   bgArt: boolean;
   keyHints: boolean;
+  /** Character atmosphere (particles, god rays, rare moments). 'off' keeps only the still colour wash and light. */
+  ambience: 'full' | 'reduced' | 'off';
+  /** Short particle bursts when abilities fire in a match. */
+  bursts: 'none' | 'mine' | 'all';
 }
 
 export interface MatchRecord {
@@ -79,6 +83,8 @@ export const DEFAULT_SETTINGS: Settings = {
   visualizer: 'bars',
   bgArt: true,
   keyHints: true,
+  ambience: 'full',
+  bursts: 'all',
 };
 
 export const DEFAULT_STATS: Stats = {

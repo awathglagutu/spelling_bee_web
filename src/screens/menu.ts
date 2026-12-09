@@ -16,9 +16,13 @@ import { mountVisualizer } from '../ui/visualizer';
 import { ACHIEVEMENTS } from '../game/achievements';
 import { abilityIcon } from '../ui/icons';
 import { openDossier } from './panels/dossier';
+import { ambience } from '../ui/ambience';
+import { orbitHTML } from '../ui/orbit';
+import { CHARACTERS } from '../data/characters';
 
 export function menuScreen(root: HTMLElement) {
   music.duck(false);
+  ambience.setScene('menu');
   const el = h(`
   <div class="menu">
     <canvas class="menu-viz reveal" style="--d:.6s" aria-hidden="true"></canvas>
@@ -26,6 +30,11 @@ export function menuScreen(root: HTMLElement) {
     <div class="menu-port reveal-left" style="--d:.05s" data-act="dossier" role="button" tabindex="0" aria-label="View ability">
       <div class="menu-art"></div>
       <span class="menu-rim"></span>
+      <span class="menu-hud" aria-hidden="true">
+        <i class="hud-bracket hud-bracket--t"></i><i class="hud-bracket hud-bracket--b"></i>
+        <i class="hud-rail"></i>
+        <b class="hud-index js-index"></b>
+      </span>
       <span class="menu-port-hint"><span class="mph-ico js-ab-ico"></span><span><small>Ability</small><b class="js-ab-name"></b></span><kbd>A</kbd></span>
     </div>
 
@@ -46,6 +55,7 @@ export function menuScreen(root: HTMLElement) {
 
     <div class="menu-center">
       <div class="play-cluster">
+        <span class="orbit reveal" style="--d:.5s" aria-hidden="true"></span>
         <button class="mp-btn reveal-pop" style="--d:.35s" data-act="multi" data-sfx aria-label="Multiplayer">
           <span class="diamond-inner">${icons.multi}</span>
           <span class="mp-label">Multiplayer</span>
@@ -74,7 +84,7 @@ export function menuScreen(root: HTMLElement) {
 
     <div class="now-playing reveal-up" style="--d:.55s">
       <span class="eq"><i></i><i></i><i></i><i></i></span>
-      <span><b class="js-track"></b><small class="js-track-by"></small></span>
+      <span><small class="np-k">Now playing</small><b class="js-track"></b><small class="js-track-by"></small></span>
     </div>
 
     <div class="menu-keys reveal" style="--d:.7s">
@@ -94,6 +104,11 @@ export function menuScreen(root: HTMLElement) {
       $(el, '.badge-avatar').innerHTML = artHTML(c, 'avatar');
       $(el, '.js-ab-ico').innerHTML = `<i></i>${abilityIcon(c.ability.effect)}`;
       $(el, '.js-ab-name').textContent = c.ability.name;
+      const orbit = $(el, '.orbit');
+      orbit.innerHTML = orbitHTML(c.ambience.ring);
+      orbit.dataset.ring = c.ambience.ring;
+      const n = CHARACTERS.indexOf(c) + 1;
+      $(el, '.js-index').textContent = `No.${String(n).padStart(2, '0')} · ${c.title}`;
     }
     $(el, '.js-name').innerHTML = esc(p.name);
     const best = p.best[p.difficulty];
@@ -233,7 +248,17 @@ export function menuScreen(root: HTMLElement) {
     },
   });
 
+  // particles soften where they cross the visualizer line so it stays clean
+  ambience.setBand(() => {
+    const pb = $(el, '.play-btn').getBoundingClientRect();
+    return { x: pb.left + pb.width / 2, y: pb.top + pb.height / 2, angle: (-7 * Math.PI) / 180 };
+  });
+
+  ambience.setOpenLeft(() => port.getBoundingClientRect().right - 40);
+
   return () => {
+    ambience.setBand(null);
+    ambience.setOpenLeft(null);
     stopViz();
     window.removeEventListener('resize', relayout);
     layoutTimers.forEach(clearTimeout);

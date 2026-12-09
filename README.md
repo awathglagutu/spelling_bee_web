@@ -55,7 +55,8 @@ src/
     sfx.ts                UI sounds
   net/room.ts             multiplayer rooms with one-time codes (simulated for now)
   game/bot.ts             placeholder opponents
-  ui/                     overlays, icons, character art (art.ts), placeholder portraits
+  ui/                     overlays, icons, character art (art.ts), placeholder portraits,
+                          ambience.ts (particles, light, god rays, bursts), orbit.ts (ring around Play)
   studio/                 the character studio page (dev only)
 public/characters/<id>/   each character's image and music
   styles/                 tokens.css holds all colours, fonts and the slant angle
@@ -87,6 +88,35 @@ frame's top to the image's top, and `scale` is image height ÷ frame height. You
 
 Tips: tall PNGs with a transparent background look best. Set `"locked": true` to show a character as a black silhouette
 that can't be picked yet.
+
+## Ambience: each character's atmosphere
+
+Every character brings their own atmosphere to the menu: a light, a colour wash over the background, drifting
+particles, god rays, and a ring that slowly turns around the Play button. It's set per character in `characters.json`
+under `ambience`, and the **Ambience** card in the character studio has a live preview of it.
+
+| field | what it does |
+|---|---|
+| `particles` | `feathers`, `sparks`, `hearts`, `snow`, `embers`, `dust` or `none` |
+| `density` | how many, 0.25–2 (1 = normal) |
+| `color` | colour of the light, rays and particles; `""` = the accent colour |
+| `light` | where the light comes from: `top`, `top-left`, `top-right`, `left`, `right`, `bottom`, `none` |
+| `glow` | brightness of that light, 0–1 |
+| `rays` | god rays from the light, 0 = off, 1 = full |
+| `tint` | how strongly the background is washed with the colour, 0–1 |
+| `ring` | the ring around Play: `ticks`, `digital`, `hearts`, `clock`, `notched`, `none` |
+| `moments` | the particle style's rare moment: a glitch slice on strong beats (sparks), a blade glint (embers), time stopping for a moment (snow) |
+
+Particles fall or rise in three depth layers: far (small, soft, dim), middle, and a rare large, out-of-focus one that drifts
+in front of everything. They soften where they cross the visualizer line and react a little to the bass.
+
+Where it shows: fully on the main menu (and behind its panels); at ~60% while you browse **Select character**
+(hovering a card previews that character's ambience); only the colour and a few far particles during a match; nothing during
+a typing race. When an ability fires in a match, its owner's particles burst from their seat (snow for a freeze, embers on a mark,
+hearts for a saved miss, feathers over revealed letters, sparks when a typing race starts).
+
+Players can turn things down in **Settings → Display → Effects**: *Ambient effects* Full / Reduced / Off (Off keeps the still
+colour and light), and *Ability bursts* None / Mine / Everyone. *Reduce motion* also stops the particles.
 
 ## Abilities
 

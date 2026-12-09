@@ -11,6 +11,7 @@ import { applyAccent } from '../data/character-schema';
 import { icons } from '../ui/icons';
 import { music } from '../audio/music';
 import { sfx } from '../audio/sfx';
+import { ambience } from '../ui/ambience';
 
 /** Character select: tall slanted cards in a scrolling rail. */
 export function charactersScreen(root: HTMLElement) {
@@ -66,6 +67,7 @@ export function charactersScreen(root: HTMLElement) {
     </div>
   </div>`);
   root.append(el);
+  ambience.setScene('select');
 
   const rail = $(el, '.char-rail');
   const slider = $<HTMLInputElement>(el, '.rail-slider input');
@@ -92,17 +94,28 @@ export function charactersScreen(root: HTMLElement) {
   showInfo(selected);
   markSelected();
 
-  // Hover/focus previews the info panel
+  // Hover/focus previews the info panel, and (after a short pause) the character's ambience behind everything
+  let ambTimer = 0;
+  const previewAmbience = (c: Character | null) => {
+    clearTimeout(ambTimer);
+    ambTimer = window.setTimeout(() => ambience.setPreview(c && !c.locked && c.id !== store.get().characterId ? c : null), c ? 160 : 260);
+  };
+  let focusId = '';
   const preview = (card: HTMLElement | null) => {
-    if (!card) return;
+    if (!card || card.dataset.id === focusId) return;
+    focusId = card.dataset.id!;
     $$(el, '.char-card').forEach((c) => c.classList.toggle('is-focus', c === card));
-    showInfo(CHARACTERS.find((c) => c.id === card.dataset.id)!);
+    const c = CHARACTERS.find((c) => c.id === card.dataset.id)!;
+    showInfo(c);
+    previewAmbience(c);
   };
   el.addEventListener('pointerover', (e) => preview((e.target as Element).closest('.char-card')));
   el.addEventListener('focusin', (e) => preview((e.target as Element).closest('.char-card')));
   rail.addEventListener('pointerleave', () => {
+    focusId = '';
     $$(el, '.char-card').forEach((c) => c.classList.remove('is-focus'));
     showInfo(characterById(store.get().characterId));
+    previewAmbience(null);
   });
 
   el.addEventListener('click', (e) => {
@@ -123,6 +136,8 @@ export function charactersScreen(root: HTMLElement) {
       return;
     }
     sfx.confirm();
+    clearTimeout(ambTimer);
+    ambience.setPreview(null);
     store.set({ characterId: c.id });
     music.play(c.id, themeTrack(c.theme)); // each character brings their own menu music
     applyAccent(c.accent);
@@ -174,6 +189,8 @@ export function charactersScreen(root: HTMLElement) {
   window.addEventListener('keydown', onKey);
 
   return () => {
+    clearTimeout(ambTimer);
+    ambience.setPreview(null);
     window.removeEventListener('keydown', onKey);
     window.removeEventListener('resize', syncSlider);
   };

@@ -9,8 +9,8 @@
       "image": "/characters/rin/Miku_Upscaled.jpeg",
       "frames": {
         "menu": {
-          "x": -0.66,
-          "y": 18.08,
+          "x": 1.35,
+          "y": 6.27,
           "scale": 1.0849
         },
         "select": {
@@ -45,6 +45,17 @@
         "bangs": 46,
         "side": 210,
         "eyes": "hidden"
+      },
+      "ambience": {
+        "particles": "sparks",
+        "density": 1,
+        "color": "",
+        "light": "right",
+        "glow": 0.55,
+        "tint": 0.35,
+        "rays": 0,
+        "ring": "digital",
+        "moments": true
       }
     },
     {
@@ -56,8 +67,8 @@
       "image": "/characters/kael/Edited_Expanded_NENE-Silky8.jpeg",
       "frames": {
         "menu": {
-          "x": 0.53,
-          "y": 16.69,
+          "x": 0.23,
+          "y": 5.16,
           "scale": 1.0849
         },
         "select": {
@@ -93,6 +104,17 @@
         "side": 150,
         "eyes": "glasses",
         "braid": true
+      },
+      "ambience": {
+        "particles": "hearts",
+        "density": 1,
+        "color": "",
+        "light": "bottom",
+        "glow": 0.7,
+        "tint": 0.4,
+        "rays": 0,
+        "ring": "hearts",
+        "moments": true
       }
     },
     {
@@ -104,8 +126,8 @@
       "image": "/characters/nova/Upscaled_Sakuya_Izayoi.jpeg",
       "frames": {
         "menu": {
-          "x": -0.08,
-          "y": 18.11,
+          "x": 0.77,
+          "y": 8.03,
           "scale": 1.0849
         },
         "select": {
@@ -142,6 +164,17 @@
         "eyes": "open",
         "ahoge": true,
         "ponytail": true
+      },
+      "ambience": {
+        "particles": "snow",
+        "density": 1,
+        "color": "#8fa8ff",
+        "light": "top-right",
+        "glow": 0.55,
+        "tint": 0.4,
+        "rays": 0.35,
+        "ring": "clock",
+        "moments": true
       }
     },
     {
@@ -189,6 +222,17 @@
         "bangs": 40,
         "side": 190,
         "eyes": "hidden"
+      },
+      "ambience": {
+        "particles": "feathers",
+        "density": 1,
+        "color": "",
+        "light": "top",
+        "glow": 0.75,
+        "tint": 0.45,
+        "rays": 1,
+        "ring": "ticks",
+        "moments": true
       }
     },
     {
@@ -200,8 +244,8 @@
       "image": "/characters/ivo/Akame.jpeg",
       "frames": {
         "menu": {
-          "x": -8.13,
-          "y": 16.06,
+          "x": -5.24,
+          "y": 0.79,
           "scale": 1.5142
         },
         "select": {
@@ -237,6 +281,17 @@
         "side": 140,
         "eyes": "open",
         "scarf": true
+      },
+      "ambience": {
+        "particles": "embers",
+        "density": 1,
+        "color": "",
+        "light": "bottom",
+        "glow": 0.65,
+        "tint": 0.35,
+        "rays": 0,
+        "ring": "notched",
+        "moments": true
       }
     },
     {
@@ -283,6 +338,17 @@
         "bangs": 30,
         "side": 200,
         "eyes": "hidden"
+      },
+      "ambience": {
+        "particles": "dust",
+        "density": 1,
+        "color": "",
+        "light": "top",
+        "glow": 0.4,
+        "tint": 0.25,
+        "rays": 0,
+        "ring": "ticks",
+        "moments": true
       }
     },
     {
@@ -329,6 +395,17 @@
         "bangs": 30,
         "side": 150,
         "eyes": "hidden"
+      },
+      "ambience": {
+        "particles": "dust",
+        "density": 1,
+        "color": "",
+        "light": "top",
+        "glow": 0.4,
+        "tint": 0.25,
+        "rays": 0,
+        "ring": "ticks",
+        "moments": true
       }
     }
   ]

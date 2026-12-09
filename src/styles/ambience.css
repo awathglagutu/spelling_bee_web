@@ -1,0 +1,243 @@
+/*
+ * Character ambience: colour wash, light, particle canvases and the ring around Play.
+ * Values come from ui/ambience.ts (per character, characters.json → ambience).
+ * Shared by the game and the character studio's live preview.
+ */
+/* ---------- character ambience (values set by ui/ambience.ts) ---------- */
+@property --amb-color {
+  syntax: '<color>';
+  inherits: true;
+  initial-value: #7c5cff;
+}
+@property --amb-tint {
+  syntax: '<number>';
+  inherits: true;
+  initial-value: 0;
+}
+@property --amb-lx {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: 50%;
+}
+@property --amb-ly {
+  syntax: '<percentage>';
+  inherits: true;
+  initial-value: -20%;
+}
+.amb-root {
+  transition:
+    --amb-color 1.1s ease,
+    --amb-tint 1.1s ease,
+    --amb-lx 1.4s var(--ease-out),
+    --amb-ly 1.4s var(--ease-out),
+    filter 0.25s ease;
+}
+/* a wide wash of the character's colour, strongest towards the light */
+.bg-tint {
+  position: absolute;
+  inset: 0;
+  background:
+    radial-gradient(130% 110% at var(--amb-lx) var(--amb-ly), color-mix(in srgb, var(--amb-color) 26%, transparent) 0%, color-mix(in srgb, var(--amb-color) 9%, transparent) 50%, transparent 85%),
+    color-mix(in srgb, var(--amb-color) 5%, transparent);
+  opacity: var(--amb-tint);
+  pointer-events: none;
+}
+/* the light itself: a soft bright pool that breathes slowly.
+   Only opacity changes per frame (set from JS, plus the CSS breath), so the gradient never repaints. */
+.bg-light {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+  will-change: opacity;
+  pointer-events: none;
+}
+.bg-light i {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(48% 38% at var(--amb-lx) var(--amb-ly), color-mix(in srgb, var(--amb-color) 55%, white) 0%, color-mix(in srgb, var(--amb-color) 22%, transparent) 45%, transparent 75%);
+  animation: amb-breath 15s ease-in-out infinite;
+  will-change: opacity;
+}
+@keyframes amb-breath {
+  0%,
+  100% {
+    opacity: 0.78;
+  }
+  50% {
+    opacity: 1;
+  }
+}
+html.amb-still .bg-light i {
+  animation: none;
+}
+.bg-fx,
+#fx-front,
+.amb-front {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  pointer-events: none;
+}
+#fx-front {
+  position: fixed;
+  z-index: 40;
+}
+/* Sakuya's time stop: the world dims to a cold still for a moment */
+html.amb-timestop .amb-root {
+  filter: saturate(0.55) brightness(1.12);
+}
+/* ---------- ring around Play (markup from ui/orbit.ts, style per character) ---------- */
+.orbit {
+  position: absolute;
+  width: 600px;
+  height: 600px;
+  pointer-events: none;
+  color: color-mix(in srgb, var(--accent) 45%, white);
+  scale: calc(1 + var(--beat, 0) * 0.035);
+  transition: scale 0.1s linear;
+}
+.orbit-l {
+  position: absolute;
+  inset: 0;
+}
+.orbit-l svg {
+  display: block;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+}
+.orbit .o-line {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+  opacity: 0.3;
+}
+.orbit .o-line--faint {
+  opacity: 0.16;
+}
+.orbit .o-line--blade {
+  stroke-width: 1.6;
+  opacity: 0.42;
+}
+.orbit .o-dash {
+  stroke-dasharray: 1.5 7;
+  stroke-linecap: round;
+  stroke-width: 1.4;
+  opacity: 0.4;
+}
+.orbit .o-dash--code {
+  stroke-dasharray: 18 6 4 6;
+  stroke-linecap: butt;
+  stroke-width: 1.2;
+}
+.orbit .o-dash--fine {
+  stroke-dasharray: 2 4;
+  opacity: 0.24;
+}
+.orbit .o-dots {
+  stroke-dasharray: 0.1 9;
+  stroke-linecap: round;
+  stroke-width: 2.6;
+  opacity: 0.45;
+}
+.orbit .o-tick {
+  stroke: currentColor;
+  stroke-width: 1;
+  opacity: 0.26;
+}
+.orbit .o-tick.is-major {
+  stroke-width: 1.5;
+  opacity: 0.55;
+}
+.orbit .o-seg {
+  stroke: currentColor;
+  stroke-width: 3.2;
+  opacity: 0.4;
+}
+.orbit .o-hi {
+  stroke: var(--accent);
+  stroke-width: 2.2;
+  opacity: 0.85;
+  filter: drop-shadow(0 0 4px var(--accent));
+}
+.orbit .o-hi--thin {
+  stroke-width: 1.2;
+  opacity: 0.5;
+}
+.orbit .o-mark {
+  fill: var(--accent);
+  opacity: 0.9;
+}
+.orbit .o-dot {
+  fill: currentColor;
+  opacity: 0.5;
+}
+.orbit .o-notch {
+  stroke: currentColor;
+  stroke-width: 1.6;
+  opacity: 0.6;
+}
+.orbit .o-spoke {
+  stroke: url(#o-spoke);
+  stroke-width: 1;
+}
+.orbit .o-hand {
+  stroke: var(--accent);
+  stroke-width: 1.6;
+  opacity: 0.8;
+}
+.orbit-spokes {
+  opacity: 0.55;
+  animation: orbit-spin 200s linear infinite;
+}
+.orbit-outer {
+  animation: orbit-spin 120s linear infinite;
+}
+.orbit-inner {
+  animation: orbit-spin 90s linear infinite reverse;
+}
+/* Sakuya: the clock face holds still, the hand steps once a second */
+.orbit[data-ring='clock'] .orbit-outer {
+  animation: none;
+}
+.orbit-hand {
+  animation: orbit-spin 60s steps(60) infinite;
+}
+html.amb-timestop .orbit-l {
+  animation-play-state: paused;
+}
+@keyframes orbit-spin {
+  to {
+    rotate: 360deg;
+  }
+}
+/* Miku: the readout flickers like a display */
+.orbit .flk {
+  animation: flk 3.2s steps(1) infinite;
+  animation-delay: var(--dl, 0s);
+}
+@keyframes flk {
+  0% {
+    opacity: 0.45;
+  }
+  8% {
+    opacity: 0.12;
+  }
+  12% {
+    opacity: 0.62;
+  }
+  40% {
+    opacity: 0.3;
+  }
+  47% {
+    opacity: 0.72;
+  }
+  70% {
+    opacity: 0.2;
+  }
+  76% {
+    opacity: 0.45;
+  }
+}
+

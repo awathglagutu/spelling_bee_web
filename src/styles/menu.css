@@ -706,3 +706,83 @@
   opacity: 1;
   transform: none;
 }
+
+/* ---------- ring around Play (look: ambience.css) ---------- */
+.menu .orbit {
+  /* centred on the play button (left 120 + 115, top 60 + 115) */
+  left: -65px;
+  top: -125px;
+}
+
+/* ---------- portrait HUD: brackets, a ruler rail and the roster number ---------- */
+.menu-hud {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  pointer-events: none;
+  --hud: color-mix(in srgb, var(--accent) 55%, white);
+  filter: drop-shadow(0 0 3px rgba(0, 0, 0, 0.65));
+  transition: opacity 0.3s;
+}
+.hud-bracket {
+  position: absolute;
+  right: 16px;
+  width: 16px;
+  height: 16px;
+  border: 1.5px solid var(--hud);
+  opacity: 0.75;
+}
+.hud-bracket--t {
+  top: 96px;
+  border-left: 0;
+  border-bottom: 0;
+}
+.hud-bracket--b {
+  bottom: 132px;
+  border-left: 0;
+  border-top: 0;
+}
+.hud-rail {
+  position: absolute;
+  right: 16px;
+  top: 128px;
+  bottom: 164px;
+  width: 7px;
+  background:
+    repeating-linear-gradient(180deg, var(--hud) 0 1px, transparent 1px 24px) right / 7px 100% no-repeat,
+    linear-gradient(var(--hud), var(--hud)) right / 1px 100% no-repeat;
+  opacity: 0.45;
+  -webkit-mask-image: linear-gradient(180deg, transparent, #000 12%, #000 88%, transparent);
+  mask-image: linear-gradient(180deg, transparent, #000 12%, #000 88%, transparent);
+}
+.hud-index {
+  position: absolute;
+  right: 30px;
+  bottom: 168px;
+  writing-mode: vertical-rl;
+  rotate: 180deg;
+  font-family: var(--font-mono);
+  font-size: 10px;
+  font-weight: 500;
+  letter-spacing: 0.32em;
+  text-transform: uppercase;
+  color: var(--hud);
+  opacity: 0.85;
+  white-space: nowrap;
+}
+.menu-port:hover .menu-hud,
+.menu-port:focus-visible .menu-hud {
+  opacity: 0.35;
+}
+
+/* ---------- now playing label ---------- */
+.now-playing .np-k {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--accent-2);
+  margin-bottom: 1px;
+}
