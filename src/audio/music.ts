@@ -167,6 +167,7 @@ class MusicPlayer {
   private bus: GainNode | null = null;
   private an: AnalyserNode | null = null;
   private volume = 0.7;
+  private matchLevel = 0.35;
   private current: Playing | null = null;
   private currentKey = '';
   private enabled = true;
@@ -191,7 +192,7 @@ class MusicPlayer {
 
   private level() {
     if (!this.enabled) return 0;
-    return (this.ducked ? 0.3 : 0.85) * this.volume;
+    return 0.85 * this.volume * (this.ducked ? this.matchLevel : 1);
   }
 
   /** Analyser for the menu visualizer (null until audio has started). */
@@ -201,6 +202,12 @@ class MusicPlayer {
 
   setVolume(v: number) {
     this.volume = v;
+    this.applyLevel();
+  }
+
+  /** Music level during matches, as a share of the normal volume (0 = silent). */
+  setMatchLevel(v: number) {
+    this.matchLevel = v;
     this.applyLevel();
   }
 

@@ -2,7 +2,7 @@ import { go } from '../core/router';
 import { h, $, $$, esc, shuffle } from '../core/dom';
 import { store } from '../core/store';
 import { PLAYABLE, characterById } from '../data/characters';
-import { DIFFICULTIES, difficultyById, timeFor, speedDuelTime, speedFactor, tierFor, tierIndex } from '../data/difficulties';
+import { DIFFICULTIES, TIER_IDS, difficultyById, timeFor, speedFactor, tierFor, tierIndex } from '../data/difficulties';
 import { WordDeck, isCorrect, isPrefix, definitionFor, type Word } from '../data/words';
 import { artHTML } from '../ui/art';
 import { fitNameHTML } from '../ui/fit';
@@ -15,6 +15,7 @@ import { botAttempt, botTiming } from '../game/bot';
 import { EFFECTS, FREEZE_RECHARGE, effectPower, type EffectId } from '../game/abilities';
 import { checkAchievements } from '../game/achievements';
 import { createRoom, type Room } from '../net/room';
+import { Race, type Racer } from '../game/race';
 import { keyLabel } from './panels/settings';
 
 type Mode = 'solo' | 'host' | 'guest';
@@ -36,6 +37,8 @@ interface Seat {
   lives: number;
   effect: EffectId;
   power: number;
+  /** Akame: round when Fatal edge is ready again. */
+  readyRound: number;
 }
 
 type Outcome = { attempt: string; reason: 'submit' | 'timeout' | 'fatal'; left?: number };
@@ -67,7 +70,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
     const power = effectPower(c.ability);
     // Extra lives: can't be eliminated in solo; otherwise `power` extra lives
     const lives = effect === 'extra-life' ? (mode === 'solo' && base.kind === 'you' ? Infinity : Math.max(0, Math.round(power))) : 0;
-    return { ...base, alive: true, score: 0, lives, effect, power };
+    return { ...base, alive: true, score: 0, lives, effect, power, readyRound: 1 };
   };
 
   let seats: Seat[] = [];
@@ -89,7 +92,11 @@ export function gameScreen(root: HTMLElement, params: Params) {
   const yourPower = effectPower(yourChar.ability);
 
   /** Is an alive opponent of `s` holding this effect? */
-  const opponentHas = (s: Seat, effect: EffectId) => seats.find((o) => o !== s && o.alive && o.effect === effect);
+  // ---------- Fatal edge (Akame) ----------
+  // The holder is always under it (double-edged); a marked rival is until their turn ends.
+  let markedId: string | null = null;
+  let markedBy: Seat | null = null;
+  const fatalFor = (s: Seat) => s.effect === 'fatal-edge' || markedId === s.id;
 
   // ---------- DOM ----------
   const modeLabel = mode === 'solo' ? `Solo · <b>${diff.label}</b> Lv.${diff.level}` : `Room <b>${room?.code ?? ''}</b> · ${diff.label}`;
@@ -97,7 +104,10 @@ export function gameScreen(root: HTMLElement, params: Params) {
   const el = h(`
   <div class="game" data-phase="${mode === 'solo' ? 'play' : 'lobby'}">
     <header class="game-top reveal-down">
-      <button class="icon-btn js-exit" data-sfx aria-label="Leave match">${icons.exit}</button>
+      <div class="game-top-left">
+        <button class="icon-btn js-exit" data-sfx aria-label="Leave match">${icons.exit}</button>
+        <button class="icon-btn icon-btn--sm js-match-music" data-sfx aria-label="Music during the match" title="Music during the match"></button>
+      </div>
       <div class="game-mode">${modeLabel}</div>
       <div class="game-meta">
         <span class="meta-chip js-tier" title="Current word list"></span>
@@ -129,6 +139,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
       <div class="countdown js-countdown"></div>
       <div class="banner js-banner"></div>
       <div class="slash js-slash"><i></i></div>
+      <div class="race-slot js-race"></div>
     </div>
 
     <div class="lobby"></div>
@@ -178,6 +189,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
         <div class="seat-art">${artHTML(c, 'match')}</div>
         <span class="seat-turn">${icons.bolt} Spelling</span>
         <span class="seat-callout"></span>
+        <span class="seat-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><b>${icons.sword} Marked</b></span>
         <svg class="seat-x" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           <line x1="12" y1="10" x2="88" y2="90" pathLength="100"/><line x1="88" y1="10" x2="12" y2="90" pathLength="100"/>
         </svg>
@@ -250,8 +262,8 @@ export function gameScreen(root: HTMLElement, params: Params) {
     const d = DIFFICULTIES[tier];
     const tierChip = $(el, '.js-tier');
     tierChip.innerHTML = `Words <b class="tier-text-${tier}">${d.label}</b>`;
-    const f = speedDuel ? null : speedFactor(round, S);
-    $(el, '.js-speed').innerHTML = f === null ? `<b>Speed typing</b>` : `Timer <b>${Math.round(f * 100)}%</b>`;
+    const f = racing ? null : speedFactor(round, S);
+    $(el, '.js-speed').innerHTML = f === null ? `<b>Typing race</b>` : `Timer <b>${Math.round(f * 100)}%</b>`;
     $(el, '.js-speed').classList.toggle('is-hot', f !== null && f < 0.8);
   };
 
@@ -380,8 +392,8 @@ export function gameScreen(root: HTMLElement, params: Params) {
       hint.textContent = '—';
       return;
     }
-    if (speedDuel) {
-      hint.textContent = 'Speed typing: type the word shown above as fast as you can.';
+    if (racing) {
+      hint.textContent = 'Typing race: words get harder as you go, and the eraser speeds up to 150 wpm. Don’t get caught.';
       return;
     }
     const hidden = yourTurn && (diff.hint === 'none' || (diff.hint === 'on-request' && !hintRevealed));
@@ -405,12 +417,12 @@ export function gameScreen(root: HTMLElement, params: Params) {
     }
     const you = youSeat();
     const chips: string[] = [];
-    const edge = opponentHas(you, 'fatal-edge');
-    if (edge) chips.push(`<span class="fx fx--danger">${icons.sword} ${esc(characterById(edge.characterId).ability.name)}: one wrong letter and you’re out</span>`);
-    if (speedDuel) chips.push(`<span class="fx fx--accent">${icons.bolt} Speed typing</span>`);
+    if (you.effect === 'fatal-edge') chips.push(`<span class="fx fx--danger">${icons.sword} Double-edged: one wrong letter and you’re out</span>`);
+    else if (markedId === you.id && markedBy)
+      chips.push(`<span class="fx fx--danger fx--marked">${icons.sword} Marked by ${esc(markedBy.name)}: one wrong letter and you’re out</span>`);
     if (you.lives === Infinity) chips.push(`<span class="fx">${icons.heart} Can’t be eliminated</span>`);
     else if (you.lives > 0) chips.push(`<span class="fx">${icons.heart} ${you.lives} extra ${you.lives === 1 ? 'life' : 'lives'}</span>`);
-    if (yourEffect === 'reveal' && !speedDuel) chips.push(`<span class="fx">${icons.eye} Letters reveal at half time</span>`);
+    if (yourEffect === 'reveal') chips.push(`<span class="fx">${icons.eye} Letters reveal at half time</span>`);
     box.innerHTML = chips.join('');
   };
 
@@ -443,12 +455,35 @@ export function gameScreen(root: HTMLElement, params: Params) {
     }
     kind.textContent = 'Active ability';
     key.innerHTML = `<kbd>${esc(keyLabel(keys.ability))}</kbd>`;
-    if (activeTimer?.frozen()) {
+    const you = youSeat();
+    if (yourEffect === 'fatal-edge') {
+      const left = you.readyRound - round;
+      if (racing) {
+        card.classList.add('is-cooldown');
+        status.textContent = 'Not used in the typing race';
+      } else if (marking && markedBy === null) {
+        card.classList.add('is-active');
+        status.textContent = 'Choosing a target…';
+      } else if (markedBy === you && markedId) {
+        card.classList.add('is-active');
+        status.textContent = `Marked: ${seats.find((x) => x.id === markedId)?.name ?? ''}`;
+      } else if (left <= 0) {
+        card.classList.add('is-ready');
+        status.textContent = 'Ready · mark a random rival';
+      } else {
+        card.classList.add('is-cooldown');
+        status.textContent = `Recharging · ${left} ${left === 1 ? 'round' : 'rounds'}`;
+        charge.style.setProperty('--p', String(1 - left / Math.max(1, Math.round(you.power))));
+      }
+      return;
+    }
+    // Time freeze
+    if (activeTimer?.frozen() || race?.isFrozen()) {
       card.classList.add('is-active');
-      status.textContent = 'Time is frozen';
+      status.textContent = racing ? 'The eraser is frozen' : 'Time is frozen';
     } else if (freezeCharges > 0) {
       card.classList.add('is-ready');
-      status.textContent = yourTurnActive ? `Ready · freezes the timer ${yourPower}s` : 'Ready · use it on your turn';
+      status.textContent = racing ? `Ready · freezes the eraser ${yourPower}s` : yourTurnActive ? `Ready · freezes the timer ${yourPower}s` : 'Ready · use it on your turn';
     } else {
       card.classList.add('is-cooldown');
       status.textContent = `Recharging · ${freezeProgress}/${FREEZE_RECHARGE} correct words`;
@@ -456,30 +491,36 @@ export function gameScreen(root: HTMLElement, params: Params) {
     }
   };
 
+  const nudgeAbility = () => {
+    sfx.deny();
+    const card = $(el, '.js-ability');
+    card.classList.remove('is-nudge');
+    void card.offsetWidth;
+    card.classList.add('is-nudge');
+  };
+
   const useAbility = () => {
-    if (yourEffect !== 'time-freeze') {
-      if (yourEffect !== 'none') {
-        const card = $(el, '.js-ability');
-        card.classList.remove('is-nudge');
-        void card.offsetWidth;
-        card.classList.add('is-nudge');
-      }
+    const you = youSeat();
+    if (!you?.alive || el.dataset.phase !== 'play') return nudgeAbility();
+    if (yourEffect === 'fatal-edge') {
+      if (racing || marking || round < you.readyRound || !matchLive) return nudgeAbility();
+      abilityUses++;
+      markRival(you);
+      renderAbility();
       return;
     }
-    if (!yourTurnActive || !activeTimer || activeTimer.frozen() || freezeCharges <= 0) {
-      sfx.deny();
-      const card = $(el, '.js-ability');
-      card.classList.remove('is-nudge');
-      void card.offsetWidth;
-      card.classList.add('is-nudge');
-      return;
-    }
+    if (yourEffect !== 'time-freeze' || freezeCharges <= 0) return nudgeAbility();
+    if (racing && race && race.isRacer(you.id)) {
+      if (race.isFrozen()) return nudgeAbility();
+      race.freeze(yourPower);
+    } else if (yourTurnActive && activeTimer && !activeTimer.frozen()) {
+      activeTimer.freeze(yourPower);
+    } else return nudgeAbility();
     freezeCharges--;
     freezeProgress = 0;
     abilityUses++;
-    activeTimer.freeze(yourPower);
     sfx.freeze();
-    callout(youSeat(), yourChar.ability.name);
+    callout(you, yourChar.ability.name);
     store.updateStats((st) => (st.counters.freezes = (st.counters.freezes ?? 0) + 1));
     checkAchievements();
     renderAbility();
@@ -499,14 +540,14 @@ export function gameScreen(root: HTMLElement, params: Params) {
 
   const updateReplay = () => {
     const btn = $<HTMLButtonElement>(el, '.js-replay');
-    const show = yourTurnActive && !speedDuel;
+    const show = yourTurnActive;
     btn.classList.toggle('is-hidden', !show);
     btn.disabled = !show || replaysLeft <= 0;
     $(el, '.js-replays').textContent = replaysLeft === Infinity ? '' : String(replaysLeft);
   };
 
   const replay = () => {
-    if (!yourTurnActive || !currentWord || replaysLeft <= 0 || speedDuel) return;
+    if (!yourTurnActive || !currentWord || replaysLeft <= 0) return;
     replaysLeft--;
     sfx.click();
     narrator.sayWord(currentWord, { intro: false });
@@ -514,7 +555,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
   };
 
   const revealHint = () => {
-    if (!yourTurnActive || diff.hint !== 'on-request' || hintRevealed || !currentWord || speedDuel) return;
+    if (!yourTurnActive || diff.hint !== 'on-request' || hintRevealed || !currentWord) return;
     hintRevealed = true;
     streak = 0;
     sfx.click();
@@ -533,22 +574,20 @@ export function gameScreen(root: HTMLElement, params: Params) {
       el.classList.add('is-your-turn');
       const target = w.word;
       let revealed = false;
-      tileState = speedDuel
-        ? { slots: target.length, caret: true, ghosts: new Map(target.split('').map((ch, i) => [i, ch])), target }
-        : { slots: diff.hint === 'full' ? target.length : 0, caret: true };
+      tileState = { slots: diff.hint === 'full' ? target.length : 0, caret: true };
       renderTiles('', tileState);
       setStatus(
         'Your turn',
-        speedDuel ? 'Type the word shown' : diff.hint === 'full' ? `Spell the word · ${target.length} letters` : 'Listen and spell the word',
+        diff.hint === 'full' ? `Spell the word · ${target.length} letters` : 'Listen and spell the word',
       );
       setHint(w, true);
       renderEffects(true);
       updateReplay();
-      if (!speedDuel) narrator.sayWord(w);
+      narrator.sayWord(w);
       ghost.value = '';
       ghost.focus({ preventScroll: true });
 
-      const seconds = speedDuel ? speedDuelTime(target) : timeFor(diff, target, round, S);
+      const seconds = timeFor(diff, target, round, S);
       const finish = (reason: Outcome['reason']) => {
         const left = t.left();
         t.stop();
@@ -562,7 +601,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
       };
       // Reveal letters (Mahiru): at half time, show some letters not typed yet
       const onTick = (used: number) => {
-        if (revealed || yourEffect !== 'reveal' || speedDuel || used < 0.5) return;
+        if (revealed || yourEffect !== 'reveal' || used < 0.5) return;
         revealed = true;
         const remaining = Array.from({ length: target.length }, (_, i) => i).filter((i) => i >= typed.length);
         const count = Math.max(1, Math.ceil(remaining.length * Math.min(1, Math.max(0.05, yourPower))));
@@ -595,8 +634,8 @@ export function gameScreen(root: HTMLElement, params: Params) {
       if (typed.length >= 60) break;
       typed += ch;
       sfx.type();
-      // Fatal edge: an opponent holds it, so a wrong letter ends your turn now
-      if (opponentHas(youSeat(), 'fatal-edge') && !isPrefix(currentWord, typed)) {
+      // Fatal edge: you're Akame (double-edged) or marked, so a wrong letter ends your turn now
+      if (fatalFor(youSeat()) && !isPrefix(currentWord, typed)) {
         renderTiles(typed, tileState);
         fatalFinish?.();
         return;
@@ -607,13 +646,14 @@ export function gameScreen(root: HTMLElement, params: Params) {
   };
 
   ghost.addEventListener('input', () => {
-    typeChars(ghost.value);
+    if (racing) race?.typeText(ghost.value);
+    else typeChars(ghost.value);
     ghost.value = '';
   });
   ghost.addEventListener('blur', () => {
-    if (yourTurnActive && !hasOverlay()) setTimeout(() => ghost.focus({ preventScroll: true }), 0);
+    if ((yourTurnActive || racing) && !hasOverlay()) setTimeout(() => ghost.focus({ preventScroll: true }), 0);
   });
-  $(el, '.stage').addEventListener('pointerdown', () => yourTurnActive && ghost.focus({ preventScroll: true }));
+  $(el, '.stage').addEventListener('pointerdown', () => (yourTurnActive || racing) && ghost.focus({ preventScroll: true }));
 
   const onKey = (e: KeyboardEvent) => {
     if (hasOverlay()) return;
@@ -625,6 +665,10 @@ export function gameScreen(root: HTMLElement, params: Params) {
     if (e.key === keys.ability) {
       e.preventDefault();
       useAbility();
+      return;
+    }
+    if (racing) {
+      race?.handleKey(e);
       return;
     }
     if (!yourTurnActive) return;
@@ -656,17 +700,16 @@ export function gameScreen(root: HTMLElement, params: Params) {
   // ---------- other players' turns ----------
   const otherTurn = async (s: Seat, w: Word): Promise<Outcome> => {
     const target = w.word;
-    const opts: TileOpts = speedDuel ? { other: true, slots: target.length, ghosts: new Map(target.split('').map((ch, i) => [i, ch])), target } : { other: true };
+    const opts: TileOpts = { other: true };
     renderTiles('', opts);
-    setStatus(`<b>${esc(s.name)}</b>`, speedDuel ? 'is typing…' : 'is spelling…');
+    setStatus(`<b>${esc(s.name)}</b>`, 'is spelling…');
     setHint(w, false);
     renderEffects(false);
-    if (!speedDuel) narrator.sayWord(w);
+    narrator.sayWord(w);
     let timedOut = false;
-    const t = startTimer(speedDuel ? speedDuelTime(target) : timeFor(diff, target, round, S), () => (timedOut = true));
-    const attempt = botAttempt(target, speedDuel ? diff.botMiss * 0.6 : diff.botMiss);
-    const edge = opponentHas(s, 'fatal-edge');
-    await wait(speedDuel ? 250 + Math.random() * 300 : botTiming.think());
+    const t = startTimer(timeFor(diff, target, round, S), () => (timedOut = true));
+    const attempt = botAttempt(target, diff.botMiss);
+    await wait(botTiming.think());
     let shown = '';
     for (const ch of attempt) {
       if (dead || timedOut) break;
@@ -674,11 +717,11 @@ export function gameScreen(root: HTMLElement, params: Params) {
       renderTiles(shown, opts);
       tilesEl.querySelectorAll('.tile:not(.tile--slot):not(.tile--ghost)')[shown.length - 1]?.classList.add('pop');
       sfx.type();
-      if (edge && !isPrefix(w, shown)) {
+      if (fatalFor(s) && !isPrefix(w, shown)) {
         t.stop();
         return { attempt: shown, reason: 'fatal' };
       }
-      await wait(speedDuel ? 55 + Math.random() * 60 : botTiming.letter());
+      await wait(botTiming.letter());
     }
     await wait(250);
     t.stop();
@@ -704,6 +747,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
 
   const eliminate = async (s: Seat) => {
     s.alive = false;
+    if (markedId === s.id) clearMark();
     setActive(null);
     seatEl(s)?.classList.add('is-out');
     sfx.eliminate();
@@ -711,21 +755,179 @@ export function gameScreen(root: HTMLElement, params: Params) {
     await wait(1100);
   };
 
-  // ---------- Speed typing duel (Alternate Gameplay) ----------
-  let speedDuel = false;
-  let duelHappened = false;
-  const checkSpeedDuel = async () => {
-    if (speedDuel) return;
+  // ---------- Fatal edge: marking a rival ----------
+  let marking = false;
+  let matchLive = false;
+  const clearMark = () => {
+    if (markedId) $(lineup, `.seat[data-id="${markedId}"]`)?.classList.remove('is-marked');
+    markedId = null;
+    markedBy = null;
+    if (yourTurnActive) renderEffects(true);
+  };
+  /** Roulette over the holder's rivals, landing on a random one. */
+  const markRival = async (holder: Seat) => {
+    const pool = seats.filter((x) => x.alive && x !== holder);
+    if (!pool.length || marking) return;
+    marking = true;
+    holder.readyRound = round + Math.max(1, Math.round(holder.power));
+    clearMark();
+    const c = characterById(holder.characterId);
+    callout(holder, c.ability.name);
+    sfx.ability();
+    el.classList.add('is-marking');
+    const target = pool[Math.floor(Math.random() * pool.length)];
+    const steps = 10 + pool.length;
+    let idx = Math.floor(Math.random() * pool.length);
+    for (let i = 0; i < steps; i++) {
+      const cur = i === steps - 1 ? target : pool[idx++ % pool.length];
+      pool.forEach((p) => seatEl(p)?.classList.toggle('is-roulette', p === cur));
+      sfx.tick();
+      await wait(60 + i * i * 2.4);
+      if (dead) return;
+    }
+    pool.forEach((p) => seatEl(p)?.classList.remove('is-roulette'));
+    el.classList.remove('is-marking');
+    if (!target.alive) {
+      marking = false;
+      renderAbility();
+      return;
+    }
+    markedId = target.id;
+    markedBy = holder;
+    seatEl(target)?.classList.add('is-marked');
+    sfx.mark();
+    marking = false;
+    if (yourTurnActive) renderEffects(true);
+    renderAbility();
+  };
+
+  // ---------- Typing race (Alternate Gameplay) ----------
+  let racing = false;
+  let race: Race | null = null;
+  let raceLoss: 'caught' | 'fatal' | null = null;
+  let raceWon = false;
+  const RACE_WORDS_PER_TIER = 10;
+  const BOT_WPM: Record<string, number> = { ez: 40, norm: 52, hard: 64, ext: 76, mast: 88 };
+
+  const raceHolder = () => {
     const alive = seats.filter((x) => x.alive);
-    const holder = alive.find((x) => x.effect === 'speed-duel' && alive.length <= Math.max(2, x.power));
-    if (!holder) return;
-    speedDuel = true;
-    duelHappened = true;
+    return alive.length >= 2 ? alive.find((x) => x.effect === 'speed-duel' && alive.length <= Math.max(2, x.power)) : undefined;
+  };
+
+  /** Runs a race between everyone still alive. Returns true if the match loop should stop. */
+  const typingRace = async (): Promise<boolean> => {
+    const holder = raceHolder()!;
+    const alive = seats.filter((x) => x.alive);
+    racing = true;
+    clearMark();
+    setActive(null);
+    narrator.stop();
+    activeTimer?.stop();
+    resetTimer();
+    clearCorrection();
+    el.classList.add('is-racing');
+    alive.forEach((s) => seatEl(s)?.classList.add('is-racing'));
     const c = characterById(holder.characterId);
     callout(holder, c.ability.name);
     sfx.ability();
     updateMeta();
-    await banner(`${holder.name} · ${c.ability.name}`, 'Speed typing', 'The word is shown. Type it before time runs out.', c.accent);
+    setHint(currentWord, false);
+    renderAbility();
+    renderEffects(false);
+    setStatus('<b>Typing race</b>', `${alive.map((s) => s.name).join(' vs ')}`);
+    await banner(`${holder.name} · ${c.ability.name}`, 'Typing race', 'Type the paragraph. The eraser speeds up to 150 wpm. Don’t get caught.', c.accent);
+    if (dead) return true;
+
+    const raceDeck = new WordDeck(false);
+    const tierOf = (i: number) => Math.min(TIER_IDS.length - 1, Math.floor(i / RACE_WORDS_PER_TIER));
+    const racers: Racer[] = alive.map((s) => ({
+      id: s.id,
+      name: s.name,
+      color: characterById(s.characterId).accent,
+      kind: s.kind,
+      wpm: BOT_WPM[diff.id] * (0.9 + Math.random() * 0.2),
+      fatal: s.effect === 'fatal-edge',
+    }));
+    const r = new Race(racers, {
+      nextWord: (i) => raceDeck.next(tierOf(i)).word,
+      tierOf,
+      onHit: (rc, why) => {
+        const s = seats.find((x) => x.id === rc.id)!;
+        if (s.lives > 0) {
+          if (s.lives !== Infinity) s.lives--;
+          updateLives(s);
+          callout(s, characterById(s.characterId).ability.name);
+          seatEl(s)?.classList.add('is-shielded');
+          setTimeout(() => seatEl(s)?.classList.remove('is-shielded'), 900);
+          sfx.shield();
+          if (s.kind === 'you') checkAchievements(['survivor']);
+          return true;
+        }
+        callout(s, why === 'fatal' ? 'Cut down' : 'Caught');
+        return false;
+      },
+      onWord: (rc) => {
+        const s = seats.find((x) => x.id === rc.id)!;
+        s.score++;
+        updateStats();
+      },
+    });
+    race = r;
+    $(el, '.js-race').replaceChildren(r.el);
+    if (racers.some((x) => x.kind === 'you')) ghost.focus({ preventScroll: true });
+    const res = await r.run();
+    if (dead) return true;
+    r.destroy();
+    race = null;
+    const loser = seats.find((x) => x.id === res.loser.id)!;
+    const youRaced = racers.some((x) => x.kind === 'you');
+    if (youRaced && loser.kind !== 'you') {
+      raceWon = true;
+      checkAchievements(['speed-duel']);
+    }
+    if (loser.kind === 'you') {
+      raceLoss = res.why;
+      lastMiss = null;
+    }
+    await wait(400);
+    racing = false;
+    el.classList.remove('is-racing');
+    seats.forEach((s) => seatEl(s)?.classList.remove('is-racing'));
+    $(el, '.js-race').innerHTML = '';
+    updateMeta();
+    renderAbility();
+    await eliminate(loser);
+    if (await youOut(loser)) return true;
+    return checkEnd();
+  };
+
+  /** After someone is eliminated: if it's you, show the result. Returns true if the loop should stop. */
+  const youOut = async (s: Seat): Promise<boolean> => {
+    if (s.kind !== 'you') return false;
+    yourPlace = seats.filter((x) => x.alive).length + 1;
+    recordMatch('lose', yourPlace);
+    if (mode === 'solo') {
+      showResult('lose');
+      return true;
+    }
+    const choice = await showResult('lose');
+    return choice !== 'watch';
+  };
+
+  /** One player left: show the result. Returns true when the match is over. */
+  const checkEnd = (): boolean => {
+    const alive = seats.filter((x) => x.alive);
+    if (alive.length > 1) return false;
+    setActive(null);
+    const winner = alive[0];
+    if (winner?.kind === 'you') {
+      yourPlace = 1;
+      recordMatch('win', 1);
+      showResult('win');
+    } else {
+      showResult('final', winner);
+    }
+    return true;
   };
 
   // ---------- stats ----------
@@ -776,7 +978,6 @@ export function gameScreen(root: HTMLElement, params: Params) {
       st.history = st.history.slice(0, 20);
     });
     if (result === 'win' && missesThisMatch === 0) events.push('flawless');
-    if (result === 'win' && duelHappened) events.push('speed-duel');
     checkAchievements(events);
   };
 
@@ -811,10 +1012,16 @@ export function gameScreen(root: HTMLElement, params: Params) {
     updateMeta();
     renderAbility();
     await countdown();
+    matchLive = true;
     let turn = 0;
     $(el, '.js-round').textContent = String(round);
 
     while (!dead) {
+      if (raceHolder()) {
+        if (await typingRace()) return;
+        continue;
+      }
+      while (!seats[turn].alive) turn = (turn + 1) % seats.length;
       const s = seats[turn];
       setActive(s);
       clearCorrection();
@@ -853,8 +1060,8 @@ export function gameScreen(root: HTMLElement, params: Params) {
         await wait(1000);
       } else {
         if (out.reason === 'fatal') {
-          const killer = opponentHas(s, 'fatal-edge');
-          if (killer) callout(killer, characterById(killer.characterId).ability.name);
+          if (markedId === s.id && markedBy) callout(markedBy, characterById(markedBy.characterId).ability.name);
+          else callout(s, 'Double-edged');
           await slash();
         }
         tilesEl.classList.add('is-bad');
@@ -886,36 +1093,15 @@ export function gameScreen(root: HTMLElement, params: Params) {
             s.kind === 'you' ? 'You are out' : out.reason === 'fatal' ? 'was cut down by a wrong letter' : 'misspelled the word',
           );
           await wait(900);
+          if (s.kind === 'you') lastMiss = { word: w, attempt: out.attempt };
           await eliminate(s);
-          if (s.kind === 'you') {
-            lastMiss = { word: w, attempt: out.attempt };
-            yourPlace = seats.filter((x) => x.alive).length + 1;
-            recordMatch('lose', yourPlace);
-            if (mode === 'solo') {
-              showResult('lose');
-              return;
-            }
-            const choice = await showResult('lose');
-            if (choice !== 'watch') return;
-          }
-          await checkSpeedDuel();
+          if (await youOut(s)) return;
         }
       }
+      // A mark lasts until the marked player's turn ends
+      if (markedId === s.id) clearMark();
       if (dead) return;
-
-      const alive = seats.filter((x) => x.alive);
-      if (alive.length <= 1) {
-        setActive(null);
-        const winner = alive[0];
-        if (winner?.kind === 'you') {
-          yourPlace = 1;
-          recordMatch('win', 1);
-          showResult('win');
-        } else {
-          showResult('final', winner);
-        }
-        return;
-      }
+      if (checkEnd()) return;
 
       // Next alive seat, left to right, wrapping around
       let next = turn;
@@ -932,12 +1118,20 @@ export function gameScreen(root: HTMLElement, params: Params) {
           highestTier = Math.max(highestTier, tier);
           updateMeta();
           sfx.tierUp();
-          if (!speedDuel) await banner('Words level up', DIFFICULTIES[tier].name, `Round ${round} · timer ${Math.round(speedFactor(round, S) * 100)}%`);
+          await banner('Words level up', DIFFICULTIES[tier].name, `Round ${round} · timer ${Math.round(speedFactor(round, S) * 100)}%`);
           checkAchievements();
           store.updateStats((st) => {
             if (highestTier > st.highestTier) st.highestTier = highestTier;
           });
           checkAchievements();
+        }
+        renderAbility();
+        // Bots holding Fatal edge mark someone when it's ready
+        for (const b of seats) {
+          if (b.alive && b.kind !== 'you' && b.effect === 'fatal-edge' && round >= b.readyRound && !raceHolder() && Math.random() < 0.65) {
+            await markRival(b);
+            await wait(500);
+          }
         }
       }
       turn = next;
@@ -963,7 +1157,13 @@ export function gameScreen(root: HTMLElement, params: Params) {
       const title = kind === 'win' ? 'WIN' : kind === 'lose' ? 'OUT' : 'GAME';
       const sub =
         kind === 'win'
-          ? 'Last one standing.'
+          ? raceWon
+            ? 'Outran the eraser in the typing race.'
+            : 'Last one standing.'
+          : kind === 'lose' && raceLoss && !lastMiss
+            ? raceLoss === 'fatal'
+              ? 'Cut down by a wrong letter in the typing race.'
+              : 'Caught by the eraser in the typing race.'
           : kind === 'lose' && lastMiss
             ? `Correct spelling: <b>${esc(lastMiss.word.word)}</b>${lastMiss.attempt ? ` <span>you typed “${esc(lastMiss.attempt)}”</span>` : ' <span>time ran out</span>'}`
             : winner
@@ -1017,11 +1217,37 @@ export function gameScreen(root: HTMLElement, params: Params) {
       });
     });
 
+  // ---------- in-match music toggle ----------
+  let lastMatchLevel = S.volume.match || 0.35;
+  const renderMusicBtn = () => {
+    const on = store.get().settings.volume.match > 0 && store.get().musicOn;
+    const b = $(el, '.js-match-music');
+    b.innerHTML = on ? icons.note : icons.noteOff;
+    b.classList.toggle('is-off', !on);
+  };
+  renderMusicBtn();
+  $(el, '.js-match-music').addEventListener('click', () => {
+    const v = store.get().settings.volume;
+    if (v.match > 0 && store.get().musicOn) {
+      lastMatchLevel = v.match;
+      store.setSettings({ volume: { ...v, match: 0 } });
+    } else {
+      if (!store.get().musicOn) {
+        store.set({ musicOn: true });
+        music.setEnabled(true);
+      }
+      store.setSettings({ volume: { ...store.get().settings.volume, match: lastMatchLevel || 0.35 } });
+    }
+    sfx.click();
+    renderMusicBtn();
+  });
+
   // ---------- exit ----------
   const confirmExit = () => {
     if (hasOverlay()) return;
     sfx.click();
     timerPaused = mode === 'solo';
+    if (mode === 'solo') race?.setPaused(true);
     narrator.stop();
     const m = h(`
     <div class="confirm">
@@ -1037,6 +1263,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
       className: 'overlay--center',
       onClose: () => {
         timerPaused = false;
+        race?.setPaused(false);
         if (yourTurnActive) ghost.focus({ preventScroll: true });
       },
     });

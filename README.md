@@ -95,14 +95,14 @@ Pick the effect in the character studio, or edit it by hand. `power` tunes it:
 
 | effect | kind | what it does | `power` |
 |---|---|---|---|
-| `speed-duel` | passive | When this few players are left (and this character is one), the match switches to Speed Typing: the word is shown and the timer is short. | players left (2) |
+| `speed-duel` | passive | When this few players are left (and this character is one), the match becomes a **Typing Race**: everyone types one running paragraph (easy words first, harder further on) while an eraser wipes it from behind, speeding up from 22 to 150 wpm. Whoever gets caught is out. | players left (2) |
 | `extra-life` | passive | A miss costs a life instead of eliminating. In solo, the player can never be eliminated. | extra lives in multiplayer (1) |
 | `time-freeze` | active | Press the ability key (default **Tab**) on your turn to stop the timer. Recharges after 3 correct words. | seconds (4) |
 | `reveal` | passive | At half time, some letters you haven't typed yet appear in their slots. | share revealed (0.35) |
-| `fatal-edge` | passive | While this character is alive, opponents are eliminated the moment they type a wrong letter. | – |
+| `fatal-edge` | active | Press the ability key to mark a random rival: until their turn ends, one wrong letter eliminates them instantly. Double-edged: the holder is *always* under that rule. | rounds to recharge (3) |
 | `none` | – | Cosmetic. | – |
 
-Bots and other players use their characters' passive abilities too. The code is in `src/game/abilities.ts` and `src/screens/game.ts`.
+Bots and other players use their characters' abilities too (bots holding Fatal edge mark someone when it's ready). The typing race lives in `src/game/race.ts`; its eraser speed is set in `ERASER` at the top of that file. The code is in `src/game/abilities.ts` and `src/screens/game.ts`.
 
 ## Word lists and progression
 
@@ -122,6 +122,7 @@ to the next list every few rounds, starting from the difficulty you picked. The 
 
 ## Other customising
 
+- **Music during matches**: Settings → Audio → "Music during matches" (all the way down = off), or the ♪ button next to Leave in a match.
 - **Narrator voice**: put recordings in `public/assets/voice/` and set `"audio": "/assets/voice/abolish.mp3"` on each word in `src/data/words.json`. Words without a recording use the browser's text-to-speech.
 - **Colours / fonts / slant**: `src/styles/tokens.css` (the accent colour is set per character).
 - **Difficulty tuning**: `src/data/difficulties.ts` (time per word, word length, hints, replays).

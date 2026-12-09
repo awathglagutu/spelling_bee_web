@@ -39,6 +39,7 @@ function applySettings() {
   const s = store.get().settings;
   setLevels(s.volume);
   music.setVolume(s.volume.music);
+  music.setMatchLevel(s.volume.match);
   const html = document.documentElement;
   html.dataset.motion = s.reduceMotion === 'on' ? 'reduce' : s.reduceMotion === 'off' ? 'full' : 'system';
   html.classList.toggle('no-bg-art', !s.bgArt);

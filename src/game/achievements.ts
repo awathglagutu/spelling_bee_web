@@ -24,7 +24,7 @@ export const ACHIEVEMENTS: Achievement[] = [
   { id: 'ascend', name: 'Ascension', desc: 'Reach Master-tier words in a match.', goal: 4, progress: (s) => s.highestTier },
   { id: 'flawless', name: 'Flawless', desc: 'Win a match without a single miss.' },
   { id: 'close-call', name: 'Close Call', desc: 'Spell a word with under one second left.' },
-  { id: 'speed-duel', name: 'Fastest Fingers', desc: 'Win a Speed Typing duel.' },
+  { id: 'speed-duel', name: 'Fastest Fingers', desc: 'Win a Typing Race.' },
   { id: 'frozen', name: 'The World', desc: 'Freeze the timer 10 times.', goal: 10, progress: (s) => c(s, 'freezes') },
   { id: 'survivor', name: 'Second Chance', desc: 'Survive a miss with an extra life.' },
   { id: 'lake', name: 'Lake Webster', desc: 'Spell the 45-letter lake word (Charg mode).' },

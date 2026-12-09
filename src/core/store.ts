@@ -3,7 +3,8 @@ import type { DifficultyId } from '../data/difficulties';
 /** Everything that's remembered between visits (saved in the browser). */
 
 export interface Settings {
-  volume: { master: number; music: number; sfx: number; voice: number }; // 0..1
+  /** 0..1. `match` is the music level during matches, as a share of `music` (0 = off). */
+  volume: { master: number; music: number; match: number; sfx: number; voice: number };
   /** Narrator voice name from the browser's list. '' = pick automatically. */
   voiceName: string;
   voiceRate: number;
@@ -65,7 +66,7 @@ export interface Profile {
 const KEY = 'spellingbee.profile.v1';
 
 export const DEFAULT_SETTINGS: Settings = {
-  volume: { master: 0.9, music: 0.7, sfx: 0.8, voice: 1 },
+  volume: { master: 0.9, music: 0.7, match: 0.35, sfx: 0.8, voice: 1 },
   voiceName: '',
   voiceRate: 0.92,
   progressive: true,

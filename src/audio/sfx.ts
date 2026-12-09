@@ -106,6 +106,11 @@ export const sfx = {
     noise(0.35, { gain: 0.07, from: 5000, to: 600, type: 'bandpass', delay: 0.03 });
     tone(660, 0.4, { gain: 0.04, type: 'triangle', delay: 0.12 });
   },
+  mark: () => {
+    noise(0.5, { gain: 0.1, from: 9000, to: 1500, type: 'bandpass' });
+    tone(1760, 0.6, { to: 1320, gain: 0.035, type: 'sine', delay: 0.02 });
+    tone(110, 0.5, { to: 55, gain: 0.12, type: 'sine', delay: 0.04 });
+  },
   reveal: () => [1318, 1760, 2349].forEach((f, i) => tone(f, 0.25, { gain: 0.03, type: 'sine', delay: i * 0.05 })),
   tierUp: () => [440, 554, 659, 880].forEach((f, i) => tone(f, 0.22, { gain: 0.045, type: 'triangle', delay: i * 0.07 })),
 };
