@@ -165,6 +165,8 @@ function startFile(c: AudioContext, dest: AudioNode, src: string): Playing {
 
 class MusicPlayer {
   private bus: GainNode | null = null;
+  private an: AnalyserNode | null = null;
+  private volume = 0.7;
   private current: Playing | null = null;
   private currentKey = '';
   private enabled = true;
@@ -177,14 +179,29 @@ class MusicPlayer {
     if (!this.bus) {
       this.bus = c.createGain();
       this.bus.gain.value = this.level();
-      this.bus.connect(m);
+      // The visualizer listens here, after the on/off and volume controls,
+      // so it shows a flat line when the music is off.
+      this.an = c.createAnalyser();
+      this.an.fftSize = 2048;
+      this.an.smoothingTimeConstant = 0.78;
+      this.bus.connect(this.an).connect(m);
     }
     return c;
   }
 
   private level() {
     if (!this.enabled) return 0;
-    return this.ducked ? 0.22 : 0.6;
+    return (this.ducked ? 0.3 : 0.85) * this.volume;
+  }
+
+  /** Analyser for the menu visualizer (null until audio has started). */
+  analyser() {
+    return this.an;
+  }
+
+  setVolume(v: number) {
+    this.volume = v;
+    this.applyLevel();
   }
 
   private applyLevel() {

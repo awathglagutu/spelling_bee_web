@@ -24,6 +24,24 @@
   opacity: 0.9;
 }
 
+/* ---------- fitted names (see ui/fit.ts) ---------- */
+.fit-name {
+  display: flex;
+  flex-direction: column;
+  font-family: var(--font-display);
+  font-weight: 800;
+  font-style: italic;
+  text-transform: uppercase;
+  line-height: 0.98;
+  letter-spacing: 0.01em;
+  white-space: nowrap;
+  text-align: left;
+  transition: font-size 0.45s var(--ease-out);
+}
+.fit-name > span {
+  display: block;
+}
+
 /* ---------- slanted buttons ---------- */
 .btn {
   position: relative;
@@ -250,4 +268,92 @@
   justify-content: flex-end;
   gap: 14px;
   margin-top: 24px;
+}
+
+/* ---------- word-list (tier) colours ---------- */
+.tier-0 { --tier-c: var(--tier-0); }
+.tier-1 { --tier-c: var(--tier-1); }
+.tier-2 { --tier-c: var(--tier-2); }
+.tier-3 { --tier-c: var(--tier-3); }
+.tier-4 { --tier-c: var(--tier-4); }
+.tier-text-0 { color: var(--tier-0); }
+.tier-text-1 { color: var(--tier-1); }
+.tier-text-2 { color: var(--tier-2); }
+.tier-text-3 { color: var(--tier-3); }
+.tier-text-4 { color: var(--tier-4); }
+
+.tag--active {
+  background: var(--accent);
+  color: #fff;
+}
+
+/* ---------- achievement toast ---------- */
+.ach-toast {
+  position: fixed;
+  top: 18px;
+  left: 50%;
+  z-index: 300;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-width: 320px;
+  max-width: 92vw;
+  padding: 12px 22px 12px 14px;
+  background: rgba(14, 14, 18, 0.94);
+  border: 1px solid var(--line-2);
+  border-left: 3px solid var(--accent);
+  border-radius: 12px;
+  box-shadow: 0 20px 60px rgba(0, 0, 0, 0.6), 0 0 40px -10px var(--accent-glow);
+  backdrop-filter: blur(10px);
+  transform: translate(-50%, -140%);
+  transition: transform 0.55s var(--ease-back);
+}
+.ach-toast.is-in {
+  transform: translate(-50%, 0);
+}
+.ach-toast-ico,
+.ach-ico {
+  position: relative;
+  flex: none;
+  width: 40px;
+  height: 40px;
+  display: grid;
+  place-items: center;
+}
+.ach-toast-ico i,
+.ach-ico i {
+  width: 26px;
+  height: 26px;
+  transform: rotate(45deg);
+  background: var(--accent);
+  box-shadow: 0 0 0 3px #0e0e12, 0 0 0 4px var(--accent), 0 0 18px var(--accent-glow);
+}
+.ach-toast-ico i {
+  animation: achSpin 0.9s var(--ease-out);
+}
+@keyframes achSpin {
+  from {
+    transform: rotate(-135deg) scale(0.3);
+  }
+}
+.ach-toast-text {
+  display: grid;
+  gap: 1px;
+}
+.ach-toast-text small {
+  font-family: var(--font-display);
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--accent-2);
+}
+.ach-toast-text b {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 700;
+}
+.ach-toast-text em {
+  font-style: normal;
+  font-size: 12.5px;
+  color: var(--muted);
 }

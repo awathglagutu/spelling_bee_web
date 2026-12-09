@@ -110,3 +110,16 @@
     min-height: 80px;
   }
 }
+
+/* Keep the visualizer centred on the play button when the cluster moves */
+@media (max-width: 1180px) {
+  .menu-viz {
+    left: calc(75vw + 13px - 31vw);
+  }
+}
+@media (max-width: 860px) {
+  .menu-viz {
+    left: calc(50vw + 10px - 45vw);
+    width: 90vw;
+  }
+}

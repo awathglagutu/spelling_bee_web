@@ -1,4 +1,5 @@
 import type { PortraitSpec } from '../ui/portrait';
+import { EFFECTS, type EffectId } from '../game/abilities';
 
 /**
  * The shape of src/data/characters.json.
@@ -49,7 +50,11 @@ export interface Character {
     /** Generated tune used when there is no music file (see src/audio/presets.ts). */
     generated: string;
   };
-  ability: { name: string; desc: string };
+  /**
+   * name/desc are shown to players. effect is what it does in a match
+   * (see src/game/abilities.ts); power tunes it (e.g. seconds frozen).
+   */
+  ability: { name: string; desc: string; effect: EffectId; power?: number };
   /** Settings for the generated placeholder drawing (used only when image is empty). */
   placeholder: PortraitSpec;
 }
@@ -92,7 +97,12 @@ export function normalizeCharacter(raw: Partial<Character> & { id: string }): Ch
       music: raw.theme?.music ?? '',
       generated: raw.theme?.generated ?? 'lanterns',
     },
-    ability: { name: raw.ability?.name ?? '???', desc: raw.ability?.desc ?? '' },
+    ability: {
+      name: raw.ability?.name ?? '???',
+      desc: raw.ability?.desc ?? '',
+      effect: raw.ability?.effect && raw.ability.effect in EFFECTS ? raw.ability.effect : 'none',
+      ...(Number.isFinite(raw.ability?.power) ? { power: raw.ability!.power } : {}),
+    },
     placeholder: { ...DEFAULT_PLACEHOLDER, ...(raw.placeholder ?? {}) },
   };
 }

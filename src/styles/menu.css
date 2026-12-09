@@ -244,6 +244,7 @@
   text-transform: uppercase;
   color: var(--muted);
   white-space: nowrap;
+  text-shadow: 0 0 6px #000, 0 0 12px #000, 0 0 2px #000;
   transition: color 0.2s;
 }
 .mp-btn:hover .mp-label {
@@ -440,4 +441,95 @@
   display: inline-flex;
   gap: 6px;
   align-items: center;
+}
+
+/* ---------- music visualizer: a horizon line through the play button ---------- */
+.menu-viz {
+  /* centred on the play button: cluster centre (71vw) + button offset (15px) */
+  position: absolute;
+  left: calc(71vw + 15px - 31vw);
+  width: 62vw;
+  top: calc(50% - 35px);
+  height: 300px;
+  z-index: 1;
+  translate: 0 -50%;
+  rotate: -7deg;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
+}
+.menu-center {
+  z-index: 2;
+}
+/* The play button breathes with the bass */
+.play-beat {
+  position: absolute;
+  inset: 15%;
+  z-index: -2;
+  transform: rotate(45deg) scale(calc(1 + var(--beat, 0) * 0.35));
+  background: var(--accent);
+  opacity: calc(var(--beat, 0) * 0.9);
+  filter: blur(18px);
+  pointer-events: none;
+  transition: transform 0.08s linear, opacity 0.08s linear;
+}
+.now-playing .eq i {
+  animation: none;
+  height: 18%;
+  transition: height 0.09s linear;
+}
+
+/* ---------- profile badge extras ---------- */
+.badge-meta {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  margin-left: 6px;
+  padding-left: 14px;
+  border-left: 1px solid var(--line-2);
+}
+.badge-lv {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  padding: 1px 7px;
+  background: var(--text);
+  color: var(--bg);
+  transform: skewX(var(--skew));
+}
+.badge-ach {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  font-size: 11px;
+  color: var(--muted);
+}
+.badge-ach i {
+  width: 8px;
+  height: 8px;
+  transform: rotate(45deg);
+  background: var(--accent);
+}
+.badge-ach b {
+  font-weight: 600;
+}
+.player-badge::after {
+  content: 'Profile';
+  position: absolute;
+  left: 18px;
+  bottom: -22px;
+  font-family: var(--font-display);
+  font-size: 10px;
+  letter-spacing: 0.22em;
+  text-transform: uppercase;
+  color: var(--muted);
+  opacity: 0;
+  transform: translateY(-4px);
+  transition: opacity 0.2s, transform 0.25s var(--ease-out);
+}
+.player-badge:hover::after {
+  opacity: 1;
+  transform: none;
 }

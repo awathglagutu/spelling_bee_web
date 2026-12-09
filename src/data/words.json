@@ -1,587 +1,4405 @@
-[
- {
-  "word": "alphabet",
-  "definition": "A set of letters or symbols used to write a language.",
-  "audio": null
- },
- {
-  "word": "anatomical",
-  "definition": "Relating to the bodily structure of humans, animals, or other living organisms.",
-  "audio": null
- },
- {
-  "word": "answer",
-  "definition": "A reply or response to a question, problem, or call.",
-  "audio": null
- },
- {
-  "word": "abolish",
-  "definition": "To officially put an end to a law, system, or practice.",
-  "audio": null
- },
- {
-  "word": "absence",
-  "definition": "The state of being away or not being present.",
-  "audio": null
- },
- {
-  "word": "abstract",
-  "definition": "Existing as an idea or feeling rather than as a physical object.",
-  "audio": null
- },
- {
-  "word": "agaric",
-  "definition": "A type of mushroom with gills underneath the cap.",
-  "audio": null
- },
- {
-  "word": "agnostic",
-  "definition": "Someone who believes that nothing is known (or can be known) about the existence of God.",
-  "audio": null
- },
- {
-  "word": "akin",
-  "definition": "Similar in character or quality.",
-  "audio": null
- },
- {
-  "word": "albeit",
-  "definition": "Although or even though.",
-  "audio": null
- },
- {
-  "word": "alliance",
-  "definition": "A union or association formed for mutual benefit.",
-  "audio": null
- },
- {
-  "word": "appetite",
-  "definition": "A natural desire to satisfy a bodily need, especially for food.",
-  "audio": null
- },
- {
-  "word": "armour",
-  "definition": "Metal coverings or protective layers worn to prevent injury in battle.",
-  "audio": null
- },
- {
-  "word": "atone",
-  "definition": "To make amends or reparations for a wrong or sin.",
-  "audio": null
- },
- {
-  "word": "automatic",
-  "definition": "Working by itself with little or no direct human control.",
-  "audio": null
- },
- {
-  "word": "await",
-  "definition": "To wait for something.",
-  "audio": null
- },
- {
-  "word": "biography",
-  "definition": "An account of someone's life written by someone else.",
-  "audio": null
- },
- {
-  "word": "bizarre",
-  "definition": "Extremely unconventional, unusual, or strange.",
-  "audio": null
- },
- {
-  "word": "breakthrough",
-  "definition": "A sudden, important discovery or development.",
-  "audio": null
- },
- {
-  "word": "bamboo",
-  "definition": "A tall, fast-growing tropical grass with hollow woody stems.",
-  "audio": null
- },
- {
-  "word": "bayonet",
-  "definition": "A blade attached to the muzzle of a rifle for use in hand-to-hand combat.",
-  "audio": null
- },
- {
-  "word": "beach",
-  "definition": "A pebbly or sandy shore along the edge of the sea or a lake.",
-  "audio": null
- },
- {
-  "word": "betray",
-  "definition": "To be disloyal to someone or break their trust.",
-  "audio": null
- },
- {
-  "word": "broccoli",
-  "definition": "A vegetable with a thick green stem and clusters of flower buds at the top.",
-  "audio": null
- },
- {
-  "word": "center",
-  "definition": "The middle point or part of something.",
-  "audio": null
- },
- {
-  "word": "chicken",
-  "definition": "A common domesticated bird farmed for its meat and eggs.",
-  "audio": null
- },
- {
-  "word": "chronic",
-  "definition": "Lasting for a long time or constantly recurring.",
-  "audio": null
- },
- {
-  "word": "catalogue",
-  "definition": "A complete list of items, such as goods in a store or books in a library.",
-  "audio": null
- },
- {
-  "word": "church",
-  "definition": "A building used for public Christian worship.",
-  "audio": null
- },
- {
-  "word": "congratulate",
-  "definition": "To praise someone for a special achievement or good fortune.",
-  "audio": null
- },
- {
-  "word": "cooking",
-  "definition": "The practice or skill of preparing food by heating it.",
-  "audio": null
- },
- {
-  "word": "creeper",
-  "definition": "A plant that grows along the ground or climbs up surfaces by clinging.",
-  "audio": null
- },
- {
-  "word": "curious",
-  "definition": "Eager to know or learn something.",
-  "audio": null
- },
- {
-  "word": "damage",
-  "definition": "Physical harm or destruction caused to something.",
-  "audio": null
- },
- {
-  "word": "debris",
-  "definition": "Scattered pieces of rubbish, wreckage, or remains.",
-  "audio": null
- },
- {
-  "word": "diesel",
-  "definition": "A type of heavy petroleum oil used as fuel for internal combustion engines.",
-  "audio": null
- },
- {
-  "word": "daffodil",
-  "definition": "A bright yellow spring flower with a trumpet-shaped center.",
-  "audio": null
- },
- {
-  "word": "dilate",
-  "definition": "To make or become wider, larger, or more open.",
-  "audio": null
- },
- {
-  "word": "dolphin",
-  "definition": "A smart, playful sea mammal known for swimming in groups and leaping out of the water.",
-  "audio": null
- },
- {
-  "word": "enact",
-  "definition": "To put a law or proposal into practice.",
-  "audio": null
- },
- {
-  "word": "excellent",
-  "definition": "Extremely good or of high quality.",
-  "audio": null
- },
- {
-  "word": "familiar",
-  "definition": "Well known from close association or frequent experience.",
-  "audio": null
- },
- {
-  "word": "firefighter",
-  "definition": "A person whose job is to extinguish fires and rescue people.",
-  "audio": null
- },
- {
-  "word": "flavour",
-  "definition": "The distinctive taste of a food or drink.",
-  "audio": null
- },
- {
-  "word": "formidable",
-  "definition": "Inspiring respect or fear through being impressively powerful, large, or difficult.",
-  "audio": null
- },
- {
-  "word": "frolic",
-  "definition": "To play and move around cheerfully, excitedly, or energetically.",
-  "audio": null
- },
- {
-  "word": "furious",
-  "definition": "Extremely angry.",
-  "audio": null
- },
- {
-  "word": "gallant",
-  "definition": "Brave, heroic, or giving polite attention to others.",
-  "audio": null
- },
- {
-  "word": "garage",
-  "definition": "A building or indoor space used for parking a car or storing tools.",
-  "audio": null
- },
- {
-  "word": "gradual",
-  "definition": "Taking place or progressing slowly, step by step over time.",
-  "audio": null
- },
- {
-  "word": "growl",
-  "definition": "A low, deep, angry sound made by an animal like a dog.",
-  "audio": null
- },
- {
-  "word": "guideline",
-  "definition": "A general rule, piece of advice, or principle that helps direct action or behavior.",
-  "audio": null
- },
- {
-  "word": "harbour",
-  "definition": "A place on the coast where ships can shelter safely from rough water.",
-  "audio": null
- },
- {
-  "word": "heresy",
-  "definition": "A belief or opinion that strongly goes against traditional or accepted beliefs, especially in religion.",
-  "audio": null
- },
- {
-  "word": "immobilize",
-  "definition": "To prevent something or someone from moving or operating.",
-  "audio": null
- },
- {
-  "word": "integrity",
-  "definition": "The quality of being honest and having strong moral principles.",
-  "audio": null
- },
- {
-  "word": "ionize",
-  "definition": "To convert an atom or molecule into an electrically charged ion by gaining or losing electrons.",
-  "audio": null
- },
- {
-  "word": "jaded",
-  "definition": "Tired, bored, or lacking enthusiasm, typically after having too much of something.",
-  "audio": null
- },
- {
-  "word": "lactose",
-  "definition": "A type of sugar found naturally in milk and dairy products.",
-  "audio": null
- },
- {
-  "word": "larix",
-  "definition": "The scientific genus name for larch trees, which are conifers that shed their needles in autumn.",
-  "audio": null
- },
- {
-  "word": "lather",
-  "definition": "A frothy, white mass of bubbles formed by soap or detergent mixed with water.",
-  "audio": null
- },
- {
-  "word": "leafy",
-  "definition": "Having a lot of leaves or covered with foliage.",
-  "audio": null
- },
- {
-  "word": "liable",
-  "definition": "Legally responsible for something, or likely to happen or do something.",
-  "audio": null
- },
- {
-  "word": "lightning",
-  "definition": "A sudden flash of bright electrical discharge in the atmosphere during a storm.",
-  "audio": null
- },
- {
-  "word": "meditate",
-  "definition": "To engage in mental exercise, such as mindfulness or focusing the mind, for relaxation or spiritual growth.",
-  "audio": null
- },
- {
-  "word": "magnificent",
-  "definition": "Extremely beautiful, elaborate, or impressive.",
-  "audio": null
- },
- {
-  "word": "normal",
-  "definition": "Conforming to a standard, regular, typical, or expected pattern.",
-  "audio": null
- },
- {
-  "word": "oasis",
-  "definition": "A fertile patch in a desert where water is found, or a peaceful escape from a busy environment.",
-  "audio": null
- },
- {
-  "word": "obesity",
-  "definition": "A medical condition characterized by an excessive and unhealthy amount of body fat.",
-  "audio": null
- },
- {
-  "word": "offender",
-  "definition": "A person who commits an illegal act or breaks a rule.",
-  "audio": null
- },
- {
-  "word": "overdue",
-  "definition": "Not having arrived, happened, or been paid by the expected time.",
-  "audio": null
- },
- {
-  "word": "probably",
-  "definition": "More likely than not; reasonably expected or appearing to be true.",
-  "audio": null
- },
- {
-  "word": "pulsar",
-  "definition": "A highly magnetized, rotating neutron star that emits beams of electromagnetic radiation.",
-  "audio": null
- },
- {
-  "word": "pumpkin",
-  "definition": "A large, round, orange-yellow gourd with a thick rind and edible seeds.",
-  "audio": null
- },
- {
-  "word": "paradox",
-  "definition": "A seemingly absurd or self-contradictory statement that turns out to reveal a truth.",
-  "audio": null
- },
- {
-  "word": "password",
-  "definition": "A secret word or phrase used to gain access to a computer system or service.",
-  "audio": null
- },
- {
-  "word": "pigeon",
-  "definition": "A stout-bodied bird with a small head, short legs, and a cooing voice, often found in cities.",
-  "audio": null
- },
- {
-  "word": "plethora",
-  "definition": "A large or excessive amount of something.",
-  "audio": null
- },
- {
-  "word": "powder",
-  "definition": "A fine, dry substance made of tiny, crushed particles.",
-  "audio": null
- },
- {
-  "word": "present",
-  "definition": "Currently existing or in a particular place, or a gift given to someone.",
-  "audio": null
- },
- {
-  "word": "pursuit",
-  "definition": "The act of following or chasing someone or something, or trying to achieve a goal.",
-  "audio": null
- },
- {
-  "word": "purple",
-  "definition": "A color formed by mixing red and blue.",
-  "audio": null
- },
- {
-  "word": "recipient",
-  "definition": "A person who receives something.",
-  "audio": null
- },
- {
-  "word": "refrain",
-  "definition": "To stop oneself from doing something.",
-  "audio": null
- },
- {
-  "word": "refugee",
-  "definition": "A person who has been forced to leave their country to escape war, persecution, or natural disaster.",
-  "audio": null
- },
- {
-  "word": "remarkable",
-  "definition": "Worthy of attention; striking or extraordinary.",
-  "audio": null
- },
- {
-  "word": "rye",
-  "definition": "A hardy grain used for making flour, bread, and whiskey.",
-  "audio": null
- },
- {
-  "word": "rooster",
-  "definition": "An adult male chicken.",
-  "audio": null
- },
- {
-  "word": "scrutiny",
-  "definition": "Critical observation or examination.",
-  "audio": null
- },
- {
-  "word": "secret",
-  "definition": "Kept hidden from others or known only to a few.",
-  "audio": null
- },
- {
-  "word": "seldom",
-  "definition": "Not often; rarely.",
-  "audio": null
- },
- {
-  "word": "semicircle",
-  "definition": "A half of a circle.",
-  "audio": null
- },
- {
-  "word": "sigma",
-  "definition": "The eighteenth letter of the Greek alphabet, often used in math and science to mean sum.",
-  "audio": null
- },
- {
-  "word": "slay",
-  "definition": "To kill violently, or informally, to do exceptionally well at something.",
-  "audio": null
- },
- {
-  "word": "sniffle",
-  "definition": "To draw air up through the nose repeatedly, typically because of a cold or crying.",
-  "audio": null
- },
- {
-  "word": "special",
-  "definition": "Better, greater, or otherwise different from usual.",
-  "audio": null
- },
- {
-  "word": "spooky",
-  "definition": "Sinister or ghostly; causing fear or unease.",
-  "audio": null
- },
- {
-  "word": "strategic",
-  "definition": "Carefully designed or planned to achieve a particular goal or long-term advantage.",
-  "audio": null
- },
- {
-  "word": "subsidy",
-  "definition": "A sum of money granted by the government or a public body to help an industry or business keep prices low or stable.",
-  "audio": null
- },
- {
-  "word": "sunflower",
-  "definition": "A tall plant with a large, bright yellow flower head that turns to face the sun.",
-  "audio": null
- },
- {
-  "word": "swamp",
-  "definition": "An area of low, wet land where trees and shrubs grow.",
-  "audio": null
- },
- {
-  "word": "syntax",
-  "definition": "The arrangement of words and phrases to create well-formed sentences in a language.",
-  "audio": null
- },
- {
-  "word": "tremendous",
-  "definition": "Very great in amount, scale, intensity, or excellence.",
-  "audio": null
- },
- {
-  "word": "trinity",
-  "definition": "A group of three people, things, or qualities closely associated with each other.",
-  "audio": null
- },
- {
-  "word": "twenty",
-  "definition": "The cardinal number that is the sum of ten and ten.",
-  "audio": null
- },
- {
-  "word": "tangerine",
-  "definition": "A small, sweet citrus fruit with a loose, easily peeled skin.",
-  "audio": null
- },
- {
-  "word": "telepathy",
-  "definition": "The supposed communication of thoughts or ideas by means other than the known senses.",
-  "audio": null
- },
- {
-  "word": "thesis",
-  "definition": "A long essay or dissertation involving personal research, written by a candidate for a university degree.",
-  "audio": null
- },
- {
-  "word": "uncomfortable",
-  "definition": "Causing physical discomfort or a feeling of unease.",
-  "audio": null
- },
- {
-  "word": "understand",
-  "definition": "To perceive the meaning of something or grasp an idea.",
-  "audio": null
- },
- {
-  "word": "vague",
-  "definition": "Of uncertain, indefinite, or unclear character or meaning.",
-  "audio": null
- },
- {
-  "word": "villain",
-  "definition": "A character whose evil actions or motives are important to the plot of a story or movie.",
-  "audio": null
- },
- {
-  "word": "voluntary",
-  "definition": "Done, given, or acting of one's own free will.",
-  "audio": null
- },
- {
-  "word": "walnut",
-  "definition": "An edible, wrinkled nut enclosed in a hard shell and a woody husk.",
-  "audio": null
- },
- {
-  "word": "warrior",
-  "definition": "A brave or experienced soldier or fighter.",
-  "audio": null
- },
- {
-  "word": "window",
-  "definition": "An opening in a wall or vehicle fitted with glass to let in light and air.",
-  "audio": null
- },
- {
-  "word": "zombie",
-  "definition": "A fictional undead creature portrayed as a reanimated corpse that feeds on human flesh.",
-  "audio": null
+{
+ "tiers": {
+  "ez": [
+   {
+    "word": "abolish",
+    "accept": [
+     "abolish"
+    ],
+    "definition": "To officially put an end to a law, system, or practice."
+   },
+   {
+    "word": "absence",
+    "accept": [
+     "absence"
+    ],
+    "definition": "The state of being away or not being present."
+   },
+   {
+    "word": "abstract",
+    "accept": [
+     "abstract"
+    ],
+    "definition": "Existing as an idea or feeling rather than as a physical object."
+   },
+   {
+    "word": "agaric",
+    "accept": [
+     "agaric"
+    ],
+    "definition": "A type of mushroom with gills underneath the cap."
+   },
+   {
+    "word": "agnostic",
+    "accept": [
+     "agnostic"
+    ],
+    "definition": "Someone who believes that nothing is known (or can be known) about the existence of God."
+   },
+   {
+    "word": "akin",
+    "accept": [
+     "akin"
+    ],
+    "definition": "Similar in character or quality."
+   },
+   {
+    "word": "albeit",
+    "accept": [
+     "albeit"
+    ],
+    "definition": "Although or even though."
+   },
+   {
+    "word": "alliance",
+    "accept": [
+     "alliance"
+    ],
+    "definition": "A union or association formed for mutual benefit."
+   },
+   {
+    "word": "alphabet",
+    "accept": [
+     "alphabet"
+    ],
+    "definition": "A set of letters or symbols used to write a language."
+   },
+   {
+    "word": "alright",
+    "accept": [
+     "alright",
+     "allright"
+    ],
+    "definition": "In a satisfactory state; acceptable; okay."
+   },
+   {
+    "word": "anatomical",
+    "accept": [
+     "anatomical"
+    ],
+    "definition": "Relating to the bodily structure of humans, animals, or other living organisms."
+   },
+   {
+    "word": "answer",
+    "accept": [
+     "answer"
+    ],
+    "definition": "A reply or response to a question, problem, or call."
+   },
+   {
+    "word": "appetite",
+    "accept": [
+     "appetite"
+    ],
+    "definition": "A natural desire to satisfy a bodily need, especially for food."
+   },
+   {
+    "word": "armor",
+    "accept": [
+     "armor",
+     "armour"
+    ],
+    "definition": "Metal coverings or protective layers worn to prevent injury in battle."
+   },
+   {
+    "word": "atone",
+    "accept": [
+     "atone"
+    ],
+    "definition": "To make amends or reparations for a wrong or sin."
+   },
+   {
+    "word": "automatic",
+    "accept": [
+     "automatic"
+    ],
+    "definition": "Working by itself with little or no direct human control."
+   },
+   {
+    "word": "avalanche",
+    "accept": [
+     "avalanche"
+    ],
+    "definition": "A large mass of snow or rock sliding rapidly down a mountain."
+   },
+   {
+    "word": "await",
+    "accept": [
+     "await"
+    ],
+    "definition": "To wait for something."
+   },
+   {
+    "word": "bamboo",
+    "accept": [
+     "bamboo"
+    ],
+    "definition": "A tall, fast-growing tropical grass with hollow woody stems."
+   },
+   {
+    "word": "bayonet",
+    "accept": [
+     "bayonet"
+    ],
+    "definition": "A blade attached to the muzzle of a rifle for use in hand-to-hand combat."
+   },
+   {
+    "word": "beach",
+    "accept": [
+     "beach",
+     "beech"
+    ],
+    "definition": "A pebbly or sandy shore along the edge of the sea or a lake."
+   },
+   {
+    "word": "behavior",
+    "accept": [
+     "behavior",
+     "behaviour"
+    ],
+    "definition": "The way a person or animal acts or conducts themselves."
+   },
+   {
+    "word": "betray",
+    "accept": [
+     "betray"
+    ],
+    "definition": "To be disloyal to someone or break their trust."
+   },
+   {
+    "word": "biography",
+    "accept": [
+     "biography"
+    ],
+    "definition": "An account of someone's life written by someone else."
+   },
+   {
+    "word": "bizarre",
+    "accept": [
+     "bizarre"
+    ],
+    "definition": "Extremely unconventional, unusual, or strange."
+   },
+   {
+    "word": "breakthrough",
+    "accept": [
+     "breakthrough"
+    ],
+    "definition": "A sudden, important discovery or development."
+   },
+   {
+    "word": "broccoli",
+    "accept": [
+     "broccoli"
+    ],
+    "definition": "A vegetable with a thick green stem and clusters of flower buds at the top."
+   },
+   {
+    "word": "calendar",
+    "accept": [
+     "calendar"
+    ],
+    "definition": "A chart showing the days, weeks and months of a year."
+   },
+   {
+    "word": "catalog",
+    "accept": [
+     "catalog",
+     "catalogue"
+    ],
+    "definition": "A complete list of items, such as goods in a store or books in a library."
+   },
+   {
+    "word": "cemetery",
+    "accept": [
+     "cemetery"
+    ],
+    "definition": "A large burial ground, especially one not beside a church."
+   },
+   {
+    "word": "center",
+    "accept": [
+     "center",
+     "centre"
+    ],
+    "definition": "The middle point or part of something."
+   },
+   {
+    "word": "chicken",
+    "accept": [
+     "chicken"
+    ],
+    "definition": "A common domesticated bird farmed for its meat and eggs."
+   },
+   {
+    "word": "chronic",
+    "accept": [
+     "chronic"
+    ],
+    "definition": "Lasting for a long time or constantly recurring."
+   },
+   {
+    "word": "church",
+    "accept": [
+     "church"
+    ],
+    "definition": "A building used for public Christian worship."
+   },
+   {
+    "word": "cinnamon",
+    "accept": [
+     "cinnamon"
+    ],
+    "definition": "A sweet spice made from the dried bark of a tropical tree."
+   },
+   {
+    "word": "colossal",
+    "accept": [
+     "colossal"
+    ],
+    "definition": "Extremely large; huge."
+   },
+   {
+    "word": "congratulate",
+    "accept": [
+     "congratulate"
+    ],
+    "definition": "To praise someone for a special achievement or good fortune."
+   },
+   {
+    "word": "cooking",
+    "accept": [
+     "cooking"
+    ],
+    "definition": "The practice or skill of preparing food by heating it."
+   },
+   {
+    "word": "creeper",
+    "accept": [
+     "creeper"
+    ],
+    "definition": "A plant that grows along the ground or climbs up surfaces by clinging."
+   },
+   {
+    "word": "crocodile",
+    "accept": [
+     "crocodile"
+    ],
+    "definition": "A large reptile with long jaws that lives in tropical rivers."
+   },
+   {
+    "word": "curious",
+    "accept": [
+     "curious"
+    ],
+    "definition": "Eager to know or learn something."
+   },
+   {
+    "word": "daffodil",
+    "accept": [
+     "daffodil"
+    ],
+    "definition": "A bright yellow spring flower with a trumpet-shaped center."
+   },
+   {
+    "word": "damage",
+    "accept": [
+     "damage"
+    ],
+    "definition": "Physical harm or destruction caused to something."
+   },
+   {
+    "word": "debris",
+    "accept": [
+     "debris"
+    ],
+    "definition": "Scattered pieces of rubbish, wreckage, or remains."
+   },
+   {
+    "word": "decimal",
+    "accept": [
+     "decimal"
+    ],
+    "definition": "Relating to a number system based on tens; a fraction written with a point."
+   },
+   {
+    "word": "desperate",
+    "accept": [
+     "desperate"
+    ],
+    "definition": "Feeling or showing a hopeless sense that a situation is very bad."
+   },
+   {
+    "word": "diesel",
+    "accept": [
+     "diesel"
+    ],
+    "definition": "A type of heavy petroleum oil used as fuel for internal combustion engines."
+   },
+   {
+    "word": "dilate",
+    "accept": [
+     "dilate"
+    ],
+    "definition": "To make or become wider, larger, or more open."
+   },
+   {
+    "word": "dolphin",
+    "accept": [
+     "dolphin"
+    ],
+    "definition": "A smart, playful sea mammal known for swimming in groups and leaping out of the water."
+   },
+   {
+    "word": "enact",
+    "accept": [
+     "enact"
+    ],
+    "definition": "To put a law or proposal into practice."
+   },
+   {
+    "word": "excellent",
+    "accept": [
+     "excellent"
+    ],
+    "definition": "Extremely good or of high quality."
+   },
+   {
+    "word": "familiar",
+    "accept": [
+     "familiar"
+    ],
+    "definition": "Well known from close association or frequent experience."
+   },
+   {
+    "word": "february",
+    "accept": [
+     "february"
+    ],
+    "definition": "The second month of the year."
+   },
+   {
+    "word": "firefighter",
+    "accept": [
+     "firefighter"
+    ],
+    "definition": "A person whose job is to extinguish fires and rescue people."
+   },
+   {
+    "word": "flavor",
+    "accept": [
+     "flavor",
+     "flavour"
+    ],
+    "definition": "The distinctive taste of a food or drink."
+   },
+   {
+    "word": "formidable",
+    "accept": [
+     "formidable"
+    ],
+    "definition": "Inspiring respect or fear through being impressively powerful, large, or difficult."
+   },
+   {
+    "word": "frolic",
+    "accept": [
+     "frolic"
+    ],
+    "definition": "To play and move around cheerfully, excitedly, or energetically."
+   },
+   {
+    "word": "furious",
+    "accept": [
+     "furious"
+    ],
+    "definition": "Extremely angry."
+   },
+   {
+    "word": "gallant",
+    "accept": [
+     "gallant"
+    ],
+    "definition": "Brave, heroic, or giving polite attention to others."
+   },
+   {
+    "word": "garage",
+    "accept": [
+     "garage"
+    ],
+    "definition": "A building or indoor space used for parking a car or storing tools."
+   },
+   {
+    "word": "gradual",
+    "accept": [
+     "gradual"
+    ],
+    "definition": "Taking place or progressing slowly, step by step over time."
+   },
+   {
+    "word": "growl",
+    "accept": [
+     "growl"
+    ],
+    "definition": "A low, deep, angry sound made by an animal like a dog."
+   },
+   {
+    "word": "guarantee",
+    "accept": [
+     "guarantee"
+    ],
+    "definition": "A formal promise that something will be done or will happen."
+   },
+   {
+    "word": "guideline",
+    "accept": [
+     "guideline"
+    ],
+    "definition": "A general rule, piece of advice, or principle that helps direct action or behavior."
+   },
+   {
+    "word": "harbor",
+    "accept": [
+     "harbor",
+     "harbour"
+    ],
+    "definition": "A place on the coast where ships can shelter safely from rough water."
+   },
+   {
+    "word": "heresy",
+    "accept": [
+     "heresy"
+    ],
+    "definition": "A belief or opinion that strongly goes against traditional or accepted beliefs, especially in religion."
+   },
+   {
+    "word": "hesitate",
+    "accept": [
+     "hesitate"
+    ],
+    "definition": "To pause before saying or doing something because you are unsure."
+   },
+   {
+    "word": "hurricane",
+    "accept": [
+     "hurricane"
+    ],
+    "definition": "A violent tropical storm with very strong winds."
+   },
+   {
+    "word": "immobilise",
+    "accept": [
+     "immobilise",
+     "immobilize"
+    ],
+    "definition": "To prevent something or someone from moving or operating."
+   },
+   {
+    "word": "integrity",
+    "accept": [
+     "integrity"
+    ],
+    "definition": "The quality of being honest and having strong moral principles."
+   },
+   {
+    "word": "ionise",
+    "accept": [
+     "ionise",
+     "ionize"
+    ],
+    "definition": "To convert an atom or molecule into an electrically charged ion by gaining or losing electrons."
+   },
+   {
+    "word": "jaded",
+    "accept": [
+     "jaded"
+    ],
+    "definition": "Tired, bored, or lacking enthusiasm, typically after having too much of something."
+   },
+   {
+    "word": "lactose",
+    "accept": [
+     "lactose"
+    ],
+    "definition": "A type of sugar found naturally in milk and dairy products."
+   },
+   {
+    "word": "larix",
+    "accept": [
+     "larix"
+    ],
+    "definition": "The scientific genus name for larch trees, which are conifers that shed their needles in autumn."
+   },
+   {
+    "word": "lather",
+    "accept": [
+     "lather"
+    ],
+    "definition": "A frothy, white mass of bubbles formed by soap or detergent mixed with water."
+   },
+   {
+    "word": "leafy",
+    "accept": [
+     "leafy"
+    ],
+    "definition": "Having a lot of leaves or covered with foliage."
+   },
+   {
+    "word": "liable",
+    "accept": [
+     "liable"
+    ],
+    "definition": "Legally responsible for something, or likely to happen or do something."
+   },
+   {
+    "word": "lightning",
+    "accept": [
+     "lightning"
+    ],
+    "definition": "A sudden flash of bright electrical discharge in the atmosphere during a storm."
+   },
+   {
+    "word": "jewellery",
+    "accept": [
+     "jewellery",
+     "jewelry"
+    ],
+    "definition": "Personal ornaments such as rings, necklaces and bracelets."
+   },
+   {
+    "word": "judge",
+    "accept": [
+     "judge"
+    ],
+    "definition": "A public official who decides cases in a court of law; to form an opinion."
+   },
+   {
+    "word": "magnificent",
+    "accept": [
+     "magnificent"
+    ],
+    "definition": "Extremely beautiful, elaborate, or impressive."
+   },
+   {
+    "word": "meditate",
+    "accept": [
+     "meditate"
+    ],
+    "definition": "To engage in mental exercise, such as mindfulness or focusing the mind, for relaxation or spiritual growth."
+   },
+   {
+    "word": "mischief",
+    "accept": [
+     "mischief"
+    ],
+    "definition": "Playful behaviour that causes trouble, usually not serious."
+   },
+   {
+    "word": "necessary",
+    "accept": [
+     "necessary"
+    ],
+    "definition": "Needed to be done or present; essential."
+   }
+  ],
+  "norm": [
+   {
+    "word": "nuisance",
+    "accept": [
+     "nuisance"
+    ],
+    "definition": "A person or thing that causes annoyance or inconvenience."
+   },
+   {
+    "word": "oasis",
+    "accept": [
+     "oasis"
+    ],
+    "definition": "A fertile patch in a desert where water is found, or a peaceful escape from a busy environment."
+   },
+   {
+    "word": "obesity",
+    "accept": [
+     "obesity"
+    ],
+    "definition": "A medical condition characterized by an excessive and unhealthy amount of body fat."
+   },
+   {
+    "word": "offender",
+    "accept": [
+     "offender"
+    ],
+    "definition": "A person who commits an illegal act or breaks a rule."
+   },
+   {
+    "word": "overdue",
+    "accept": [
+     "overdue",
+     "overdo"
+    ],
+    "definition": "Not having arrived, happened, or been paid by the expected time."
+   },
+   {
+    "word": "paradox",
+    "accept": [
+     "paradox"
+    ],
+    "definition": "A seemingly absurd or self-contradictory statement that turns out to reveal a truth."
+   },
+   {
+    "word": "password",
+    "accept": [
+     "password"
+    ],
+    "definition": "A secret word or phrase used to gain access to a computer system or service."
+   },
+   {
+    "word": "persuade",
+    "accept": [
+     "persuade"
+    ],
+    "definition": "To make someone do or believe something by giving reasons."
+   },
+   {
+    "word": "pigeon",
+    "accept": [
+     "pigeon",
+     "pidgin"
+    ],
+    "definition": "A stout-bodied bird with a small head, short legs, and a cooing voice, often found in cities."
+   },
+   {
+    "word": "plethora",
+    "accept": [
+     "plethora"
+    ],
+    "definition": "A large or excessive amount of something."
+   },
+   {
+    "word": "poised",
+    "accept": [
+     "poised"
+    ],
+    "definition": "Calm, balanced and self-assured; ready to act."
+   },
+   {
+    "word": "powder",
+    "accept": [
+     "powder"
+    ],
+    "definition": "A fine, dry substance made of tiny, crushed particles."
+   },
+   {
+    "word": "present",
+    "accept": [
+     "present"
+    ],
+    "definition": "Currently existing or in a particular place, or a gift given to someone."
+   },
+   {
+    "word": "probably",
+    "accept": [
+     "probably"
+    ],
+    "definition": "More likely than not; reasonably expected or appearing to be true."
+   },
+   {
+    "word": "pulsar",
+    "accept": [
+     "pulsar"
+    ],
+    "definition": "A highly magnetized, rotating neutron star that emits beams of electromagnetic radiation."
+   },
+   {
+    "word": "pumpkin",
+    "accept": [
+     "pumpkin"
+    ],
+    "definition": "A large, round, orange-yellow gourd with a thick rind and edible seeds."
+   },
+   {
+    "word": "pursuit",
+    "accept": [
+     "pursuit"
+    ],
+    "definition": "The act of following or chasing someone or something, or trying to achieve a goal."
+   },
+   {
+    "word": "purple",
+    "accept": [
+     "purple"
+    ],
+    "definition": "A color formed by mixing red and blue."
+   },
+   {
+    "word": "recipient",
+    "accept": [
+     "recipient"
+    ],
+    "definition": "A person who receives something."
+   },
+   {
+    "word": "refrain",
+    "accept": [
+     "refrain"
+    ],
+    "definition": "To stop oneself from doing something."
+   },
+   {
+    "word": "refugee",
+    "accept": [
+     "refugee"
+    ],
+    "definition": "A person who has been forced to leave their country to escape war, persecution, or natural disaster."
+   },
+   {
+    "word": "remarkable",
+    "accept": [
+     "remarkable"
+    ],
+    "definition": "Worthy of attention; striking or extraordinary."
+   },
+   {
+    "word": "rhubarb",
+    "accept": [
+     "rhubarb"
+    ],
+    "definition": "A plant with thick red stalks that are cooked and eaten as fruit."
+   },
+   {
+    "word": "rye",
+    "accept": [
+     "rye",
+     "wry"
+    ],
+    "definition": "A hardy grain used for making flour, bread, and whiskey."
+   },
+   {
+    "word": "rooster",
+    "accept": [
+     "rooster"
+    ],
+    "definition": "An adult male chicken."
+   },
+   {
+    "word": "scrutiny",
+    "accept": [
+     "scrutiny"
+    ],
+    "definition": "Critical observation or examination."
+   },
+   {
+    "word": "secret",
+    "accept": [
+     "secret"
+    ],
+    "definition": "Kept hidden from others or known only to a few."
+   },
+   {
+    "word": "seldom",
+    "accept": [
+     "seldom"
+    ],
+    "definition": "Not often; rarely."
+   },
+   {
+    "word": "semicircle",
+    "accept": [
+     "semicircle"
+    ],
+    "definition": "A half of a circle."
+   },
+   {
+    "word": "separate",
+    "accept": [
+     "separate"
+    ],
+    "definition": "Kept apart; to divide or move apart."
+   },
+   {
+    "word": "shoulder",
+    "accept": [
+     "shoulder"
+    ],
+    "definition": "The joint connecting the arm to the body."
+   },
+   {
+    "word": "sigma",
+    "accept": [
+     "sigma"
+    ],
+    "definition": "The eighteenth letter of the Greek alphabet, often used in math and science to mean sum."
+   },
+   {
+    "word": "sincere",
+    "accept": [
+     "sincere"
+    ],
+    "definition": "Free from pretence; honest and genuine."
+   },
+   {
+    "word": "sleigh",
+    "accept": [
+     "sleigh",
+     "slay"
+    ],
+    "definition": "To kill violently, or informally, to do exceptionally well at something."
+   },
+   {
+    "word": "sniffle",
+    "accept": [
+     "sniffle"
+    ],
+    "definition": "To draw air up through the nose repeatedly, typically because of a cold or crying."
+   },
+   {
+    "word": "special",
+    "accept": [
+     "special"
+    ],
+    "definition": "Better, greater, or otherwise different from usual."
+   },
+   {
+    "word": "spooky",
+    "accept": [
+     "spooky"
+    ],
+    "definition": "Sinister or ghostly; causing fear or unease."
+   },
+   {
+    "word": "strategic",
+    "accept": [
+     "strategic"
+    ],
+    "definition": "Carefully designed or planned to achieve a particular goal or long-term advantage."
+   },
+   {
+    "word": "subsidy",
+    "accept": [
+     "subsidy"
+    ],
+    "definition": "A sum of money granted by the government or a public body to help an industry or business keep prices low or stable."
+   },
+   {
+    "word": "sunflower",
+    "accept": [
+     "sunflower"
+    ],
+    "definition": "A tall plant with a large, bright yellow flower head that turns to face the sun."
+   },
+   {
+    "word": "swamp",
+    "accept": [
+     "swamp"
+    ],
+    "definition": "An area of low, wet land where trees and shrubs grow."
+   },
+   {
+    "word": "syntax",
+    "accept": [
+     "syntax"
+    ],
+    "definition": "The arrangement of words and phrases to create well-formed sentences in a language."
+   },
+   {
+    "word": "tangerine",
+    "accept": [
+     "tangerine"
+    ],
+    "definition": "A small, sweet citrus fruit with a loose, easily peeled skin."
+   },
+   {
+    "word": "telepathy",
+    "accept": [
+     "telepathy"
+    ],
+    "definition": "The supposed communication of thoughts or ideas by means other than the known senses."
+   },
+   {
+    "word": "thesis",
+    "accept": [
+     "thesis"
+    ],
+    "definition": "A long essay or dissertation involving personal research, written by a candidate for a university degree."
+   },
+   {
+    "word": "tremendous",
+    "accept": [
+     "tremendous"
+    ],
+    "definition": "Very great in amount, scale, intensity, or excellence."
+   },
+   {
+    "word": "trinity",
+    "accept": [
+     "trinity"
+    ],
+    "definition": "A group of three people, things, or qualities closely associated with each other."
+   },
+   {
+    "word": "twenty",
+    "accept": [
+     "twenty"
+    ],
+    "definition": "The cardinal number that is the sum of ten and ten."
+   },
+   {
+    "word": "uncomfortable",
+    "accept": [
+     "uncomfortable"
+    ],
+    "definition": "Causing physical discomfort or a feeling of unease."
+   },
+   {
+    "word": "understand",
+    "accept": [
+     "understand"
+    ],
+    "definition": "To perceive the meaning of something or grasp an idea."
+   },
+   {
+    "word": "vacuum",
+    "accept": [
+     "vacuum"
+    ],
+    "definition": "A space completely empty of matter; to clean with a suction cleaner."
+   },
+   {
+    "word": "vague",
+    "accept": [
+     "vague"
+    ],
+    "definition": "Of uncertain, indefinite, or unclear character or meaning."
+   },
+   {
+    "word": "villain",
+    "accept": [
+     "villain"
+    ],
+    "definition": "A character whose evil actions or motives are important to the plot of a story or movie."
+   },
+   {
+    "word": "voluntary",
+    "accept": [
+     "voluntary"
+    ],
+    "definition": "Done, given, or acting of one's own free will."
+   },
+   {
+    "word": "walnut",
+    "accept": [
+     "walnut"
+    ],
+    "definition": "An edible, wrinkled nut enclosed in a hard shell and a woody husk."
+   },
+   {
+    "word": "warrior",
+    "accept": [
+     "warrior"
+    ],
+    "definition": "A brave or experienced soldier or fighter."
+   },
+   {
+    "word": "window",
+    "accept": [
+     "window"
+    ],
+    "definition": "An opening in a wall or vehicle fitted with glass to let in light and air."
+   },
+   {
+    "word": "youthful",
+    "accept": [
+     "youthful"
+    ],
+    "definition": "Young, or having the freshness and energy of youth."
+   },
+   {
+    "word": "zombie",
+    "accept": [
+     "zombie"
+    ],
+    "definition": "A fictional undead creature portrayed as a reanimated corpse that feeds on human flesh."
+   }
+  ],
+  "hard": [
+   {
+    "word": "abditive",
+    "accept": [
+     "abditive"
+    ],
+    "definition": "Tending to hide or conceal; hidden."
+   },
+   {
+    "word": "abdomen",
+    "accept": [
+     "abdomen"
+    ],
+    "definition": "The part of the body containing the stomach and intestines; the belly."
+   },
+   {
+    "word": "abhorrent",
+    "accept": [
+     "abhorrent"
+    ],
+    "definition": "Causing hatred or disgust; repugnant."
+   },
+   {
+    "word": "abscond",
+    "accept": [
+     "abscond"
+    ],
+    "definition": "To leave hurriedly and secretly, often to avoid arrest."
+   },
+   {
+    "word": "accomplishment",
+    "accept": [
+     "accomplishment"
+    ],
+    "definition": "Something achieved successfully."
+   },
+   {
+    "word": "accommodate",
+    "accept": [
+     "accommodate"
+    ],
+    "definition": "To provide room or lodging for; to adapt to fit someone's needs."
+   },
+   {
+    "word": "accumulation",
+    "accept": [
+     "accumulation"
+    ],
+    "definition": "The gradual gathering or build-up of something."
+   },
+   {
+    "word": "acquaintance",
+    "accept": [
+     "acquaintance"
+    ],
+    "definition": "A person one knows slightly but not as a close friend."
+   },
+   {
+    "word": "adolescent",
+    "accept": [
+     "adolescent"
+    ],
+    "definition": "A young person developing from a child into an adult; a teenager."
+   },
+   {
+    "word": "adversity",
+    "accept": [
+     "adversity"
+    ],
+    "definition": "A difficult or unpleasant situation; misfortune."
+   },
+   {
+    "word": "aegis",
+    "accept": [
+     "aegis"
+    ],
+    "definition": "Protection, backing or support of a particular person or organisation."
+   },
+   {
+    "word": "aerodynamic",
+    "accept": [
+     "aerodynamic"
+    ],
+    "definition": "Shaped to move through air with little resistance."
+   },
+   {
+    "word": "agriculture",
+    "accept": [
+     "agriculture"
+    ],
+    "definition": "The science and practice of farming."
+   },
+   {
+    "word": "ambivalent",
+    "accept": [
+     "ambivalent"
+    ],
+    "definition": "Having mixed or contradictory feelings about something."
+   },
+   {
+    "word": "ampersand",
+    "accept": [
+     "ampersand"
+    ],
+    "definition": "The sign & meaning 'and'."
+   },
+   {
+    "word": "analeptic",
+    "accept": [
+     "analeptic"
+    ],
+    "definition": "A medicine that restores strength or stimulates the nervous system."
+   },
+   {
+    "word": "apostrophe",
+    "accept": [
+     "apostrophe"
+    ],
+    "definition": "A punctuation mark (') showing possession or missing letters."
+   },
+   {
+    "word": "arcane",
+    "accept": [
+     "arcane"
+    ],
+    "definition": "Understood by few; mysterious or secret."
+   },
+   {
+    "word": "archaeology",
+    "accept": [
+     "archaeology"
+    ],
+    "definition": "The study of human history through digging up sites and artefacts."
+   },
+   {
+    "word": "articulate",
+    "accept": [
+     "articulate"
+    ],
+    "definition": "Able to express ideas clearly; to pronounce distinctly."
+   },
+   {
+    "word": "aspiration",
+    "accept": [
+     "aspiration"
+    ],
+    "definition": "A hope or ambition of achieving something."
+   },
+   {
+    "word": "assumption",
+    "accept": [
+     "assumption"
+    ],
+    "definition": "Something accepted as true without proof."
+   },
+   {
+    "word": "asunder",
+    "accept": [
+     "asunder"
+    ],
+    "definition": "Apart; into pieces."
+   },
+   {
+    "word": "asthma",
+    "accept": [
+     "asthma"
+    ],
+    "definition": "A condition that causes difficulty in breathing."
+   },
+   {
+    "word": "atmospheric",
+    "accept": [
+     "atmospheric"
+    ],
+    "definition": "Relating to the air around the earth; creating a distinctive mood."
+   },
+   {
+    "word": "authenticity",
+    "accept": [
+     "authenticity"
+    ],
+    "definition": "The quality of being genuine or real."
+   },
+   {
+    "word": "beneficiary",
+    "accept": [
+     "beneficiary"
+    ],
+    "definition": "A person who receives a benefit, especially from a will."
+   },
+   {
+    "word": "benevolence",
+    "accept": [
+     "benevolence"
+    ],
+    "definition": "The quality of being kind and well-meaning."
+   },
+   {
+    "word": "blizzard",
+    "accept": [
+     "blizzard"
+    ],
+    "definition": "A severe snowstorm with strong winds."
+   },
+   {
+    "word": "blossom",
+    "accept": [
+     "blossom"
+    ],
+    "definition": "A flower or mass of flowers on a tree; to develop well."
+   },
+   {
+    "word": "bronchitis",
+    "accept": [
+     "bronchitis"
+    ],
+    "definition": "Inflammation of the tubes that carry air into the lungs."
+   },
+   {
+    "word": "brusque",
+    "accept": [
+     "brusque"
+    ],
+    "definition": "Abrupt or offhand in speech or manner."
+   },
+   {
+    "word": "calibration",
+    "accept": [
+     "calibration"
+    ],
+    "definition": "Adjusting an instrument so that its readings are accurate."
+   },
+   {
+    "word": "callow",
+    "accept": [
+     "callow"
+    ],
+    "definition": "Young and inexperienced."
+   },
+   {
+    "word": "candlelight",
+    "accept": [
+     "candlelight"
+    ],
+    "definition": "The soft light given by a candle."
+   },
+   {
+    "word": "caustic",
+    "accept": [
+     "caustic"
+    ],
+    "definition": "Able to burn or corrode; sarcastic in a hurtful way."
+   },
+   {
+    "word": "celebration",
+    "accept": [
+     "celebration"
+    ],
+    "definition": "A joyful event held to mark a special occasion."
+   },
+   {
+    "word": "champagne",
+    "accept": [
+     "champagne"
+    ],
+    "definition": "A sparkling white wine from the Champagne region of France."
+   },
+   {
+    "word": "chandelier",
+    "accept": [
+     "chandelier"
+    ],
+    "definition": "A decorative hanging light with several branches."
+   },
+   {
+    "word": "charisma",
+    "accept": [
+     "charisma"
+    ],
+    "definition": "Compelling charm that inspires devotion in others."
+   },
+   {
+    "word": "chlorophyll",
+    "accept": [
+     "chlorophyll"
+    ],
+    "definition": "The green pigment plants use to absorb light for photosynthesis."
+   },
+   {
+    "word": "christmas",
+    "accept": [
+     "christmas"
+    ],
+    "definition": "The annual Christian festival celebrating the birth of Jesus, on 25 December."
+   },
+   {
+    "word": "clowder",
+    "accept": [
+     "clowder"
+    ],
+    "definition": "A group of cats."
+   },
+   {
+    "word": "cognitive",
+    "accept": [
+     "cognitive"
+    ],
+    "definition": "Relating to thinking, understanding and learning."
+   },
+   {
+    "word": "colonel",
+    "accept": [
+     "colonel",
+     "kernel"
+    ],
+    "definition": "A senior army officer, ranking above a lieutenant colonel."
+   },
+   {
+    "word": "combustible",
+    "accept": [
+     "combustible"
+    ],
+    "definition": "Able to catch fire and burn easily."
+   },
+   {
+    "word": "commemorate",
+    "accept": [
+     "commemorate"
+    ],
+    "definition": "To honour the memory of a person or event."
+   },
+   {
+    "word": "commodity",
+    "accept": [
+     "commodity"
+    ],
+    "definition": "A raw material or product that can be bought and sold."
+   },
+   {
+    "word": "compulsory",
+    "accept": [
+     "compulsory"
+    ],
+    "definition": "Required by law or a rule; obligatory."
+   },
+   {
+    "word": "concentration",
+    "accept": [
+     "concentration"
+    ],
+    "definition": "The act of focusing all one's attention; the strength of a solution."
+   },
+   {
+    "word": "conscientious",
+    "accept": [
+     "conscientious"
+    ],
+    "definition": "Wishing to do one's work or duty well and thoroughly."
+   },
+   {
+    "word": "consumption",
+    "accept": [
+     "consumption"
+    ],
+    "definition": "The using up of a resource; the eating or drinking of something."
+   },
+   {
+    "word": "contour",
+    "accept": [
+     "contour"
+    ],
+    "definition": "An outline, especially one showing the shape of something."
+   },
+   {
+    "word": "controversial",
+    "accept": [
+     "controversial"
+    ],
+    "definition": "Causing public disagreement or argument."
+   },
+   {
+    "word": "cuisine",
+    "accept": [
+     "cuisine"
+    ],
+    "definition": "A style of cooking, typical of a country or region."
+   },
+   {
+    "word": "dauntless",
+    "accept": [
+     "dauntless"
+    ],
+    "definition": "Showing fearlessness and determination."
+   },
+   {
+    "word": "deployment",
+    "accept": [
+     "deployment"
+    ],
+    "definition": "The moving of troops or equipment into position for use."
+   },
+   {
+    "word": "derogatory",
+    "accept": [
+     "derogatory"
+    ],
+    "definition": "Showing a critical or disrespectful attitude."
+   },
+   {
+    "word": "detrimental",
+    "accept": [
+     "detrimental"
+    ],
+    "definition": "Tending to cause harm."
+   },
+   {
+    "word": "differentiation",
+    "accept": [
+     "differentiation"
+    ],
+    "definition": "The act of distinguishing between things; becoming different."
+   },
+   {
+    "word": "diplomatic",
+    "accept": [
+     "diplomatic"
+    ],
+    "definition": "Relating to relations between countries; tactful."
+   },
+   {
+    "word": "disappointment",
+    "accept": [
+     "disappointment"
+    ],
+    "definition": "Sadness caused when hopes or expectations are not met."
+   },
+   {
+    "word": "disconsolate",
+    "accept": [
+     "disconsolate"
+    ],
+    "definition": "Very unhappy and unable to be comforted."
+   },
+   {
+    "word": "division",
+    "accept": [
+     "division"
+    ],
+    "definition": "Splitting into parts; the maths operation of dividing."
+   },
+   {
+    "word": "doctrine",
+    "accept": [
+     "doctrine"
+    ],
+    "definition": "A set of beliefs taught by a church, party or group."
+   },
+   {
+    "word": "elaborate",
+    "accept": [
+     "elaborate"
+    ],
+    "definition": "Detailed and complicated; to explain in more detail."
+   },
+   {
+    "word": "embarrassment",
+    "accept": [
+     "embarrassment"
+    ],
+    "definition": "A feeling of awkwardness or shame."
+   },
+   {
+    "word": "embassy",
+    "accept": [
+     "embassy"
+    ],
+    "definition": "The official residence or office of an ambassador."
+   },
+   {
+    "word": "enchantment",
+    "accept": [
+     "enchantment"
+    ],
+    "definition": "A feeling of great delight; the state of being under a spell."
+   },
+   {
+    "word": "encore",
+    "accept": [
+     "encore"
+    ],
+    "definition": "An extra performance given because the audience asks for more."
+   },
+   {
+    "word": "endeavor",
+    "accept": [
+     "endeavor",
+     "endeavour"
+    ],
+    "definition": "An attempt to achieve something; to try hard."
+   },
+   {
+    "word": "environmental",
+    "accept": [
+     "environmental"
+    ],
+    "definition": "Relating to the natural world and the impact of humans on it."
+   },
+   {
+    "word": "epiphany",
+    "accept": [
+     "epiphany"
+    ],
+    "definition": "A moment of sudden and great realisation."
+   },
+   {
+    "word": "epsilon",
+    "accept": [
+     "epsilon"
+    ],
+    "definition": "The fifth letter of the Greek alphabet (ε)."
+   },
+   {
+    "word": "erratic",
+    "accept": [
+     "erratic"
+    ],
+    "definition": "Not even or regular in pattern; unpredictable."
+   },
+   {
+    "word": "ethereal",
+    "accept": [
+     "ethereal"
+    ],
+    "definition": "Extremely delicate and light; heavenly."
+   },
+   {
+    "word": "euphoria",
+    "accept": [
+     "euphoria"
+    ],
+    "definition": "A feeling of intense excitement and happiness."
+   },
+   {
+    "word": "exaggerate",
+    "accept": [
+     "exaggerate"
+    ],
+    "definition": "To describe something as larger or better than it really is."
+   },
+   {
+    "word": "excalibur",
+    "accept": [
+     "excalibur"
+    ],
+    "definition": "In legend, the magic sword of King Arthur."
+   },
+   {
+    "word": "exhilarate",
+    "accept": [
+     "exhilarate"
+    ],
+    "definition": "To make someone feel very happy, animated or elated."
+   },
+   {
+    "word": "exorcism",
+    "accept": [
+     "exorcism"
+    ],
+    "definition": "The driving out of an evil spirit from a person or place."
+   },
+   {
+    "word": "expectation",
+    "accept": [
+     "expectation"
+    ],
+    "definition": "A strong belief that something will happen."
+   },
+   {
+    "word": "expenditure",
+    "accept": [
+     "expenditure"
+    ],
+    "definition": "The amount of money spent."
+   },
+   {
+    "word": "exponential",
+    "accept": [
+     "exponential"
+    ],
+    "definition": "Increasing more and more rapidly."
+   },
+   {
+    "word": "extravagant",
+    "accept": [
+     "extravagant"
+    ],
+    "definition": "Spending or using more than is necessary or affordable."
+   },
+   {
+    "word": "fantasy",
+    "accept": [
+     "fantasy"
+    ],
+    "definition": "Imagining things that are impossible or improbable."
+   },
+   {
+    "word": "favorable",
+    "accept": [
+     "favorable",
+     "favourable"
+    ],
+    "definition": "Expressing approval; helpful or advantageous."
+   },
+   {
+    "word": "featherweight",
+    "accept": [
+     "featherweight"
+    ],
+    "definition": "Something very light; a boxing weight class."
+   },
+   {
+    "word": "fictitious",
+    "accept": [
+     "fictitious"
+    ],
+    "definition": "Not real or true; invented."
+   },
+   {
+    "word": "fjord",
+    "accept": [
+     "fjord"
+    ],
+    "definition": "A long, narrow inlet of sea between high cliffs."
+   },
+   {
+    "word": "flamboyant",
+    "accept": [
+     "flamboyant"
+    ],
+    "definition": "Tending to attract attention through confidence and style."
+   },
+   {
+    "word": "fluorescent",
+    "accept": [
+     "fluorescent"
+    ],
+    "definition": "Giving off bright light when exposed to radiation; vividly colourful."
+   },
+   {
+    "word": "forthcoming",
+    "accept": [
+     "forthcoming"
+    ],
+    "definition": "About to happen or appear; willing to give information."
+   },
+   {
+    "word": "frostbite",
+    "accept": [
+     "frostbite"
+    ],
+    "definition": "Injury to body tissue caused by extreme cold."
+   },
+   {
+    "word": "fruition",
+    "accept": [
+     "fruition"
+    ],
+    "definition": "The point at which a plan or project is realised."
+   },
+   {
+    "word": "fugacious",
+    "accept": [
+     "fugacious"
+    ],
+    "definition": "Lasting a very short time; fleeting."
+   },
+   {
+    "word": "gastronomic",
+    "accept": [
+     "gastronomic"
+    ],
+    "definition": "Relating to good food and the art of cooking."
+   },
+   {
+    "word": "gazebo",
+    "accept": [
+     "gazebo"
+    ],
+    "definition": "A small open-sided garden building."
+   },
+   {
+    "word": "germination",
+    "accept": [
+     "germination"
+    ],
+    "definition": "The process of a seed beginning to grow."
+   },
+   {
+    "word": "gibberish",
+    "accept": [
+     "gibberish"
+    ],
+    "definition": "Unintelligible or meaningless speech or writing."
+   },
+   {
+    "word": "gingerbread",
+    "accept": [
+     "gingerbread"
+    ],
+    "definition": "A cake or biscuit flavoured with ginger and treacle."
+   },
+   {
+    "word": "glacier",
+    "accept": [
+     "glacier"
+    ],
+    "definition": "A slowly moving mass of ice formed from compacted snow."
+   },
+   {
+    "word": "gratitude",
+    "accept": [
+     "gratitude"
+    ],
+    "definition": "The quality of being thankful."
+   },
+   {
+    "word": "gravestone",
+    "accept": [
+     "gravestone"
+    ],
+    "definition": "A stone slab marking a grave."
+   },
+   {
+    "word": "grotesque",
+    "accept": [
+     "grotesque"
+    ],
+    "definition": "Comically or repulsively ugly or distorted."
+   },
+   {
+    "word": "hailstone",
+    "accept": [
+     "hailstone"
+    ],
+    "definition": "A pellet of ice that falls from clouds."
+   },
+   {
+    "word": "heritage",
+    "accept": [
+     "heritage"
+    ],
+    "definition": "Valued traditions, buildings or objects passed down from the past."
+   },
+   {
+    "word": "hexagonal",
+    "accept": [
+     "hexagonal"
+    ],
+    "definition": "Having six sides and six angles."
+   },
+   {
+    "word": "hibernation",
+    "accept": [
+     "hibernation"
+    ],
+    "definition": "Spending the winter in a deep, sleep-like state."
+   },
+   {
+    "word": "hornswoggle",
+    "accept": [
+     "hornswoggle"
+    ],
+    "definition": "To get the better of someone by cheating or deception."
+   },
+   {
+    "word": "hospital",
+    "accept": [
+     "hospital"
+    ],
+    "definition": "An institution where sick or injured people are treated."
+   },
+   {
+    "word": "hourglass",
+    "accept": [
+     "hourglass"
+    ],
+    "definition": "A device using sand running between two glass bulbs to measure time."
+   },
+   {
+    "word": "humanitarian",
+    "accept": [
+     "humanitarian"
+    ],
+    "definition": "Concerned with improving people's welfare."
+   },
+   {
+    "word": "hydrangea",
+    "accept": [
+     "hydrangea"
+    ],
+    "definition": "A shrub with large rounded clusters of white, pink or blue flowers."
+   },
+   {
+    "word": "hypocritical",
+    "accept": [
+     "hypocritical"
+    ],
+    "definition": "Claiming standards or beliefs that one does not actually follow."
+   },
+   {
+    "word": "hypothesis",
+    "accept": [
+     "hypothesis"
+    ],
+    "definition": "A proposed explanation made as a starting point for investigation."
+   },
+   {
+    "word": "ideological",
+    "accept": [
+     "ideological"
+    ],
+    "definition": "Relating to a system of ideas, especially political ones."
+   },
+   {
+    "word": "idiom",
+    "accept": [
+     "idiom"
+    ],
+    "definition": "A phrase whose meaning is not clear from its individual words."
+   },
+   {
+    "word": "imminent",
+    "accept": [
+     "imminent"
+    ],
+    "definition": "About to happen."
+   },
+   {
+    "word": "imprisonment",
+    "accept": [
+     "imprisonment"
+    ],
+    "definition": "The state of being held in prison."
+   },
+   {
+    "word": "independence",
+    "accept": [
+     "independence"
+    ],
+    "definition": "Freedom from outside control or support."
+   },
+   {
+    "word": "indifference",
+    "accept": [
+     "indifference"
+    ],
+    "definition": "Lack of interest, concern or sympathy."
+   },
+   {
+    "word": "inhabitant",
+    "accept": [
+     "inhabitant"
+    ],
+    "definition": "A person or animal that lives in a place."
+   },
+   {
+    "word": "insinuate",
+    "accept": [
+     "insinuate"
+    ],
+    "definition": "To suggest something bad in an indirect and unpleasant way."
+   },
+   {
+    "word": "insipid",
+    "accept": [
+     "insipid"
+    ],
+    "definition": "Lacking flavour, interest or vigour."
+   },
+   {
+    "word": "integration",
+    "accept": [
+     "integration"
+    ],
+    "definition": "Combining parts into a whole; bringing people together equally."
+   },
+   {
+    "word": "intermediate",
+    "accept": [
+     "intermediate"
+    ],
+    "definition": "Coming between two things in time, place or level."
+   },
+   {
+    "word": "intermission",
+    "accept": [
+     "intermission"
+    ],
+    "definition": "A pause or break between parts of a performance."
+   },
+   {
+    "word": "introspect",
+    "accept": [
+     "introspect"
+    ],
+    "definition": "To examine one's own thoughts and feelings."
+   },
+   {
+    "word": "juxtaposition",
+    "accept": [
+     "juxtaposition"
+    ],
+    "definition": "Placing two things close together for contrasting effect."
+   },
+   {
+    "word": "kangaroo",
+    "accept": [
+     "kangaroo"
+    ],
+    "definition": "A large Australian marsupial that moves by hopping."
+   },
+   {
+    "word": "labyrinth",
+    "accept": [
+     "labyrinth"
+    ],
+    "definition": "A complicated network of paths; a maze."
+   },
+   {
+    "word": "languid",
+    "accept": [
+     "languid"
+    ],
+    "definition": "Relaxed and slow; lacking energy."
+   },
+   {
+    "word": "legendary",
+    "accept": [
+     "legendary"
+    ],
+    "definition": "Remarkable enough to be famous; described in legends."
+   },
+   {
+    "word": "lieutenant",
+    "accept": [
+     "lieutenant"
+    ],
+    "definition": "A junior officer in the armed forces; a deputy."
+   },
+   {
+    "word": "limousine",
+    "accept": [
+     "limousine"
+    ],
+    "definition": "A large, luxurious car, often driven by a chauffeur."
+   },
+   {
+    "word": "livery",
+    "accept": [
+     "livery"
+    ],
+    "definition": "A special uniform or colour scheme identifying a company or servant."
+   },
+   {
+    "word": "limina",
+    "accept": [
+     "limina"
+    ],
+    "definition": "Thresholds below which a stimulus cannot be perceived (plural of limen)."
+   },
+   {
+    "word": "maintenance",
+    "accept": [
+     "maintenance"
+    ],
+    "definition": "The process of keeping something in good condition."
+   },
+   {
+    "word": "mathematician",
+    "accept": [
+     "mathematician"
+    ],
+    "definition": "An expert in or student of mathematics."
+   },
+   {
+    "word": "medieval",
+    "accept": [
+     "medieval",
+     "mediaeval"
+    ],
+    "definition": "Relating to the Middle Ages."
+   },
+   {
+    "word": "melancholy",
+    "accept": [
+     "melancholy"
+    ],
+    "definition": "A deep and long-lasting sadness."
+   },
+   {
+    "word": "metabolism",
+    "accept": [
+     "metabolism"
+    ],
+    "definition": "The chemical processes in a living thing that keep it alive."
+   },
+   {
+    "word": "methodology",
+    "accept": [
+     "methodology"
+    ],
+    "definition": "A system of methods used in a particular area of study."
+   },
+   {
+    "word": "microorganism",
+    "accept": [
+     "microorganism"
+    ],
+    "definition": "A living thing too small to see without a microscope."
+   },
+   {
+    "word": "millennium",
+    "accept": [
+     "millennium"
+    ],
+    "definition": "A period of a thousand years."
+   },
+   {
+    "word": "misconception",
+    "accept": [
+     "misconception"
+    ],
+    "definition": "A view or opinion that is incorrect."
+   },
+   {
+    "word": "mistletoe",
+    "accept": [
+     "mistletoe"
+    ],
+    "definition": "A plant with white berries, hung as a Christmas decoration."
+   },
+   {
+    "word": "mosquito",
+    "accept": [
+     "mosquito"
+    ],
+    "definition": "A small flying insect whose females suck blood."
+   },
+   {
+    "word": "multiplication",
+    "accept": [
+     "multiplication"
+    ],
+    "definition": "The maths operation of multiplying; a large increase in number."
+   },
+   {
+    "word": "myopic",
+    "accept": [
+     "myopic"
+    ],
+    "definition": "Short-sighted; lacking foresight."
+   },
+   {
+    "word": "nebulous",
+    "accept": [
+     "nebulous"
+    ],
+    "definition": "Unclear, vague or ill-defined."
+   },
+   {
+    "word": "necromancer",
+    "accept": [
+     "necromancer"
+    ],
+    "definition": "A person who claims to communicate with the dead."
+   },
+   {
+    "word": "negotiation",
+    "accept": [
+     "negotiation"
+    ],
+    "definition": "Discussion aimed at reaching an agreement."
+   },
+   {
+    "word": "neighboring",
+    "accept": [
+     "neighboring",
+     "neighbouring"
+    ],
+    "definition": "Situated next to or very near another place."
+   },
+   {
+    "word": "noctilucent",
+    "accept": [
+     "noctilucent"
+    ],
+    "definition": "Glowing in the night sky, as of very high clouds."
+   },
+   {
+    "word": "nonplussed",
+    "accept": [
+     "nonplussed"
+    ],
+    "definition": "So surprised or confused that one does not know how to react."
+   },
+   {
+    "word": "notorious",
+    "accept": [
+     "notorious"
+    ],
+    "definition": "Famous for something bad."
+   },
+   {
+    "word": "obituary",
+    "accept": [
+     "obituary"
+    ],
+    "definition": "A notice of a death with a short biography."
+   },
+   {
+    "word": "oblivious",
+    "accept": [
+     "oblivious"
+    ],
+    "definition": "Not aware of what is happening around one."
+   },
+   {
+    "word": "occurrence",
+    "accept": [
+     "occurrence"
+    ],
+    "definition": "An incident or event; the fact of something happening."
+   },
+   {
+    "word": "opaque",
+    "accept": [
+     "opaque"
+    ],
+    "definition": "Not able to be seen through; hard to understand."
+   },
+   {
+    "word": "optimism",
+    "accept": [
+     "optimism"
+    ],
+    "definition": "Hopefulness and confidence about the future."
+   },
+   {
+    "word": "palatine",
+    "accept": [
+     "palatine"
+    ],
+    "definition": "Relating to the palate; (of an official) having royal powers in a region."
+   },
+   {
+    "word": "pantograph",
+    "accept": [
+     "pantograph"
+    ],
+    "definition": "An instrument for copying a drawing at a different scale."
+   },
+   {
+    "word": "paradise",
+    "accept": [
+     "paradise"
+    ],
+    "definition": "An ideal or idyllic place; heaven."
+   },
+   {
+    "word": "paragon",
+    "accept": [
+     "paragon"
+    ],
+    "definition": "A perfect example of a particular quality."
+   },
+   {
+    "word": "parallel",
+    "accept": [
+     "parallel"
+    ],
+    "definition": "Side by side and always the same distance apart."
+   },
+   {
+    "word": "parenthesis",
+    "accept": [
+     "parenthesis"
+    ],
+    "definition": "A word or phrase inserted as an explanation; a round bracket."
+   },
+   {
+    "word": "participation",
+    "accept": [
+     "participation"
+    ],
+    "definition": "The act of taking part in something."
+   },
+   {
+    "word": "passionate",
+    "accept": [
+     "passionate"
+    ],
+    "definition": "Showing strong feelings or enthusiasm."
+   },
+   {
+    "word": "peppermint",
+    "accept": [
+     "peppermint"
+    ],
+    "definition": "A mint plant used for flavouring; a sweet with that flavour."
+   },
+   {
+    "word": "periodically",
+    "accept": [
+     "periodically"
+    ],
+    "definition": "From time to time; at regular intervals."
+   },
+   {
+    "word": "perseverance",
+    "accept": [
+     "perseverance"
+    ],
+    "definition": "Continued effort to do something despite difficulty."
+   },
+   {
+    "word": "personnel",
+    "accept": [
+     "personnel"
+    ],
+    "definition": "The people employed in an organisation."
+   },
+   {
+    "word": "pestilence",
+    "accept": [
+     "pestilence"
+    ],
+    "definition": "A deadly epidemic disease."
+   },
+   {
+    "word": "phenomenon",
+    "accept": [
+     "phenomenon"
+    ],
+    "definition": "A fact or situation that is observed to exist or happen."
+   },
+   {
+    "word": "photographer",
+    "accept": [
+     "photographer"
+    ],
+    "definition": "A person who takes photographs."
+   },
+   {
+    "word": "pomegranate",
+    "accept": [
+     "pomegranate"
+    ],
+    "definition": "A round fruit with a tough red skin and many juicy seeds."
+   },
+   {
+    "word": "portfolio",
+    "accept": [
+     "portfolio"
+    ],
+    "definition": "A collection of someone's work; a set of investments."
+   },
+   {
+    "word": "practitioner",
+    "accept": [
+     "practitioner"
+    ],
+    "definition": "A person actively engaged in a profession, such as medicine."
+   },
+   {
+    "word": "predominantly",
+    "accept": [
+     "predominantly"
+    ],
+    "definition": "Mainly; for the most part."
+   },
+   {
+    "word": "privilege",
+    "accept": [
+     "privilege"
+    ],
+    "definition": "A special right or advantage available only to some."
+   },
+   {
+    "word": "problematic",
+    "accept": [
+     "problematic"
+    ],
+    "definition": "Presenting a problem or difficulty."
+   },
+   {
+    "word": "proclamation",
+    "accept": [
+     "proclamation"
+    ],
+    "definition": "A public or official announcement."
+   },
+   {
+    "word": "procrastinate",
+    "accept": [
+     "procrastinate"
+    ],
+    "definition": "To delay or postpone action."
+   },
+   {
+    "word": "pronunciation",
+    "accept": [
+     "pronunciation"
+    ],
+    "definition": "The way in which a word is spoken."
+   },
+   {
+    "word": "propaganda",
+    "accept": [
+     "propaganda"
+    ],
+    "definition": "Biased information used to promote a political cause."
+   },
+   {
+    "word": "protocol",
+    "accept": [
+     "protocol"
+    ],
+    "definition": "The official procedure or rules for doing something."
+   },
+   {
+    "word": "pygmy",
+    "accept": [
+     "pygmy"
+    ],
+    "definition": "Very small for its kind."
+   },
+   {
+    "word": "quartz",
+    "accept": [
+     "quartz"
+    ],
+    "definition": "A hard mineral made of silica, often forming clear crystals."
+   },
+   {
+    "word": "ravenous",
+    "accept": [
+     "ravenous"
+    ],
+    "definition": "Extremely hungry."
+   },
+   {
+    "word": "recession",
+    "accept": [
+     "recession"
+    ],
+    "definition": "A period of temporary economic decline."
+   },
+   {
+    "word": "reincarnation",
+    "accept": [
+     "reincarnation"
+    ],
+    "definition": "The rebirth of a soul in a new body."
+   },
+   {
+    "word": "reliability",
+    "accept": [
+     "reliability"
+    ],
+    "definition": "The quality of being trustworthy or performing consistently well."
+   },
+   {
+    "word": "residential",
+    "accept": [
+     "residential"
+    ],
+    "definition": "Designed for people to live in."
+   },
+   {
+    "word": "resilience",
+    "accept": [
+     "resilience"
+    ],
+    "definition": "The ability to recover quickly from difficulties."
+   },
+   {
+    "word": "resurrection",
+    "accept": [
+     "resurrection"
+    ],
+    "definition": "The act of rising from the dead; a revival."
+   },
+   {
+    "word": "revelation",
+    "accept": [
+     "revelation"
+    ],
+    "definition": "A surprising fact that is made known."
+   },
+   {
+    "word": "rhythm",
+    "accept": [
+     "rhythm"
+    ],
+    "definition": "A strong, regular repeated pattern of sound or movement."
+   },
+   {
+    "word": "ricochet",
+    "accept": [
+     "ricochet"
+    ],
+    "definition": "To rebound off a surface."
+   },
+   {
+    "word": "sabotage",
+    "accept": [
+     "sabotage"
+    ],
+    "definition": "To deliberately destroy or obstruct something."
+   },
+   {
+    "word": "sachet",
+    "accept": [
+     "sachet",
+     "sashay"
+    ],
+    "definition": "A small sealed bag containing a small quantity of something."
+   },
+   {
+    "word": "sapphire",
+    "accept": [
+     "sapphire"
+    ],
+    "definition": "A transparent precious stone, typically blue."
+   },
+   {
+    "word": "scholarship",
+    "accept": [
+     "scholarship"
+    ],
+    "definition": "A grant to support a student's education; academic study."
+   },
+   {
+    "word": "scutoid",
+    "accept": [
+     "scutoid"
+    ],
+    "definition": "A three-dimensional shape found in curved layers of living cells."
+   },
+   {
+    "word": "scythe",
+    "accept": [
+     "scythe"
+    ],
+    "definition": "A tool with a long curved blade for cutting grass or crops."
+   },
+   {
+    "word": "sentimental",
+    "accept": [
+     "sentimental"
+    ],
+    "definition": "Prompted by feelings of tenderness or nostalgia."
+   },
+   {
+    "word": "separation",
+    "accept": [
+     "separation"
+    ],
+    "definition": "The action of moving apart or being kept apart."
+   },
+   {
+    "word": "shareholder",
+    "accept": [
+     "shareholder"
+    ],
+    "definition": "An owner of shares in a company."
+   },
+   {
+    "word": "significance",
+    "accept": [
+     "significance"
+    ],
+    "definition": "The quality of being important."
+   },
+   {
+    "word": "skeleton",
+    "accept": [
+     "skeleton"
+    ],
+    "definition": "The framework of bones supporting a body."
+   },
+   {
+    "word": "snowflake",
+    "accept": [
+     "snowflake"
+    ],
+    "definition": "A single ice crystal or cluster that falls as snow."
+   },
+   {
+    "word": "solidarity",
+    "accept": [
+     "solidarity"
+    ],
+    "definition": "Unity and support among people with a common interest."
+   },
+   {
+    "word": "spokesperson",
+    "accept": [
+     "spokesperson"
+    ],
+    "definition": "A person who speaks on behalf of a group."
+   },
+   {
+    "word": "spontaneous",
+    "accept": [
+     "spontaneous"
+    ],
+    "definition": "Happening as a result of a sudden impulse; unplanned."
+   },
+   {
+    "word": "steadfast",
+    "accept": [
+     "steadfast"
+    ],
+    "definition": "Resolutely firm and unwavering."
+   },
+   {
+    "word": "stereotype",
+    "accept": [
+     "stereotype"
+    ],
+    "definition": "A widely held but oversimplified idea of a type of person or thing."
+   },
+   {
+    "word": "succinct",
+    "accept": [
+     "succinct"
+    ],
+    "definition": "Briefly and clearly expressed."
+   },
+   {
+    "word": "supposedly",
+    "accept": [
+     "supposedly"
+    ],
+    "definition": "According to what is generally believed."
+   },
+   {
+    "word": "surrogate",
+    "accept": [
+     "surrogate"
+    ],
+    "definition": "A substitute, especially a person acting for another."
+   },
+   {
+    "word": "surveillance",
+    "accept": [
+     "surveillance"
+    ],
+    "definition": "Close observation, especially of a suspected person."
+   },
+   {
+    "word": "susceptible",
+    "accept": [
+     "susceptible"
+    ],
+    "definition": "Likely to be influenced or harmed by something."
+   },
+   {
+    "word": "syllable",
+    "accept": [
+     "syllable"
+    ],
+    "definition": "A unit of pronunciation with one vowel sound."
+   },
+   {
+    "word": "symmetrical",
+    "accept": [
+     "symmetrical"
+    ],
+    "definition": "Made up of exactly similar parts facing each other."
+   },
+   {
+    "word": "systematic",
+    "accept": [
+     "systematic"
+    ],
+    "definition": "Done according to a fixed plan or system."
+   },
+   {
+    "word": "technological",
+    "accept": [
+     "technological"
+    ],
+    "definition": "Relating to the application of scientific knowledge."
+   },
+   {
+    "word": "tenacious",
+    "accept": [
+     "tenacious"
+    ],
+    "definition": "Tending to keep a firm hold; persistent."
+   },
+   {
+    "word": "thesaurus",
+    "accept": [
+     "thesaurus"
+    ],
+    "definition": "A book listing words grouped with similar meanings."
+   },
+   {
+    "word": "transaction",
+    "accept": [
+     "transaction"
+    ],
+    "definition": "An instance of buying or selling something."
+   },
+   {
+    "word": "translucent",
+    "accept": [
+     "translucent"
+    ],
+    "definition": "Allowing light, but not detailed shapes, to pass through."
+   },
+   {
+    "word": "transparency",
+    "accept": [
+     "transparency"
+    ],
+    "definition": "The quality of being see-through; openness."
+   },
+   {
+    "word": "transportation",
+    "accept": [
+     "transportation"
+    ],
+    "definition": "The action or means of carrying people or goods."
+   },
+   {
+    "word": "unprecedented",
+    "accept": [
+     "unprecedented"
+    ],
+    "definition": "Never done or known before."
+   },
+   {
+    "word": "validity",
+    "accept": [
+     "validity"
+    ],
+    "definition": "The quality of being logically or legally sound."
+   },
+   {
+    "word": "venerate",
+    "accept": [
+     "venerate"
+    ],
+    "definition": "To regard with great respect."
+   },
+   {
+    "word": "violation",
+    "accept": [
+     "violation"
+    ],
+    "definition": "The act of breaking a rule or agreement."
+   },
+   {
+    "word": "vulnerability",
+    "accept": [
+     "vulnerability"
+    ],
+    "definition": "The quality of being exposed to harm."
+   },
+   {
+    "word": "wednesday",
+    "accept": [
+     "wednesday"
+    ],
+    "definition": "The day of the week after Tuesday."
+   },
+   {
+    "word": "wholeheartedly",
+    "accept": [
+     "wholeheartedly"
+    ],
+    "definition": "With complete sincerity and enthusiasm."
+   },
+   {
+    "word": "worthwhile",
+    "accept": [
+     "worthwhile"
+    ],
+    "definition": "Worth the time, money or effort spent."
+   }
+  ],
+  "ext": [
+   {
+    "word": "abdominothoracic",
+    "accept": [
+     "abdominothoracic"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "absquatulate",
+    "accept": [
+     "absquatulate"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "acetaminophen",
+    "accept": [
+     "acetaminophen"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "achromatophil",
+    "accept": [
+     "achromatophil"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "achromatophilia",
+    "accept": [
+     "achromatophilia"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "acquiesce",
+    "accept": [
+     "acquiesce"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "adenosinetriphosphate",
+    "accept": [
+     "adenosinetriphosphate"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "allotransplantation",
+    "accept": [
+     "allotransplantation"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "anachronistic",
+    "accept": [
+     "anachronistic"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "aneurysmorrhaphy",
+    "accept": [
+     "aneurysmorrhaphy"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "antediluvian",
+    "accept": [
+     "antediluvian"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "arachibutyrophobia",
+    "accept": [
+     "arachibutyrophobia"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "arteriosclerosis",
+    "accept": [
+     "arteriosclerosis"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "arthroereisis",
+    "accept": [
+     "arthroereisis"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "ascosporogenous",
+    "accept": [
+     "ascosporogenous"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "aspartylglucosaminuria",
+    "accept": [
+     "aspartylglucosaminuria"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "autothaumaturgist",
+    "accept": [
+     "autothaumaturgist"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "baccalaureate",
+    "accept": [
+     "baccalaureate"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "batrachophobia",
+    "accept": [
+     "batrachophobia"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "borborygmus",
+    "accept": [
+     "borborygmus"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "bougainvillea",
+    "accept": [
+     "bougainvillea",
+     "bougainvillia"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "bourgeoisie",
+    "accept": [
+     "bourgeoisie"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "buckminsterfullerene",
+    "accept": [
+     "buckminsterfullerene"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "bureaucracy",
+    "accept": [
+     "bureaucracy"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "chronopsychophysiology",
+    "accept": [
+     "chronopsychophysiology"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "clinicoechocardiographic",
+    "accept": [
+     "clinicoechocardiographic"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "coalworkerspneumoconiosis",
+    "accept": [
+     "coalworkerspneumoconiosis"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "compartmentalisation",
+    "accept": [
+     "compartmentalisation",
+     "compartmentalization"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "countermajoritarianism",
+    "accept": [
+     "countermajoritarianism"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "counterrevolutionary",
+    "accept": [
+     "counterrevolutionary"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "craniosynostosis",
+    "accept": [
+     "craniosynostosis"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "cryptoendolithic",
+    "accept": [
+     "cryptoendolithic"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "dendrochronology",
+    "accept": [
+     "dendrochronology"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "deoxyribonucleic",
+    "accept": [
+     "deoxyribonucleic"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "dichotomisation",
+    "accept": [
+     "dichotomisation",
+     "dichotomization"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "eclaircissement",
+    "accept": [
+     "eclaircissement"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "effervescent",
+    "accept": [
+     "effervescent"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "electroluminescence",
+    "accept": [
+     "electroluminescence"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "electronystagmography",
+    "accept": [
+     "electronystagmography"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "electrophysiological",
+    "accept": [
+     "electrophysiological"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "electrotelethermometer",
+    "accept": [
+     "electrotelethermometer"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "entrepreneur",
+    "accept": [
+     "entrepreneur"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "ethnopsychopharmacology",
+    "accept": [
+     "ethnopsychopharmacology"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "ferroequinologist",
+    "accept": [
+     "ferroequinologist"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "flibbertigibbet",
+    "accept": [
+     "flibbertigibbet"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "fossiliferous",
+    "accept": [
+     "fossiliferous"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "frontoethmoidectomy",
+    "accept": [
+     "frontoethmoidectomy"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "gastroenterologist",
+    "accept": [
+     "gastroenterologist"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "geitonogamy",
+    "accept": [
+     "geitonogamy"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "geochronostratigraphical",
+    "accept": [
+     "geochronostratigraphical"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "glomerulonephritis",
+    "accept": [
+     "glomerulonephritis"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "glyceraldehyde",
+    "accept": [
+     "glyceraldehyde"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "goniosynechialysis",
+    "accept": [
+     "goniosynechialysis"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "gubernatorial",
+    "accept": [
+     "gubernatorial"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "hemispherectomy",
+    "accept": [
+     "hemispherectomy"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "hepatosplenomegaly",
+    "accept": [
+     "hepatosplenomegaly"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "hieroglyphics",
+    "accept": [
+     "hieroglyphics"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "hyaluronoglucuronidase",
+    "accept": [
+     "hyaluronoglucuronidase"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "hydrochlorofluorocarbon",
+    "accept": [
+     "hydrochlorofluorocarbon"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "hypercholesterolemia",
+    "accept": [
+     "hypercholesterolemia"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "hypergammaglobulinemia",
+    "accept": [
+     "hypergammaglobulinemia",
+     "hypergammaglobulinaemia"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "hypergonadotropic",
+    "accept": [
+     "hypergonadotropic"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "hyperpolysyllabic",
+    "accept": [
+     "hyperpolysyllabic"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "hypoparathyroidism",
+    "accept": [
+     "hypoparathyroidism"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "immunohistochemistry",
+    "accept": [
+     "immunohistochemistry"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "imperturbability",
+    "accept": [
+     "imperturbability"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "incomprehensibility",
+    "accept": [
+     "incomprehensibility"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "infinitesimal",
+    "accept": [
+     "infinitesimal"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "infundibulum",
+    "accept": [
+     "infundibulum"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "institutionalisation",
+    "accept": [
+     "institutionalisation",
+     "institutionalization"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "iodochlorohydroxyquinoline",
+    "accept": [
+     "iodochlorohydroxyquinoline"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "jurisprudence",
+    "accept": [
+     "jurisprudence"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "keratoconjunctivitis",
+    "accept": [
+     "keratoconjunctivitis"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "labyrinthine",
+    "accept": [
+     "labyrinthine"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "lepidopterology",
+    "accept": [
+     "lepidopterology"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "machiavellian",
+    "accept": [
+     "machiavellian"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "magnetohydrodynamics",
+    "accept": [
+     "magnetohydrodynamics"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "mechanotransduction",
+    "accept": [
+     "mechanotransduction"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "methemoglobinemia",
+    "accept": [
+     "methemoglobinemia"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "metonymic",
+    "accept": [
+     "metonymic"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "microelectromechanical",
+    "accept": [
+     "microelectromechanical"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "microspectrophotometry",
+    "accept": [
+     "microspectrophotometry"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "monocotyledonous",
+    "accept": [
+     "monocotyledonous"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "myrmecophilous",
+    "accept": [
+     "myrmecophilous"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "morphodifferentiation",
+    "accept": [
+     "morphodifferentiation"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "necrobiosislipoidica",
+    "accept": [
+     "necrobiosislipoidica"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "neurofibromatosis",
+    "accept": [
+     "neurofibromatosis"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "neuroimmunomodulation",
+    "accept": [
+     "neuroimmunomodulation"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "neuropsychological",
+    "accept": [
+     "neuropsychological"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "oligonucleotide",
+    "accept": [
+     "oligonucleotide"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "orthogeosyncline",
+    "accept": [
+     "orthogeosyncline"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "pancreaticoduodenectomy",
+    "accept": [
+     "pancreaticoduodenectomy"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "panproctocolectomy",
+    "accept": [
+     "panproctocolectomy"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "parallelogrammatic",
+    "accept": [
+     "parallelogrammatic"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "paraphernalia",
+    "accept": [
+     "paraphernalia"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "perspicacious",
+    "accept": [
+     "perspicacious"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "phosphatidylcholine",
+    "accept": [
+     "phosphatidylcholine"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "photophosphorylation",
+    "accept": [
+     "photophosphorylation"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "photoreconnaissance",
+    "accept": [
+     "photoreconnaissance"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "plasmodiumfalciparum",
+    "accept": [
+     "plasmodiumfalciparum"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "plenipotentiary",
+    "accept": [
+     "plenipotentiary"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "portmanteau",
+    "accept": [
+     "portmanteau"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "prestidigitation",
+    "accept": [
+     "prestidigitation"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "proceleusmatic",
+    "accept": [
+     "proceleusmatic"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "prognostication",
+    "accept": [
+     "prognostication"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "pseudohyperaldosteronism",
+    "accept": [
+     "pseudohyperaldosteronism"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "pseudoparallelodromous",
+    "accept": [
+     "pseudoparallelodromous"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "pseudoriemannian",
+    "accept": [
+     "pseudoriemannian"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "psychoneuroimmunology",
+    "accept": [
+     "psychoneuroimmunology"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "psychopharmacotherapy",
+    "accept": [
+     "psychopharmacotherapy"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "psychotomimetic",
+    "accept": [
+     "psychotomimetic"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "pulchritudinous",
+    "accept": [
+     "pulchritudinous"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "pusillanimous",
+    "accept": [
+     "pusillanimous"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "quasiautobiographical",
+    "accept": [
+     "quasiautobiographical"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "quasquicentennial",
+    "accept": [
+     "quasquicentennial"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "quetzalcoatlus",
+    "accept": [
+     "quetzalcoatlus"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "quindecasyllabic",
+    "accept": [
+     "quindecasyllabic"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "quinquagintillion",
+    "accept": [
+     "quinquagintillion"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "quoddamodotative",
+    "accept": [
+     "quoddamodotative",
+     "quodammodotative"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "radioallergosorbent",
+    "accept": [
+     "radioallergosorbent"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "rhinorrhagia",
+    "accept": [
+     "rhinorrhagia"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "schistochilaappendiculata",
+    "accept": [
+     "schistochilaappendiculata"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "septicemiccolibacillosis",
+    "accept": [
+     "septicemiccolibacillosis"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "serendipity",
+    "accept": [
+     "serendipity"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "sesquipedalian",
+    "accept": [
+     "sesquipedalian"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "spectrophotometer",
+    "accept": [
+     "spectrophotometer"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "subcompartmentalisation",
+    "accept": [
+     "subcompartmentalisation",
+     "subcompartmentalization"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "subdermatoglyphic",
+    "accept": [
+     "subdermatoglyphic"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "supererogatory",
+    "accept": [
+     "supererogatory"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "superferromagnetism",
+    "accept": [
+     "superferromagnetism"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "susurration",
+    "accept": [
+     "susurration"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "temporomandibular",
+    "accept": [
+     "temporomandibular"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "thalassophobia",
+    "accept": [
+     "thalassophobia"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "thermochromatography",
+    "accept": [
+     "thermochromatography"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "tintinnabulation",
+    "accept": [
+     "tintinnabulation"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "transinstitutionalisation",
+    "accept": [
+     "transinstitutionalisation",
+     "transinstitutionalization"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "trinitrotoluene",
+    "accept": [
+     "trinitrotoluene"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "uncharacteristically",
+    "accept": [
+     "uncharacteristically"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "utilitarianism",
+    "accept": [
+     "utilitarianism"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "verisimilitude",
+    "accept": [
+     "verisimilitude"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "worcestershire",
+    "accept": [
+     "worcestershire"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "xanthogranulomatous",
+    "accept": [
+     "xanthogranulomatous"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "xiphiplastron",
+    "accept": [
+     "xiphiplastron"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "xylotypographic",
+    "accept": [
+     "xylotypographic"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "zanthoxylaceae",
+    "accept": [
+     "zanthoxylaceae"
+    ],
+    "definition": ""
+   }
+  ],
+  "mast": [
+   {
+    "word": "acetylglucocoroglaucigenin",
+    "accept": [
+     "acetylglucocoroglaucigenin"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "acrocephalopolydactylousdysplasia",
+    "accept": [
+     "acrocephalopolydactylousdysplasia"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "adrenocorticotropin",
+    "accept": [
+     "adrenocorticotropin",
+     "adrenocorticotrophin"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "amyotrophiclateralsclerosis",
+    "accept": [
+     "amyotrophiclateralsclerosis"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "anthropomorphisation",
+    "accept": [
+     "anthropomorphisation",
+     "anthropomorphization"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "antidisestablishmentarianism",
+    "accept": [
+     "antidisestablishmentarianism"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "antixerophthalmic",
+    "accept": [
+     "antixerophthalmic"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "bourgeoisification",
+    "accept": [
+     "bourgeoisification"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "bromochlorodifluoromethane",
+    "accept": [
+     "bromochlorodifluoromethane"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "canaliculodacryocystorhinostomy",
+    "accept": [
+     "canaliculodacryocystorhinostomy"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "chargoggagoggmanchauggagoggchaubunagungamaugg",
+    "accept": [
+     "chargoggagoggmanchauggagoggchaubunagungamaugg"
+    ],
+    "definition": "",
+    "charg": true
+   },
+   {
+    "word": "cholangiocholecystocholedochectomy",
+    "accept": [
+     "cholangiocholecystocholedochectomy"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "cholangiopancreatography",
+    "accept": [
+     "cholangiopancreatography"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "chondromyxohemangioendotheliosarcoma",
+    "accept": [
+     "chondromyxohemangioendotheliosarcoma"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "chronicinflammatorydemyelinatingpolyneuropathy",
+    "accept": [
+     "chronicinflammatorydemyelinatingpolyneuropathy"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "congenitalnasalmeningoencephalocele",
+    "accept": [
+     "congenitalnasalmeningoencephalocele"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "convolvulaceous",
+    "accept": [
+     "convolvulaceous"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "corticopontocerebellar",
+    "accept": [
+     "corticopontocerebellar"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "corynebacteriumpseudotuberculosis",
+    "accept": [
+     "corynebacteriumpseudotuberculosis"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "counterimmunoelectrophoresis",
+    "accept": [
+     "counterimmunoelectrophoresis"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "dehydrothiotoluidine",
+    "accept": [
+     "dehydrothiotoluidine"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "dermatofibrosarcomaprotuberans",
+    "accept": [
+     "dermatofibrosarcomaprotuberans"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "dermatofibrosislenticularisdisseminata",
+    "accept": [
+     "dermatofibrosislenticularisdisseminata"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "dextrodeorsumversion",
+    "accept": [
+     "dextrodeorsumversion"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "dichlorodiphenyltrichloroethane",
+    "accept": [
+     "dichlorodiphenyltrichloroethane"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "diisopropylfluorophosphate",
+    "accept": [
+     "diisopropylfluorophosphate"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "dimethyldioctadecylammoniumchloride",
+    "accept": [
+     "dimethyldioctadecylammoniumchloride"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "eellogofusciouhipoppokunurious",
+    "accept": [
+     "eellogofusciouhipoppokunurious"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "electrocardiographically",
+    "accept": [
+     "electrocardiographically"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "electroencephalographically",
+    "accept": [
+     "electroencephalographically"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "encephalocraniocutaneouslipomatosis",
+    "accept": [
+     "encephalocraniocutaneouslipomatosis"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "erythrocytapheresis",
+    "accept": [
+     "erythrocytapheresis"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "esophagogastroduodenoscopy",
+    "accept": [
+     "esophagogastroduodenoscopy",
+     "oesophagogastroduodenoscopy"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "ferriprotoporphyrin",
+    "accept": [
+     "ferriprotoporphyrin"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "floccinaucinihilipilification",
+    "accept": [
+     "floccinaucinihilipilification"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "fluorotetraferriphlogopite",
+    "accept": [
+     "fluorotetraferriphlogopite"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "fructosebisphosphatetriosephosphatelyase",
+    "accept": [
+     "fructosebisphosphatetriosephosphatelyase"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "funkenzwangsvorstellung",
+    "accept": [
+     "funkenzwangsvorstellung"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "gastrocnemiosemimembranous",
+    "accept": [
+     "gastrocnemiosemimembranous"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "gegenstandstheorie",
+    "accept": [
+     "gegenstandstheorie"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "hematospectrophotometrically",
+    "accept": [
+     "hematospectrophotometrically",
+     "haematospectrophotometrically"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "hexakosioihexekontahexaphobia",
+    "accept": [
+     "hexakosioihexekontahexaphobia"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "hexanitrohexaazatricyclododecanedione",
+    "accept": [
+     "hexanitrohexaazatricyclododecanedione"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "hippopotomonstrosesquipedaliophobia",
+    "accept": [
+     "hippopotomonstrosesquipedaliophobia",
+     "hippopotomonstrosesquippedaliophobia"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "honorificabilitudinity",
+    "accept": [
+     "honorificabilitudinity",
+     "honourificabilitudinity"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "hypothalamicpituitaryadrenocortical",
+    "accept": [
+     "hypothalamicpituitaryadrenocortical"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "immunoelectrochemiluminescence",
+    "accept": [
+     "immunoelectrochemiluminescence"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "inositolphosphorylceramide",
+    "accept": [
+     "inositolphosphorylceramide"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "juxtaanastomoticneointimalhyperplasia",
+    "accept": [
+     "juxtaanastomoticneointimalhyperplasia"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "laparohysterosalpingooophorectomy",
+    "accept": [
+     "laparohysterosalpingooophorectomy"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "laryngotracheobronchitis",
+    "accept": [
+     "laryngotracheobronchitis"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "loncastuximabtesirine",
+    "accept": [
+     "loncastuximabtesirine"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "lymphangioleiomyomatosis",
+    "accept": [
+     "lymphangioleiomyomatosis"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "micropachycephalosaurus",
+    "accept": [
+     "micropachycephalosaurus"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "neohesperidindihydrochalcone",
+    "accept": [
+     "neohesperidindihydrochalcone"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "nicotinamideadeninedinucleotide",
+    "accept": [
+     "nicotinamideadeninedinucleotide"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "nonanonacontanonactanonaliagon",
+    "accept": [
+     "nonanonacontanonactanonaliagon"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "nucleotidylexotransferase",
+    "accept": [
+     "nucleotidylexotransferase"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "orotatephosphoribosyltransferase",
+    "accept": [
+     "orotatephosphoribosyltransferase"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "otorhinolaryngological",
+    "accept": [
+     "otorhinolaryngological"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "paroxysmalnocturnalhemoglobinuria",
+    "accept": [
+     "paroxysmalnocturnalhemoglobinuria",
+     "paroxysmalnocturnalhaemoglobinuria"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "percutaneousendoscopicgastrostomy",
+    "accept": [
+     "percutaneousendoscopicgastrostomy"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "phosphatidylethanolamine",
+    "accept": [
+     "phosphatidylethanolamine"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "phosphoenolpyruvatecarboxykinase",
+    "accept": [
+     "phosphoenolpyruvatecarboxykinase"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "phosphorodiamidatemorpholinooligomer",
+    "accept": [
+     "phosphorodiamidatemorpholinooligomer"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "photoplethysmography",
+    "accept": [
+     "photoplethysmography"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "pneumoencephalography",
+    "accept": [
+     "pneumoencephalography"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "pneumonoultramicroscopicsilicovolcanoconiosis",
+    "accept": [
+     "pneumonoultramicroscopicsilicovolcanoconiosis"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "polyphiloprogenitive",
+    "accept": [
+     "polyphiloprogenitive"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "pseudopseudohypoparathyroidism",
+    "accept": [
+     "pseudopseudohypoparathyroidism"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "pseudorhombicuboctahedron",
+    "accept": [
+     "pseudorhombicuboctahedron"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "psychoneuroendocrinological",
+    "accept": [
+     "psychoneuroendocrinological"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "psychophysicotherapeutics",
+    "accept": [
+     "psychophysicotherapeutics"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "pyrrolizidinealkaloidosis",
+    "accept": [
+     "pyrrolizidinealkaloidosis"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "reninangiotensinaldosterone",
+    "accept": [
+     "reninangiotensinaldosterone"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "ribulosebisphosphatecarboxylaseoxygenase",
+    "accept": [
+     "ribulosebisphosphatecarboxylaseoxygenase"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "scaphotrapeziotrapezoidosteoarthritis",
+    "accept": [
+     "scaphotrapeziotrapezoidosteoarthritis"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "sclerectoiridectomy",
+    "accept": [
+     "sclerectoiridectomy"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "spectrophotofluorometry",
+    "accept": [
+     "spectrophotofluorometry"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "sphenopalatineganglioneuralgia",
+    "accept": [
+     "sphenopalatineganglioneuralgia"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "sphygmomanometer",
+    "accept": [
+     "sphygmomanometer"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "stereoelectroencephalography",
+    "accept": [
+     "stereoelectroencephalography"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "subacutesclerosingpanencephalitis",
+    "accept": [
+     "subacutesclerosingpanencephalitis"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "sulfoquinovosyldiacylglycerol",
+    "accept": [
+     "sulfoquinovosyldiacylglycerol"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "supercalifragilisticexpialidocious",
+    "accept": [
+     "supercalifragilisticexpialidocious"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "thymicstromallymphopoietin",
+    "accept": [
+     "thymicstromallymphopoietin"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "thyroparathyroidectomy",
+    "accept": [
+     "thyroparathyroidectomy"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "tonsillopharyngitis",
+    "accept": [
+     "tonsillopharyngitis"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "uridinediphosphateglycosyltransferase",
+    "accept": [
+     "uridinediphosphateglycosyltransferase"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "uvulopalatopharyngoplasty",
+    "accept": [
+     "uvulopalatopharyngoplasty"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "ventriculocisternostomy",
+    "accept": [
+     "ventriculocisternostomy"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "xanthogranulomatouspyelonephritis",
+    "accept": [
+     "xanthogranulomatouspyelonephritis"
+    ],
+    "definition": ""
+   },
+   {
+    "word": "zoanthroprosopometamorphopsia",
+    "accept": [
+     "zoanthroprosopometamorphopsia"
+    ],
+    "definition": ""
+   }
+  ]
  }
-]
+}

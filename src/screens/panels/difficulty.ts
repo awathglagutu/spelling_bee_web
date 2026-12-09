@@ -1,6 +1,7 @@
 import { h, $, $$ } from '../../core/dom';
 import { store } from '../../core/store';
 import { DIFFICULTIES, HINT_TEXT, difficultyById, type DifficultyId } from '../../data/difficulties';
+import { TIERS } from '../../data/words';
 import { openOverlay } from '../../ui/overlay';
 import { icons } from '../../ui/icons';
 import { sfx } from '../../audio/sfx';
@@ -27,8 +28,8 @@ export function openDifficultyPanel() {
         <span class="eyebrow">Selected</span>
         <h2 class="diff-detail-title js-title"></h2>
         <div class="stat-grid">
-          <div class="stat"><small>Time per word</small><b class="js-time"></b></div>
-          <div class="stat"><small>Word length</small><b class="js-len"></b></div>
+          <div class="stat"><small>Timer</small><b class="js-time"></b></div>
+          <div class="stat"><small>Starting word list</small><b class="js-len"></b></div>
           <div class="stat"><small>Hints</small><b class="js-hint"></b></div>
           <div class="stat"><small>Replays</small><b class="js-replay"></b></div>
         </div>
@@ -42,12 +43,12 @@ export function openDifficultyPanel() {
     const d = difficultyById(id);
     $$(el, '.diff-bar').forEach((b) => b.classList.toggle('is-selected', b.dataset.id === id));
     $(el, '.js-title').innerHTML = `<b>${d.label}</b> ${d.name} <em>Lv.${d.level}</em>`;
-    $(el, '.js-time').textContent = `${d.time}s`;
-    $(el, '.js-len').textContent = `${d.minLen}–${d.maxLen > 14 ? '∞' : d.maxLen} letters`;
+    $(el, '.js-time').textContent = `${d.base}s + ${d.perLetter}s/letter`;
+    $(el, '.js-len').textContent = `${TIERS[d.id].length} words`;
     $(el, '.js-hint').textContent = HINT_TEXT[d.hint];
     $(el, '.js-replay').textContent = d.replays === Infinity ? 'Unlimited' : d.replays === 0 ? 'None' : `${d.replays}×`;
     const bar = $(el, '.js-bar');
-    bar.style.setProperty('--w', `${(d.time / 15) * 100}%`);
+    bar.style.setProperty('--w', `${(d.base / 8) * 100}%`);
     bar.classList.remove('is-anim');
     void bar.offsetWidth;
     bar.classList.add('is-anim');

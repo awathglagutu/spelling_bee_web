@@ -11,17 +11,25 @@ import { sfx } from '../audio/sfx';
 import { openDifficultyPanel } from './panels/difficulty';
 import { openSettingsPanel } from './panels/settings';
 import { openMultiplayerPanel } from './panels/multiplayer';
+import { openProfilePanel, playerLevel } from './panels/profile';
+import { mountVisualizer } from '../ui/visualizer';
+import { ACHIEVEMENTS } from '../game/achievements';
 
 export function menuScreen(root: HTMLElement) {
   music.duck(false);
   const el = h(`
   <div class="menu">
+    <canvas class="menu-viz reveal" style="--d:.6s" aria-hidden="true"></canvas>
     <div class="menu-art reveal-left" style="--d:.05s"></div>
 
     <header class="topbar">
-      <button class="player-badge reveal-down" style="--d:.15s" data-act="settings" data-sfx title="Change name">
+      <button class="player-badge reveal-down" style="--d:.15s" data-act="profile" data-sfx title="Profile, stats and achievements">
         <span class="badge-avatar"></span>
         <span class="badge-text"><b class="js-name"></b><small class="js-best"></small></span>
+        <span class="badge-meta">
+          <span class="badge-lv js-lv-badge"></span>
+          <span class="badge-ach" title="Achievements"><i></i><b class="js-ach"></b></span>
+        </span>
       </button>
       <div class="topbar-right reveal-down" style="--d:.2s">
         <button class="icon-btn js-music" data-act="music" data-sfx aria-label="Toggle music"></button>
@@ -36,6 +44,7 @@ export function menuScreen(root: HTMLElement) {
           <span class="mp-label">Multiplayer</span>
         </button>
         <button class="play-btn reveal-pop" style="--d:.25s" data-act="play" data-sfx aria-label="Play solo">
+          <span class="play-beat"></span>
           <span class="play-ring"></span>
           <span class="diamond-inner">${icons.play}</span>
         </button>
@@ -66,15 +75,21 @@ export function menuScreen(root: HTMLElement) {
   </div>`);
   root.append(el);
 
+  let artFor = '';
   const refresh = () => {
     const p = store.get();
     const c = characterById(p.characterId);
     const d = difficultyById(p.difficulty);
-    $(el, '.menu-art').innerHTML = artHTML(c, 'menu');
-    $(el, '.badge-avatar').innerHTML = artHTML(c, 'avatar');
+    if (artFor !== c.id) {
+      artFor = c.id;
+      $(el, '.menu-art').innerHTML = artHTML(c, 'menu');
+      $(el, '.badge-avatar').innerHTML = artHTML(c, 'avatar');
+    }
     $(el, '.js-name').innerHTML = esc(p.name);
     const best = p.best[p.difficulty];
     $(el, '.js-best').textContent = best ? `Best ${best} · ${d.label}` : `No record on ${d.label} yet`;
+    $(el, '.js-lv-badge').textContent = `LV ${playerLevel(p.stats.wordsCorrect).lv}`;
+    $(el, '.js-ach').textContent = `${Object.keys(p.stats.achievements).length}/${ACHIEVEMENTS.length}`;
     $(el, '.js-diff').textContent = d.label;
     $(el, '.js-lv').textContent = `Lv.${d.level}`;
     $(el, '.js-char').textContent = c.name;
@@ -104,6 +119,10 @@ export function menuScreen(root: HTMLElement) {
       sfx.click();
       openSettingsPanel();
     },
+    profile: () => {
+      sfx.click();
+      openProfilePanel();
+    },
     characters: () => {
       sfx.click();
       go('characters');
@@ -131,7 +150,19 @@ export function menuScreen(root: HTMLElement) {
   };
   window.addEventListener('keydown', onKey);
 
+  // Music visualizer + beat pulse on the play button and the EQ in "now playing"
+  const eqBars = Array.from(el.querySelectorAll<HTMLElement>('.now-playing .eq i'));
+  const stopViz = mountVisualizer($<HTMLCanvasElement>(el, '.menu-viz'), {
+    style: () => store.get().settings.visualizer,
+    centerGap: () => $(el, '.play-btn').getBoundingClientRect().width * 0.42,
+    onBeat: (bass, bands) => {
+      el.style.setProperty('--beat', bass.toFixed(3));
+      eqBars.forEach((b, i) => (b.style.height = `${Math.round(18 + Math.min(1, bands[i] * 1.8) * 82)}%`));
+    },
+  });
+
   return () => {
+    stopViz();
     unsub();
     window.removeEventListener('keydown', onKey);
   };

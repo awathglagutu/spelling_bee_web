@@ -20,8 +20,13 @@ export const $$ = <T extends Element = HTMLElement>(root: ParentNode, sel: strin
 
 export const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
-export const reducedMotion = () =>
-  window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+/** Settings → Display → Reduce motion ("system" follows the device setting). */
+export const reducedMotion = () => {
+  const m = document.documentElement.dataset.motion;
+  if (m === 'reduce') return true;
+  if (m === 'full') return false;
+  return window.matchMedia?.('(prefers-reduced-motion: reduce)').matches ?? false;
+};
 
 export function pick<T>(arr: readonly T[]): T {
   return arr[Math.floor(Math.random() * arr.length)];

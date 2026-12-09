@@ -5,7 +5,7 @@
       "name": "Hatsune Miku",
       "title": "End Wrapper",
       "locked": false,
-      "accent": "#00ffd5",
+      "accent": "#1fbda2",
       "image": "/characters/rin/Miku_Upscaled.jpeg",
       "frames": {
         "menu": {
@@ -36,7 +36,9 @@
       },
       "ability": {
         "name": "Alternate Gameplay",
-        "desc": "Changes Spelling Bee to Speed Typing when only 2 player left"
+        "desc": "Changes Spelling Bee to Speed Typing when only 2 player left",
+        "effect": "speed-duel",
+        "power": 2
       },
       "placeholder": {
         "hair": "long",
@@ -64,8 +66,8 @@
           "scale": 1.256
         },
         "match": {
-          "x": -9.23,
-          "y": -29.56,
+          "x": 6.36,
+          "y": -28.06,
           "scale": 2.1036
         },
         "avatar": {
@@ -81,7 +83,9 @@
       },
       "ability": {
         "name": "Watch Us Ace",
-        "desc": "Can't lose in a Single Player mode  |  +1 attempt in Multiplayer Mode"
+        "desc": "Can't lose in a Single Player mode  |  +1 attempt in Multiplayer Mode",
+        "effect": "extra-life",
+        "power": 1
       },
       "placeholder": {
         "hair": "short",
@@ -110,8 +114,8 @@
           "scale": 1.256
         },
         "match": {
-          "x": -3.99,
-          "y": -13.4,
+          "x": 1.53,
+          "y": -10.64,
           "scale": 2.1036
         },
         "avatar": {
@@ -127,7 +131,9 @@
       },
       "ability": {
         "name": "Everything Will Freeze",
-        "desc": "Freezes Timer for 4 Seconds"
+        "desc": "Freezes Timer for 4 Seconds",
+        "effect": "time-freeze",
+        "power": 4
       },
       "placeholder": {
         "hair": "medium",
@@ -157,8 +163,8 @@
           "scale": 1.256
         },
         "match": {
-          "x": -16.95,
-          "y": -18.55,
+          "x": -8.8,
+          "y": -18.67,
           "scale": 2.4851
         },
         "avatar": {
@@ -174,7 +180,9 @@
       },
       "ability": {
         "name": "Little Heart's Voices",
-        "desc": "Unravel some unfinished characters when timer passes 50%"
+        "desc": "Unravel some unfinished characters when timer passes 50%",
+        "effect": "reveal",
+        "power": 0.35
       },
       "placeholder": {
         "hair": "hood",
@@ -202,8 +210,8 @@
           "scale": 1.4838
         },
         "match": {
-          "x": -10.03,
-          "y": -19.09,
+          "x": 13.92,
+          "y": -22.31,
           "scale": 2.4853
         },
         "avatar": {
@@ -213,13 +221,14 @@
         }
       },
       "theme": {
-        "title": "Afterimage",
+        "title": "JustAwake",
         "music": "/characters/ivo/_JustAwakeCover_Cut.mp3",
         "generated": "afterimage"
       },
       "ability": {
         "name": "Fatal Edge",
-        "desc": "One wrong letter equals death"
+        "desc": "One wrong letter equals death",
+        "effect": "fatal-edge"
       },
       "placeholder": {
         "hair": "spiky",
@@ -265,7 +274,8 @@
       },
       "ability": {
         "name": "???",
-        "desc": "Not revealed yet."
+        "desc": "Not revealed yet.",
+        "effect": "none"
       },
       "placeholder": {
         "hair": "long",
@@ -310,7 +320,8 @@
       },
       "ability": {
         "name": "???",
-        "desc": "Not revealed yet."
+        "desc": "Not revealed yet.",
+        "effect": "none"
       },
       "placeholder": {
         "hair": "short",

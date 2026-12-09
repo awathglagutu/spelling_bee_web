@@ -22,6 +22,7 @@ import {
   type Framing,
 } from '../data/character-schema';
 import { PRESET_NAMES, themeTrack } from '../audio/presets';
+import { EFFECTS, EFFECT_IDS, effectPower, type EffectId } from '../game/abilities';
 import { unlock } from '../audio/engine';
 import { music } from '../audio/music';
 
@@ -172,7 +173,12 @@ app.append(
         <label class="st-field"><span>Name</span><input class="st-input js-name" maxlength="24" /></label>
         <label class="st-field"><span>Title</span><input class="st-input js-title" maxlength="40" /></label>
         <label class="st-field"><span>Ability name</span><input class="st-input js-ability" maxlength="40" /></label>
-        <label class="st-field"><span>Ability description</span><textarea class="st-input js-ability-desc" rows="2" maxlength="160"></textarea></label>
+        <label class="st-field"><span>Ability description (shown to players)</span><textarea class="st-input js-ability-desc" rows="2" maxlength="160"></textarea></label>
+        <label class="st-field"><span>What the ability does in a match</span>
+          <select class="st-input js-effect">${EFFECT_IDS.map((id) => `<option value="${id}">${EFFECTS[id].label} · ${EFFECTS[id].kind}</option>`).join('')}</select>
+        </label>
+        <p class="st-hint js-effect-sum"></p>
+        <label class="st-field js-power-wrap"><span class="js-power-label"></span><input class="st-input js-power" type="number" step="0.05" min="0" /></label>
         <label class="st-check"><input type="checkbox" class="js-locked" /> Locked (shown as a black silhouette, can't be picked)</label>
         <div class="st-row st-row--end"><button class="btn btn--ghost st-danger js-remove">Remove character</button></div>
       </section>
@@ -296,7 +302,18 @@ function renderDetails() {
   $<HTMLInputElement>(root, '.js-ability').value = c.ability.name;
   $<HTMLTextAreaElement>(root, '.js-ability-desc').value = c.ability.desc;
   $<HTMLInputElement>(root, '.js-locked').checked = c.locked;
+  renderEffect();
   applyAccent(c.accent);
+}
+
+function renderEffect() {
+  const c = char();
+  const fx = EFFECTS[c.ability.effect];
+  $<HTMLSelectElement>(root, '.js-effect').value = c.ability.effect;
+  $(root, '.js-effect-sum').textContent = fx.summary;
+  $(root, '.js-power-wrap').hidden = !fx.powerLabel;
+  $(root, '.js-power-label').textContent = fx.powerLabel;
+  $<HTMLInputElement>(root, '.js-power').value = String(effectPower(c.ability));
 }
 
 function updateStatus() {
@@ -501,6 +518,23 @@ bindText('.js-title', (c, v) => (c.title = v), true);
 bindText('.js-ability', (c, v) => (c.ability.name = v));
 bindText('.js-ability-desc', (c, v) => (c.ability.desc = v));
 bindText('.js-song', (c, v) => (c.theme.title = v));
+
+$<HTMLSelectElement>(root, '.js-effect').addEventListener('change', (e) => {
+  beginEdit();
+  const a = char().ability;
+  a.effect = (e.target as HTMLSelectElement).value as EffectId;
+  a.power = EFFECTS[a.effect].defaultPower;
+  if (!EFFECTS[a.effect].powerLabel) delete a.power;
+  renderEffect();
+  updateStatus();
+});
+$<HTMLInputElement>(root, '.js-power').addEventListener('input', (e) => {
+  const n = parseFloat((e.target as HTMLInputElement).value);
+  if (!Number.isFinite(n)) return;
+  beginEdit();
+  char().ability.power = n;
+  updateStatus();
+});
 
 $<HTMLInputElement>(root, '.js-locked').addEventListener('change', (e) => {
   beginEdit();
