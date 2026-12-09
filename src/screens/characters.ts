@@ -2,7 +2,9 @@ import { go } from '../core/router';
 import { h, $, $$ } from '../core/dom';
 import { store } from '../core/store';
 import { CHARACTERS, characterById, type Character } from '../data/characters';
-import { characterArt } from '../ui/portrait';
+import { artHTML } from '../ui/art';
+import { themeTrack } from '../audio/presets';
+import { applyAccent } from '../data/character-schema';
 import { icons } from '../ui/icons';
 import { music } from '../audio/music';
 import { sfx } from '../audio/sfx';
@@ -24,7 +26,7 @@ export function charactersScreen(root: HTMLElement) {
           (c, i) => `
           <button class="char-card ${c.locked ? 'is-locked' : ''}" data-id="${c.id}" data-sfx style="--i:${i}" aria-label="${c.locked ? 'Locked character' : c.name}">
             <span class="char-card-in">
-              <span class="char-card-art">${characterArt(c, 'card-portrait')}</span>
+              <span class="char-card-art">${artHTML(c, 'select')}</span>
               <span class="char-card-num">${String(i + 1).padStart(2, '0')}</span>
               ${c.locked ? `<span class="char-card-lock">${icons.lock}</span>` : ''}
               <span class="char-card-sel">${icons.check} Selected</span>
@@ -113,7 +115,8 @@ export function charactersScreen(root: HTMLElement) {
     }
     sfx.confirm();
     store.set({ characterId: c.id });
-    music.play(c.id, c.theme); // each character brings their own menu music
+    music.play(c.id, themeTrack(c.theme)); // each character brings their own menu music
+    applyAccent(c.accent);
     markSelected();
     card.classList.remove('is-picked');
     void card.offsetWidth;

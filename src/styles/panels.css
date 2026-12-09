@@ -328,7 +328,7 @@
 }
 .field-box:focus-within {
   border-color: var(--text);
-  box-shadow: 0 0 0 4px rgba(124, 92, 255, 0.25);
+  box-shadow: 0 0 0 4px color-mix(in srgb, var(--accent) 25%, transparent);
 }
 .field-box input {
   flex: 1;

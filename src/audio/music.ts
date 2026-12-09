@@ -5,8 +5,8 @@ import { audioCtx, masterOut, noiseBuffer, mtof } from './engine';
  *
  * Until real tracks exist, a small generated loop is played from the
  * settings below (tempo, key, chord progression, arpeggio). To use a real
- * song instead, set `src` to a file in public/assets/music, e.g.
- * `src: '/assets/music/rin.mp3'` — it will loop and crossfade the same way.
+ * song instead, set "music" in characters.json (e.g. "/characters/rin/theme.mp3")
+ * — it will loop and crossfade the same way.
  */
 export interface TrackDef {
   title: string;

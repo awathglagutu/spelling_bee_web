@@ -4,7 +4,7 @@ import { store } from '../core/store';
 import { PLAYABLE, characterById } from '../data/characters';
 import { difficultyById, timeFor } from '../data/difficulties';
 import { WordDeck, type Word } from '../data/words';
-import { characterArt } from '../ui/portrait';
+import { artHTML } from '../ui/art';
 import { icons } from '../ui/icons';
 import { openOverlay, hasOverlay, type OverlayHandle } from '../ui/overlay';
 import { music } from '../audio/music';
@@ -143,7 +143,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
     return `
     <div class="seat ${s.kind === 'you' ? 'is-you' : ''} ${isNew ? 'is-new' : ''}" data-id="${s.id}">
       <div class="seat-in">
-        <div class="seat-art">${characterArt(c, 'seat-portrait')}</div>
+        <div class="seat-art">${artHTML(c, 'match')}</div>
         <span class="seat-turn">${icons.bolt} Spelling</span>
         <svg class="seat-x" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           <line x1="12" y1="10" x2="88" y2="90" pathLength="100"/><line x1="88" y1="10" x2="12" y2="90" pathLength="100"/>

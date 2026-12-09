@@ -5,6 +5,7 @@ import { unlock } from '../audio/engine';
 import { music } from '../audio/music';
 import { sfx } from '../audio/sfx';
 import { characterById } from '../data/characters';
+import { themeTrack } from '../audio/presets';
 
 /** Title screen. The first tap also unlocks audio (a browser requirement). */
 export function splashScreen(root: HTMLElement) {
@@ -30,7 +31,7 @@ export function splashScreen(root: HTMLElement) {
     const p = store.get();
     music.setEnabled(p.musicOn);
     const c = characterById(p.characterId);
-    music.play(c.id, c.theme);
+    music.play(c.id, themeTrack(c.theme));
     go('menu');
   };
   const onKey = (e: KeyboardEvent) => {

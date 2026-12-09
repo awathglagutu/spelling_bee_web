@@ -15,9 +15,10 @@
   --dim: #5c5c68;
 
   /* One accent + danger (red only ever means elimination / time running out) */
+  /* --accent is set per character (characters.json "accent"); the tint and glow follow it */
   --accent: #7c5cff;
-  --accent-2: #9d87ff;
-  --accent-glow: rgba(124, 92, 255, 0.38);
+  --accent-2: color-mix(in srgb, var(--accent) 68%, white);
+  --accent-glow: color-mix(in srgb, var(--accent) 38%, transparent);
   --danger: #ff3b4e;
   --danger-glow: rgba(255, 59, 78, 0.35);
 

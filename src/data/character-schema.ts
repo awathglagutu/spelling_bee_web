@@ -1,0 +1,103 @@
+import type { PortraitSpec } from '../ui/portrait';
+
+/**
+ * The shape of src/data/characters.json.
+ * Edit that file by hand, or use the character studio (/studio.html while `npm run dev` is running).
+ */
+
+/** The four places a character's image appears. */
+export type FrameName = 'menu' | 'select' | 'match' | 'avatar';
+
+export const FRAME_NAMES: FrameName[] = ['menu', 'select', 'match', 'avatar'];
+
+export const FRAME_LABELS: Record<FrameName, string> = {
+  menu: 'Main menu',
+  select: 'Character select',
+  match: 'Match lineup',
+  avatar: 'Profile badge',
+};
+
+/**
+ * How the image sits inside one frame. All numbers are relative to the
+ * frame's HEIGHT, so the framing stays the same when a card widens.
+ *  - x: move right (+) / left (−), in % of frame height, from the centre
+ *  - y: distance from the frame's top edge to the image's top edge, in % of frame height
+ *  - scale: image height ÷ frame height (1 = same height as the frame)
+ */
+export interface Framing {
+  x: number;
+  y: number;
+  scale: number;
+}
+
+export interface Character {
+  /** Lowercase id, also the folder name in public/characters/<id>/ */
+  id: string;
+  name: string;
+  title: string;
+  locked: boolean;
+  /** Highlight colour used across the UI while this character is selected. */
+  accent: string;
+  /** e.g. "/characters/rin/art.png". Empty = generated placeholder drawing. */
+  image: string;
+  frames: Record<FrameName, Framing>;
+  theme: {
+    /** Song title shown in the menu. */
+    title: string;
+    /** e.g. "/characters/rin/theme.mp3". Empty = generated tune below. */
+    music: string;
+    /** Generated tune used when there is no music file (see src/audio/presets.ts). */
+    generated: string;
+  };
+  ability: { name: string; desc: string };
+  /** Settings for the generated placeholder drawing (used only when image is empty). */
+  placeholder: PortraitSpec;
+}
+
+export const DEFAULT_ACCENT = '#7c5cff';
+
+/** Starting framing; tuned for the placeholder drawings and a tall portrait image. */
+export const DEFAULT_FRAMES: Record<FrameName, Framing> = {
+  menu: { x: 0, y: 2, scale: 1.12 },
+  select: { x: 0, y: 10, scale: 0.9 },
+  match: { x: 0, y: 9.3, scale: 1.08 },
+  avatar: { x: 0, y: -98, scale: 3.3 },
+};
+
+const DEFAULT_PLACEHOLDER: PortraitSpec = { hair: 'long', bangs: 30, side: 190, eyes: 'hidden' };
+
+/** Fill in anything missing so a hand-edited file never breaks the game. */
+export function normalizeCharacter(raw: Partial<Character> & { id: string }): Character {
+  const frames = { ...DEFAULT_FRAMES } as Record<FrameName, Framing>;
+  for (const f of FRAME_NAMES) {
+    const r = raw.frames?.[f];
+    if (r) {
+      frames[f] = {
+        x: Number.isFinite(r.x) ? r.x : DEFAULT_FRAMES[f].x,
+        y: Number.isFinite(r.y) ? r.y : DEFAULT_FRAMES[f].y,
+        scale: Number.isFinite(r.scale) && r.scale > 0 ? r.scale : DEFAULT_FRAMES[f].scale,
+      };
+    }
+  }
+  return {
+    id: raw.id,
+    name: raw.name ?? raw.id,
+    title: raw.title ?? '',
+    locked: !!raw.locked,
+    accent: /^#[0-9a-f]{6}$/i.test(raw.accent ?? '') ? raw.accent! : DEFAULT_ACCENT,
+    image: raw.image ?? '',
+    frames,
+    theme: {
+      title: raw.theme?.title ?? '—',
+      music: raw.theme?.music ?? '',
+      generated: raw.theme?.generated ?? 'lanterns',
+    },
+    ability: { name: raw.ability?.name ?? '???', desc: raw.ability?.desc ?? '' },
+    placeholder: { ...DEFAULT_PLACEHOLDER, ...(raw.placeholder ?? {}) },
+  };
+}
+
+/** Set the UI highlight colour (the lighter tint and glow are derived in CSS). */
+export function applyAccent(color: string) {
+  document.documentElement.style.setProperty('--accent', color || DEFAULT_ACCENT);
+}

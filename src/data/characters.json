@@ -1,0 +1,323 @@
+{
+  "characters": [
+    {
+      "id": "rin",
+      "name": "Hatsune Miku",
+      "title": "End Wrapper",
+      "locked": false,
+      "accent": "#00ffd5",
+      "image": "/characters/rin/Miku_Upscaled.jpeg",
+      "frames": {
+        "menu": {
+          "x": -0.8,
+          "y": -2.34,
+          "scale": 1.323
+        },
+        "select": {
+          "x": 4.19,
+          "y": -0.96,
+          "scale": 1.063
+        },
+        "match": {
+          "x": -0.45,
+          "y": -7.73,
+          "scale": 1.7807
+        },
+        "avatar": {
+          "x": -0.29,
+          "y": -11.06,
+          "scale": 1.6488
+        }
+      },
+      "theme": {
+        "title": "ＴＡＫＥＯＶＥＲ",
+        "music": "/characters/rin/_TAKEOVER-feat.-_cut.mp3",
+        "generated": "lanterns"
+      },
+      "ability": {
+        "name": "Alternate Gameplay",
+        "desc": "Changes Spelling Bee to Speed Typing when only 2 player left"
+      },
+      "placeholder": {
+        "hair": "long",
+        "bangs": 46,
+        "side": 210,
+        "eyes": "hidden"
+      }
+    },
+    {
+      "id": "kael",
+      "name": "Nene & Silky8",
+      "title": "Precious Purrfection!",
+      "locked": false,
+      "accent": "#ff00bb",
+      "image": "/characters/kael/Edited_Expanded_NENE-Silky8.jpeg",
+      "frames": {
+        "menu": {
+          "x": 0.65,
+          "y": -4.04,
+          "scale": 1.323
+        },
+        "select": {
+          "x": -1.75,
+          "y": -3.32,
+          "scale": 1.256
+        },
+        "match": {
+          "x": -9.23,
+          "y": -29.56,
+          "scale": 2.1036
+        },
+        "avatar": {
+          "x": -1.47,
+          "y": -21.32,
+          "scale": 2.0016
+        }
+      },
+      "theme": {
+        "title": "Kisses",
+        "music": "/characters/kael/_Kisses_cut.mp3",
+        "generated": "static"
+      },
+      "ability": {
+        "name": "Watch Us Ace",
+        "desc": "Can't lose in a Single Player mode  |  +1 attempt in Multiplayer Mode"
+      },
+      "placeholder": {
+        "hair": "short",
+        "bangs": 30,
+        "side": 150,
+        "eyes": "glasses",
+        "braid": true
+      }
+    },
+    {
+      "id": "nova",
+      "name": "Sakuya Izayoi",
+      "title": "Maid Of The Evening Storm",
+      "locked": false,
+      "accent": "#2522c9",
+      "image": "/characters/nova/Upscaled_Sakuya_Izayoi.jpeg",
+      "frames": {
+        "menu": {
+          "x": -0.1,
+          "y": -2.31,
+          "scale": 1.323
+        },
+        "select": {
+          "x": -0.88,
+          "y": -1.76,
+          "scale": 1.256
+        },
+        "match": {
+          "x": -3.99,
+          "y": -13.4,
+          "scale": 2.1036
+        },
+        "avatar": {
+          "x": -8.84,
+          "y": -15.79,
+          "scale": 2.3646
+        }
+      },
+      "theme": {
+        "title": "𝙿𝚛𝚎𝚜𝚎𝚛𝚟𝚎𝚍 𝚅𝙰𝙼𝙿𝙸𝚁𝙴",
+        "music": "/characters/nova/_PRESERVED_VAMPIRE_cut.mp3",
+        "generated": "starlit"
+      },
+      "ability": {
+        "name": "Everything Will Freeze",
+        "desc": "Freezes Timer for 4 Seconds"
+      },
+      "placeholder": {
+        "hair": "medium",
+        "bangs": 26,
+        "side": 175,
+        "eyes": "open",
+        "ahoge": true,
+        "ponytail": true
+      }
+    },
+    {
+      "id": "sable",
+      "name": "Mahiru Shiina",
+      "title": "Archangel",
+      "locked": false,
+      "accent": "#dbbe00",
+      "image": "/characters/sable/ExpandUpscale_Mahiru_Shiina.jpeg",
+      "frames": {
+        "menu": {
+          "x": -1.32,
+          "y": -0.92,
+          "scale": 1.3231
+        },
+        "select": {
+          "x": -6.55,
+          "y": -1.22,
+          "scale": 1.256
+        },
+        "match": {
+          "x": -16.95,
+          "y": -18.55,
+          "scale": 2.4851
+        },
+        "avatar": {
+          "x": -26.08,
+          "y": -11.49,
+          "scale": 2.3646
+        }
+      },
+      "theme": {
+        "title": "Hollow Bell",
+        "music": "/characters/sable/_Solo-Rock-Version_Cut.mp3",
+        "generated": "hollow"
+      },
+      "ability": {
+        "name": "Little Heart's Voices",
+        "desc": "Unravel some unfinished characters when timer passes 50%"
+      },
+      "placeholder": {
+        "hair": "hood",
+        "bangs": 40,
+        "side": 190,
+        "eyes": "hidden"
+      }
+    },
+    {
+      "id": "ivo",
+      "name": "Akame",
+      "title": "Red-Eyed Killer",
+      "locked": false,
+      "accent": "#ff0026",
+      "image": "/characters/ivo/Akame.jpeg",
+      "frames": {
+        "menu": {
+          "x": -9.92,
+          "y": -4.81,
+          "scale": 1.8466
+        },
+        "select": {
+          "x": -2.69,
+          "y": -5.03,
+          "scale": 1.4838
+        },
+        "match": {
+          "x": -10.03,
+          "y": -19.09,
+          "scale": 2.4853
+        },
+        "avatar": {
+          "x": -19.39,
+          "y": -12.04,
+          "scale": 2.7934
+        }
+      },
+      "theme": {
+        "title": "Afterimage",
+        "music": "/characters/ivo/_JustAwakeCover_Cut.mp3",
+        "generated": "afterimage"
+      },
+      "ability": {
+        "name": "Fatal Edge",
+        "desc": "One wrong letter equals death"
+      },
+      "placeholder": {
+        "hair": "spiky",
+        "bangs": 22,
+        "side": 140,
+        "eyes": "open",
+        "scarf": true
+      }
+    },
+    {
+      "id": "locked-1",
+      "name": "???",
+      "title": "Coming soon",
+      "locked": true,
+      "accent": "#787878",
+      "image": "/characters/locked-1/ExpandUpscale_Mahiru_Shiina.jpeg",
+      "frames": {
+        "menu": {
+          "x": 1.44,
+          "y": -1.12,
+          "scale": 1.12
+        },
+        "select": {
+          "x": 8.25,
+          "y": -2.85,
+          "scale": 1.2558
+        },
+        "match": {
+          "x": -3.91,
+          "y": -42.38,
+          "scale": 2.1036
+        },
+        "avatar": {
+          "x": 0,
+          "y": -98,
+          "scale": 3.3
+        }
+      },
+      "theme": {
+        "title": "—",
+        "music": "",
+        "generated": "calm"
+      },
+      "ability": {
+        "name": "???",
+        "desc": "Not revealed yet."
+      },
+      "placeholder": {
+        "hair": "long",
+        "bangs": 30,
+        "side": 200,
+        "eyes": "hidden"
+      }
+    },
+    {
+      "id": "locked-2",
+      "name": "???",
+      "title": "Coming soon",
+      "locked": true,
+      "accent": "#808080",
+      "image": "/characters/locked-2/ExpandUpscale_Mahiru_Shiina.jpeg",
+      "frames": {
+        "menu": {
+          "x": 0.83,
+          "y": -23.38,
+          "scale": 1.5631
+        },
+        "select": {
+          "x": -2.27,
+          "y": -22.1,
+          "scale": 1.4838
+        },
+        "match": {
+          "x": 9.34,
+          "y": -34.47,
+          "scale": 2.4851
+        },
+        "avatar": {
+          "x": 0,
+          "y": -98,
+          "scale": 3.3
+        }
+      },
+      "theme": {
+        "title": "—",
+        "music": "",
+        "generated": "calm"
+      },
+      "ability": {
+        "name": "???",
+        "desc": "Not revealed yet."
+      },
+      "placeholder": {
+        "hair": "short",
+        "bangs": 30,
+        "side": 150,
+        "eyes": "hidden"
+      }
+    }
+  ]
+}

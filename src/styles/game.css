@@ -68,16 +68,8 @@
 .seat-art {
   position: absolute;
   inset: 0 -30px;
-  display: flex;
-  justify-content: center;
-  align-items: flex-end;
   transform: skewX(var(--skew-soft-inv));
   transition: filter 0.5s;
-}
-.seat-art .seat-portrait {
-  height: 108%;
-  width: auto;
-  transform: translateY(16%);
 }
 .seat-in::after {
   content: '';
@@ -187,7 +179,7 @@
 }
 @keyframes turnPulse {
   50% {
-    box-shadow: 0 0 0 6px rgba(124, 92, 255, 0.2);
+    box-shadow: 0 0 0 6px color-mix(in srgb, var(--accent) 20%, transparent);
   }
 }
 .seat.is-scored .seat-score {

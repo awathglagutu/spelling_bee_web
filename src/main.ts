@@ -2,7 +2,8 @@ import './styles/main.css';
 import { register, go } from './core/router';
 import { store } from './core/store';
 import { characterById } from './data/characters';
-import { characterArt } from './ui/portrait';
+import { artHTML } from './ui/art';
+import { applyAccent } from './data/character-schema';
 import { sfx } from './audio/sfx';
 import { splashScreen } from './screens/splash';
 import { menuScreen } from './screens/menu';
@@ -19,11 +20,12 @@ const bgArt = document.querySelector<HTMLElement>('#bg .bg-art')!;
 let shownChar = '';
 function syncBackground() {
   const c = characterById(store.get().characterId);
+  applyAccent(c.accent);
   if (c.id === shownChar) return;
   shownChar = c.id;
   bgArt.classList.remove('is-in');
   setTimeout(() => {
-    bgArt.innerHTML = characterArt(c, 'bg-portrait');
+    bgArt.innerHTML = artHTML(c, 'menu');
     requestAnimationFrame(() => bgArt.classList.add('is-in'));
   }, shownChar ? 200 : 0);
 }
