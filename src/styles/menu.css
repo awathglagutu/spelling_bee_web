@@ -3,38 +3,207 @@
   inset: 0;
 }
 
-/* ---------- character art (left, slanted panel like the sketch) ---------- */
-.menu-art {
+/* ---------- character portrait: full-height slanted panel ---------- */
+.menu-port {
   position: absolute;
   left: 5vw;
-  bottom: -2vh;
+  top: 0;
+  bottom: 0;
   width: min(34vw, 520px);
-  height: 82vh;
+  z-index: 1;
   transform: skewX(var(--skew-soft));
-  overflow: hidden;
-  background: linear-gradient(180deg, #17171d 0%, #0c0c10 100%);
-  border: 1px solid var(--line-2);
-  box-shadow: 0 40px 120px -20px rgba(0, 0, 0, 0.8);
+  cursor: pointer;
+  outline: none;
 }
+.menu-art {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  background:
+    linear-gradient(180deg, #121217 0%, #0c0c10 100%);
+  box-shadow: 0 0 120px -20px rgba(0, 0, 0, 0.9);
+  transform: perspective(1400px) rotateY(var(--ry, 0deg)) rotateX(var(--rx, 0deg));
+  transition: transform 0.5s var(--ease-out);
+}
+/* top: dark fade so the profile badge reads; bottom: fade under the nameplate; faint hatching */
 .menu-art::after {
   content: '';
   position: absolute;
   inset: 0;
+  z-index: 2;
   background:
-    linear-gradient(180deg, transparent 55%, rgba(11, 11, 14, 0.85) 100%),
+    linear-gradient(180deg, rgba(11, 11, 14, 0.92) 0%, rgba(11, 11, 14, 0) 22%),
+    linear-gradient(180deg, transparent 58%, rgba(11, 11, 14, 0.9) 100%),
     repeating-linear-gradient(-62deg, transparent 0 22px, rgba(255, 255, 255, 0.025) 22px 23px);
   pointer-events: none;
 }
 .menu-art > .art {
   inset: 0 -12%;
   transform: skewX(var(--skew-soft-inv));
+  translate: var(--px, 0) var(--py, 0);
+  transition: translate 0.5s var(--ease-out);
 }
 .menu-art .art-img {
   animation: float 6s ease-in-out infinite;
+  /* feather the image's top edge into the panel */
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 15%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 15%);
+  transition: filter 0.4s;
 }
 @keyframes float {
   50% {
     translate: 0 -8px;
+  }
+}
+/* accent rim along the slanted right edge (the signal leaves from here) */
+.menu-rim {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  right: -1px;
+  width: 2px;
+  background: linear-gradient(180deg, transparent 0%, var(--accent) 14%, var(--accent) 86%, transparent 100%);
+  box-shadow: 0 0 14px var(--accent), 0 0 48px var(--accent-glow);
+  opacity: 0.7;
+  transition: opacity 0.3s, width 0.3s, box-shadow 0.3s;
+  pointer-events: none;
+}
+/* hover: tilt (set from JS), sheen, brighter rim, hint */
+.menu-port:hover .menu-rim,
+.menu-port:focus-visible .menu-rim {
+  opacity: 1;
+  width: 3px;
+  box-shadow: 0 0 18px var(--accent), 0 0 70px var(--accent-glow);
+}
+.menu-port:hover .art-img {
+  filter: brightness(1.06) saturate(1.06);
+}
+.menu-sheen {
+  position: absolute;
+  inset: 0;
+  z-index: 3;
+  overflow: hidden;
+  pointer-events: none;
+}
+.menu-sheen::before {
+  content: '';
+  position: absolute;
+  top: -10%;
+  bottom: -10%;
+  width: 40%;
+  left: -50%;
+  background: linear-gradient(100deg, transparent, rgba(255, 255, 255, 0.16) 45%, rgba(255, 255, 255, 0.04) 60%, transparent);
+  transform: skewX(-18deg);
+  opacity: 0;
+}
+.menu-port.is-hover .menu-sheen::before {
+  animation: sheen 0.9s var(--ease-out);
+}
+@keyframes sheen {
+  0% {
+    left: -50%;
+    opacity: 1;
+  }
+  100% {
+    left: 120%;
+    opacity: 1;
+  }
+}
+.menu-port-hint {
+  position: absolute;
+  right: 26px;
+  top: 112px;
+  z-index: 4;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 8px 14px 8px 10px;
+  background: rgba(8, 8, 11, 0.82);
+  border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  backdrop-filter: blur(8px);
+  transform: skewX(var(--skew-soft-inv)) translateX(10px);
+  opacity: 0;
+  transition: opacity 0.3s, transform 0.4s var(--ease-out);
+  pointer-events: none;
+}
+.menu-port:hover .menu-port-hint,
+.menu-port:focus-visible .menu-port-hint {
+  opacity: 1;
+  transform: skewX(var(--skew-soft-inv));
+}
+.mph-ico {
+  position: relative;
+  width: 30px;
+  height: 30px;
+  display: grid;
+  place-items: center;
+  color: #fff;
+}
+.mph-ico i {
+  position: absolute;
+  inset: 5px;
+  transform: rotate(45deg);
+  background: var(--accent);
+}
+.mph-ico .ico {
+  position: relative;
+  width: 13px;
+  height: 13px;
+}
+.menu-port-hint small {
+  display: block;
+  font-family: var(--font-display);
+  font-size: 9.5px;
+  letter-spacing: 0.2em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.menu-port-hint b {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  white-space: nowrap;
+}
+
+/* where the signal leaves the portrait */
+.signal-port {
+  position: absolute;
+  left: 0;
+  top: 0;
+  z-index: 2;
+  pointer-events: none;
+}
+.signal-port i {
+  position: absolute;
+  left: -5px;
+  top: -5px;
+  width: 10px;
+  height: 10px;
+  transform: rotate(45deg) scale(calc(1 + var(--beat, 0) * 0.6));
+  background: var(--accent);
+  box-shadow: 0 0 10px var(--accent), 0 0 26px var(--accent-glow);
+  transition: transform 0.08s linear;
+}
+.signal-port::after {
+  content: '';
+  position: absolute;
+  left: -14px;
+  top: -14px;
+  width: 28px;
+  height: 28px;
+  border: 1px solid var(--accent);
+  transform: rotate(45deg);
+  opacity: 0.5;
+  animation: portPing 2.4s ease-out infinite;
+}
+@keyframes portPing {
+  0% {
+    transform: rotate(45deg) scale(0.4);
+    opacity: 0.8;
+  }
+  100% {
+    transform: rotate(45deg) scale(1.6);
+    opacity: 0;
   }
 }
 
@@ -288,16 +457,27 @@
   border: 1px solid var(--line-2);
   transition: border-color 0.2s, background 0.2s;
 }
-.diff-chip::after {
-  content: '';
+/* a small level meter under the chip that bounces with the music */
+.diff-meter {
   position: absolute;
-  right: -6px;
-  bottom: -9px;
-  width: 64%;
-  height: 3px;
-  background: var(--text);
+  right: -8px;
+  bottom: -12px;
+  width: 80%;
+  height: 7px;
+  display: flex;
+  align-items: flex-end;
+  gap: 2px;
   transform: skewX(var(--skew));
-  transition: width 0.35s var(--ease-out), background 0.2s;
+}
+.diff-meter i {
+  --lit: clamp(0, (var(--lvl, 0) * 18 - var(--i)) * 100, 1);
+  flex: 1;
+  height: calc(40% + var(--lit) * 60%);
+  background: color-mix(in srgb, var(--text) calc(10% + var(--lit) * 90%), transparent);
+  transition: height 0.08s linear, background 0.08s linear;
+}
+.diff-meter i:nth-child(n + 14) {
+  background: color-mix(in srgb, var(--accent-2) calc(10% + var(--lit) * 90%), transparent);
 }
 .diff-chip:hover {
   transform: translateX(4px);
@@ -305,9 +485,8 @@
 .diff-chip:hover::before {
   border-color: var(--text);
 }
-.diff-chip:hover::after {
-  width: 100%;
-  background: var(--accent);
+.diff-chip:hover .diff-meter i {
+  background: color-mix(in srgb, var(--accent) calc(35% + var(--lit) * 65%), transparent);
 }
 .diff-chip-k {
   font-family: var(--font-display);
@@ -339,13 +518,14 @@
 /* ---------- character tag (bottom of art) ---------- */
 .char-tag {
   position: absolute;
-  left: calc(5vw + min(34vw, 520px) - 150px);
-  bottom: 12vh;
+  left: 30px;
+  bottom: 34px;
   z-index: 3;
   isolation: isolate;
   display: grid;
   gap: 2px;
-  padding: 14px 32px 14px 26px;
+  /* the slanted box leans in at the bottom-right, so leave room for it */
+  padding: 14px 52px 14px 26px;
   text-align: left;
   min-width: 250px;
   transition: transform 0.3s var(--ease-out);
@@ -445,18 +625,11 @@
 
 /* ---------- music visualizer: a horizon line through the play button ---------- */
 .menu-viz {
-  /* centred on the play button: cluster centre (71vw) + button offset (15px) */
+  /* placed from JS: centred on the play button, left end on the portrait's edge */
   position: absolute;
-  left: calc(71vw + 15px - 31vw);
-  width: 62vw;
-  top: calc(50% - 35px);
-  height: 300px;
   z-index: 1;
-  translate: 0 -50%;
   rotate: -7deg;
   pointer-events: none;
-  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
-  mask-image: linear-gradient(90deg, transparent 0%, #000 18%, #000 82%, transparent 100%);
 }
 .menu-center {
   z-index: 2;

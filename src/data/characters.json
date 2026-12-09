@@ -9,9 +9,9 @@
       "image": "/characters/rin/Miku_Upscaled.jpeg",
       "frames": {
         "menu": {
-          "x": -0.8,
-          "y": -2.34,
-          "scale": 1.323
+          "x": -0.66,
+          "y": 18.08,
+          "scale": 1.0849
         },
         "select": {
           "x": 4.19,
@@ -56,9 +56,9 @@
       "image": "/characters/kael/Edited_Expanded_NENE-Silky8.jpeg",
       "frames": {
         "menu": {
-          "x": 0.65,
-          "y": -4.04,
-          "scale": 1.323
+          "x": 0.53,
+          "y": 16.69,
+          "scale": 1.0849
         },
         "select": {
           "x": -1.75,
@@ -104,9 +104,9 @@
       "image": "/characters/nova/Upscaled_Sakuya_Izayoi.jpeg",
       "frames": {
         "menu": {
-          "x": -0.1,
-          "y": -2.31,
-          "scale": 1.323
+          "x": -0.08,
+          "y": 18.11,
+          "scale": 1.0849
         },
         "select": {
           "x": -0.88,
@@ -153,9 +153,9 @@
       "image": "/characters/sable/ExpandUpscale_Mahiru_Shiina.jpeg",
       "frames": {
         "menu": {
-          "x": -1.32,
-          "y": -0.92,
-          "scale": 1.3231
+          "x": 0.04,
+          "y": 6.01,
+          "scale": 1.0849
         },
         "select": {
           "x": -6.55,
@@ -174,7 +174,7 @@
         }
       },
       "theme": {
-        "title": "Hollow Bell",
+        "title": "SOLO",
         "music": "/characters/sable/_Solo-Rock-Version_Cut.mp3",
         "generated": "hollow"
       },
@@ -200,9 +200,9 @@
       "image": "/characters/ivo/Akame.jpeg",
       "frames": {
         "menu": {
-          "x": -9.92,
-          "y": -4.81,
-          "scale": 1.8466
+          "x": -8.13,
+          "y": 16.06,
+          "scale": 1.5142
         },
         "select": {
           "x": -2.69,
@@ -248,9 +248,9 @@
       "image": "/characters/locked-1/ExpandUpscale_Mahiru_Shiina.jpeg",
       "frames": {
         "menu": {
-          "x": 1.44,
-          "y": -1.12,
-          "scale": 1.12
+          "x": 1.18,
+          "y": 19.08,
+          "scale": 0.9184
         },
         "select": {
           "x": 8.25,
@@ -294,9 +294,9 @@
       "image": "/characters/locked-2/ExpandUpscale_Mahiru_Shiina.jpeg",
       "frames": {
         "menu": {
-          "x": 0.83,
-          "y": -23.38,
-          "scale": 1.5631
+          "x": 0.68,
+          "y": 0.83,
+          "scale": 1.2817
         },
         "select": {
           "x": -2.27,

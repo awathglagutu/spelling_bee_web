@@ -6,7 +6,7 @@ import { DIFFICULTIES, TIER_IDS, difficultyById, timeFor, speedFactor, tierFor, 
 import { WordDeck, isCorrect, isPrefix, definitionFor, type Word } from '../data/words';
 import { artHTML } from '../ui/art';
 import { fitNameHTML } from '../ui/fit';
-import { icons } from '../ui/icons';
+import { icons, abilityIcon } from '../ui/icons';
 import { openOverlay, hasOverlay, type OverlayHandle } from '../ui/overlay';
 import { music } from '../audio/music';
 import { narrator } from '../audio/narrator';
@@ -1354,21 +1354,4 @@ export function gameScreen(root: HTMLElement, params: Params) {
     room?.leave();
     music.duck(false);
   };
-}
-
-function abilityIcon(effect: EffectId) {
-  switch (effect) {
-    case 'time-freeze':
-      return icons.snow;
-    case 'fatal-edge':
-      return icons.sword;
-    case 'extra-life':
-      return icons.heart;
-    case 'reveal':
-      return icons.eye;
-    case 'speed-duel':
-      return icons.bolt;
-    default:
-      return icons.multi;
-  }
 }

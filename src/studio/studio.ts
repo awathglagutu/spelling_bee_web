@@ -37,7 +37,7 @@ interface PreviewDef {
   plate?: boolean;
 }
 const PREVIEWS: Record<FrameName, PreviewDef[]> = {
-  menu: [{ w: 262, h: 376, skew: -8, inset: '-12%', label: 'Left panel on the main menu' }],
+  menu: [{ w: 214, h: 376, skew: -8, inset: '-12%', label: 'Full-height panel on the main menu' }],
   select: [
     { w: 132, h: 330, skew: -8, inset: '-20%', label: 'Normal', state: 'dim', plate: true },
     { w: 198, h: 330, skew: -8, inset: '-20%', label: 'Hovered / selected', state: 'bright', plate: true },

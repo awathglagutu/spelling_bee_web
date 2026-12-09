@@ -63,7 +63,7 @@ export const DEFAULT_ACCENT = '#7c5cff';
 
 /** Starting framing; tuned for the placeholder drawings and a tall portrait image. */
 export const DEFAULT_FRAMES: Record<FrameName, Framing> = {
-  menu: { x: 0, y: 2, scale: 1.12 },
+  menu: { x: 0, y: 21.6, scale: 0.92 },
   select: { x: 0, y: 10, scale: 0.9 },
   match: { x: 0, y: 9.3, scale: 1.08 },
   avatar: { x: 0, y: -98, scale: 3.3 },

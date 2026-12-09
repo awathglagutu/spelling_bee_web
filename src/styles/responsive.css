@@ -11,11 +11,14 @@
 
 /* Tablets / narrow windows */
 @media (max-width: 860px) {
-  .menu-art {
+  .menu-port {
     left: -6vw;
     width: 62vw;
-    height: 70vh;
     opacity: 0.45;
+  }
+  .menu-port-hint,
+  .signal-port {
+    display: none;
   }
   .menu-center {
     left: 0;
@@ -111,15 +114,14 @@
   }
 }
 
-/* Keep the visualizer centred on the play button when the cluster moves */
-@media (max-width: 1180px) {
-  .menu-viz {
-    left: calc(75vw + 13px - 31vw);
+/* Bigger screens: let the play area grow with the screen */
+@media (min-height: 980px) and (min-width: 1500px) {
+  .play-cluster {
+    scale: 1.16;
   }
 }
-@media (max-width: 860px) {
-  .menu-viz {
-    left: calc(50vw + 10px - 45vw);
-    width: 90vw;
+@media (min-height: 1250px) and (min-width: 1900px) {
+  .play-cluster {
+    scale: 1.4;
   }
 }

@@ -599,3 +599,19 @@ select.st-input {
 [hidden] {
   display: none !important;
 }
+
+/* Main menu preview: same top feather and fades as the game */
+.pv--menu .art-img {
+  -webkit-mask-image: linear-gradient(180deg, transparent 0, #000 15%);
+  mask-image: linear-gradient(180deg, transparent 0, #000 15%);
+}
+.pv--menu .pv-shade {
+  background:
+    linear-gradient(180deg, rgba(11, 11, 14, 0.92) 0%, rgba(11, 11, 14, 0) 22%),
+    linear-gradient(180deg, transparent 58%, rgba(11, 11, 14, 0.9) 100%),
+    repeating-linear-gradient(-62deg, transparent 0 22px, rgba(255, 255, 255, 0.025) 22px 23px);
+}
+.pv--menu .pv-box {
+  border-color: transparent;
+  box-shadow: 2px 0 0 var(--accent), 6px 0 24px -6px var(--accent-glow);
+}
