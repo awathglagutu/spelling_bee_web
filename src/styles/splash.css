@@ -1,0 +1,87 @@
+.splash {
+  position: absolute;
+  inset: 0;
+  display: grid;
+  place-items: center;
+  align-content: center;
+  gap: 48px;
+  cursor: pointer;
+}
+.splash-title {
+  position: relative;
+  display: grid;
+  justify-items: center;
+}
+.splash-kicker {
+  font-family: var(--font-display);
+  font-size: 12px;
+  letter-spacing: 0.6em;
+  text-transform: uppercase;
+  color: var(--muted);
+  margin-bottom: 6px;
+}
+.splash-logo {
+  font-family: var(--font-display);
+  font-style: italic;
+  line-height: 0.82;
+  display: grid;
+  justify-items: center;
+  text-transform: uppercase;
+}
+.splash-logo span {
+  font-size: clamp(36px, 7vw, 84px);
+  font-weight: 600;
+  letter-spacing: 0.18em;
+  padding-left: 0.18em;
+}
+.splash-logo b {
+  font-size: clamp(90px, 18vw, 220px);
+  font-weight: 800;
+  letter-spacing: 0.02em;
+  background: linear-gradient(180deg, #fff 40%, #9a9aaa);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+}
+.splash-bar {
+  position: absolute;
+  left: -12%;
+  right: -12%;
+  top: 56%;
+  height: 4px;
+  background: var(--accent);
+  transform: skewY(-4deg) scaleX(0);
+  transform-origin: left;
+  animation: barIn 1s 0.5s var(--ease-out) forwards;
+  box-shadow: 0 0 24px var(--accent-glow);
+  mix-blend-mode: screen;
+}
+@keyframes barIn {
+  to {
+    transform: skewY(-4deg) scaleX(1);
+  }
+}
+.splash-cta {
+  font-family: var(--font-display);
+  font-size: 14px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  color: var(--text);
+}
+.splash-cta {
+  animation:
+    fadeIn 0.75s 0.5s var(--ease-out) backwards,
+    breathe 2.2s 1.3s ease-in-out infinite;
+}
+@keyframes breathe {
+  50% {
+    opacity: 0.3;
+  }
+}
+.splash-foot {
+  position: absolute;
+  bottom: 24px;
+  font-size: 12px;
+  color: var(--dim);
+  letter-spacing: 0.1em;
+}

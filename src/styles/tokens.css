@@ -1,0 +1,38 @@
+/* Design tokens: change the look of the whole game from here. */
+:root {
+  /* Surfaces (dark, layered, Taskplus-style) */
+  --bg: #0b0b0e;
+  --bg-2: #101014;
+  --panel: #16161b;
+  --panel-2: #1e1e24;
+  --panel-3: #26262d;
+  --line: #2a2a32;
+  --line-2: #3a3a44;
+
+  /* Text */
+  --text: #f4f4f6;
+  --muted: #8a8a96;
+  --dim: #5c5c68;
+
+  /* One accent + danger (red only ever means elimination / time running out) */
+  --accent: #7c5cff;
+  --accent-2: #9d87ff;
+  --accent-glow: rgba(124, 92, 255, 0.38);
+  --danger: #ff3b4e;
+  --danger-glow: rgba(255, 59, 78, 0.35);
+
+  /* Phigros-style slant */
+  --skew: -12deg;
+  --skew-inv: 12deg;
+  --skew-soft: -8deg;
+  --skew-soft-inv: 8deg;
+
+  /* Type */
+  --font-display: 'Saira', 'Segoe UI', system-ui, sans-serif;
+  --font-ui: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
+
+  /* Motion */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in-out: cubic-bezier(0.65, 0, 0.35, 1);
+  --ease-back: cubic-bezier(0.34, 1.56, 0.64, 1);
+}

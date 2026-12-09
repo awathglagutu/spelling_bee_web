@@ -1,0 +1,168 @@
+import { go } from '../core/router';
+import { h, $, $$ } from '../core/dom';
+import { store } from '../core/store';
+import { CHARACTERS, characterById, type Character } from '../data/characters';
+import { characterArt } from '../ui/portrait';
+import { icons } from '../ui/icons';
+import { music } from '../audio/music';
+import { sfx } from '../audio/sfx';
+
+/** Character select: tall slanted cards in a scrolling rail. */
+export function charactersScreen(root: HTMLElement) {
+  const playable = CHARACTERS.filter((c) => !c.locked).length;
+  const el = h(`
+  <div class="chars">
+    <header class="chars-head reveal-down">
+      <button class="icon-btn js-back" data-sfx aria-label="Back to menu">${icons.back}</button>
+      <div><span class="eyebrow">Choose who stands at the podium</span><h1>Select character</h1></div>
+      <span class="chars-count">${String(playable).padStart(2, '0')} <small>/ ${String(CHARACTERS.length).padStart(2, '0')}</small></span>
+    </header>
+
+    <div class="char-rail">
+      <div class="char-track">
+        ${CHARACTERS.map(
+          (c, i) => `
+          <button class="char-card ${c.locked ? 'is-locked' : ''}" data-id="${c.id}" data-sfx style="--i:${i}" aria-label="${c.locked ? 'Locked character' : c.name}">
+            <span class="char-card-in">
+              <span class="char-card-art">${characterArt(c, 'card-portrait')}</span>
+              <span class="char-card-num">${String(i + 1).padStart(2, '0')}</span>
+              ${c.locked ? `<span class="char-card-lock">${icons.lock}</span>` : ''}
+              <span class="char-card-sel">${icons.check} Selected</span>
+              <span class="char-card-name">${c.name}</span>
+            </span>
+          </button>`,
+        ).join('')}
+      </div>
+    </div>
+
+    <div class="chars-foot">
+      <div class="char-info reveal-up" style="--d:.2s">
+        <div class="char-info-main">
+          <span class="eyebrow js-title"></span>
+          <h2 class="js-name"></h2>
+        </div>
+        <div class="char-info-cards">
+          <div class="info-card">
+            <small>Menu theme</small>
+            <b><span class="eq eq--sm"><i></i><i></i><i></i><i></i></span><span class="js-theme"></span></b>
+          </div>
+          <div class="info-card info-card--ability">
+            <small>Ability <span class="tag">Coming soon</span></small>
+            <b class="js-ability"></b>
+            <span class="js-ability-desc"></span>
+          </div>
+        </div>
+      </div>
+      <div class="rail-slider reveal-up" style="--d:.3s">
+        <input type="range" min="0" max="1000" value="0" aria-label="Scroll characters" />
+      </div>
+    </div>
+  </div>`);
+  root.append(el);
+
+  const rail = $(el, '.char-rail');
+  const slider = $<HTMLInputElement>(el, '.rail-slider input');
+
+  const showInfo = (c: Character) => {
+    $(el, '.js-name').textContent = c.name;
+    $(el, '.js-title').textContent = c.title;
+    $(el, '.js-theme').textContent = c.locked ? '—' : c.theme.title;
+    $(el, '.js-ability').textContent = c.ability.name;
+    $(el, '.js-ability-desc').textContent = c.ability.desc;
+    el.classList.toggle('info-locked', !!c.locked);
+  };
+
+  const markSelected = () => {
+    const id = store.get().characterId;
+    $$(el, '.char-card').forEach((card) => card.classList.toggle('is-selected', card.dataset.id === id));
+  };
+
+  const selected = characterById(store.get().characterId);
+  showInfo(selected);
+  markSelected();
+
+  // Hover/focus previews the info panel
+  const preview = (card: HTMLElement | null) => {
+    if (!card) return;
+    $$(el, '.char-card').forEach((c) => c.classList.toggle('is-focus', c === card));
+    showInfo(CHARACTERS.find((c) => c.id === card.dataset.id)!);
+  };
+  el.addEventListener('pointerover', (e) => preview((e.target as Element).closest('.char-card')));
+  el.addEventListener('focusin', (e) => preview((e.target as Element).closest('.char-card')));
+  rail.addEventListener('pointerleave', () => {
+    $$(el, '.char-card').forEach((c) => c.classList.remove('is-focus'));
+    showInfo(characterById(store.get().characterId));
+  });
+
+  el.addEventListener('click', (e) => {
+    const t = e.target as Element;
+    if (t.closest('.js-back')) {
+      sfx.back();
+      go('menu');
+      return;
+    }
+    const card = t.closest<HTMLElement>('.char-card');
+    if (!card) return;
+    const c = CHARACTERS.find((x) => x.id === card.dataset.id)!;
+    if (c.locked) {
+      sfx.deny();
+      card.classList.remove('is-shake');
+      void card.offsetWidth;
+      card.classList.add('is-shake');
+      return;
+    }
+    sfx.confirm();
+    store.set({ characterId: c.id });
+    music.play(c.id, c.theme); // each character brings their own menu music
+    markSelected();
+    card.classList.remove('is-picked');
+    void card.offsetWidth;
+    card.classList.add('is-picked');
+  });
+
+  // Slider <-> rail scroll sync
+  const syncSlider = () => {
+    const max = rail.scrollWidth - rail.clientWidth;
+    slider.value = String(max > 0 ? (rail.scrollLeft / max) * 1000 : 0);
+    el.classList.toggle('no-scroll', max <= 2);
+  };
+  rail.addEventListener('scroll', syncSlider, { passive: true });
+  slider.addEventListener('input', () => {
+    const max = rail.scrollWidth - rail.clientWidth;
+    rail.scrollLeft = (Number(slider.value) / 1000) * max;
+  });
+  rail.addEventListener(
+    'wheel',
+    (e) => {
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+        rail.scrollLeft += e.deltaY;
+        e.preventDefault();
+      }
+    },
+    { passive: false },
+  );
+  window.addEventListener('resize', syncSlider);
+  setTimeout(() => {
+    $(el, '.char-card.is-selected')?.scrollIntoView({ inline: 'center', block: 'nearest' });
+    syncSlider();
+  }, 50);
+
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key === 'Escape') {
+      sfx.back();
+      go('menu');
+    } else if (e.key === 'ArrowRight' || e.key === 'ArrowLeft') {
+      const cards = $$<HTMLElement>(el, '.char-card');
+      const cur = cards.indexOf(document.activeElement as HTMLElement);
+      const next = cards[Math.max(0, Math.min(cards.length - 1, (cur < 0 ? 0 : cur) + (e.key === 'ArrowRight' ? 1 : -1)))];
+      next.focus();
+      next.scrollIntoView({ inline: 'center', block: 'nearest', behavior: 'smooth' });
+    }
+  };
+  window.addEventListener('keydown', onKey);
+
+  return () => {
+    window.removeEventListener('keydown', onKey);
+    window.removeEventListener('resize', syncSlider);
+  };
+}

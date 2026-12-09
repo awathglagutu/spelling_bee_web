@@ -1,0 +1,112 @@
+/* Smaller laptops */
+@media (max-width: 1180px) {
+  .play-cluster {
+    transform: scale(0.85);
+    translate: 0 0;
+  }
+  .menu-keys {
+    display: none;
+  }
+}
+
+/* Tablets / narrow windows */
+@media (max-width: 860px) {
+  .menu-art {
+    left: -6vw;
+    width: 62vw;
+    height: 70vh;
+    opacity: 0.45;
+  }
+  .menu-center {
+    left: 0;
+  }
+  .play-cluster {
+    transform: scale(0.75);
+  }
+  .char-tag {
+    left: 20px;
+    bottom: 90px;
+  }
+  .now-playing {
+    left: 20px;
+    right: auto;
+    bottom: 20px;
+  }
+  .badge-text b {
+    max-width: 130px;
+  }
+  .diff-body {
+    grid-template-columns: 1fr;
+    align-content: center;
+    overflow-y: auto;
+  }
+  .diff-vertical {
+    display: none;
+  }
+  .diff-panel-skew {
+    clip-path: none;
+  }
+  .diff-panel::after {
+    display: none;
+  }
+  .game {
+    padding: 14px 14px 16px;
+    grid-template-rows: auto minmax(140px, 30vh) minmax(0, 1fr) auto;
+  }
+  .lineup {
+    gap: 8px;
+    padding: 0 6px;
+  }
+  .seat-name b {
+    font-size: 14px;
+  }
+  .seat-score {
+    font-size: 18px;
+  }
+  .game-bottom {
+    grid-template-columns: 1fr;
+  }
+  .chips .stat-chip {
+    flex: 1;
+    min-width: 0;
+  }
+  .word-row {
+    grid-template-columns: 48px auto;
+    gap: 14px;
+  }
+  .enter-hint {
+    display: none;
+  }
+  .result-stats {
+    grid-template-columns: repeat(2, 1fr);
+  }
+  .mp-step--choose {
+    grid-template-columns: 1fr;
+  }
+  .mp-choice {
+    min-height: 0;
+  }
+  .code-box {
+    width: 44px;
+    height: 58px;
+    font-size: 26px;
+  }
+}
+
+/* Short screens */
+@media (max-height: 700px) {
+  .game {
+    grid-template-rows: auto minmax(130px, 30vh) minmax(0, 1fr) auto;
+    gap: 8px;
+  }
+  .hint-card {
+    min-height: 0;
+    padding: 10px 16px;
+  }
+  .stat-chip {
+    padding: 8px 14px;
+  }
+  .word-row {
+    min-height: 80px;
+  }
+}

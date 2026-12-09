@@ -1,0 +1,310 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  height: 100%;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  overflow: hidden;
+  -webkit-font-smoothing: antialiased;
+  user-select: none;
+}
+
+button {
+  font: inherit;
+  color: inherit;
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+button:disabled {
+  cursor: not-allowed;
+}
+input {
+  font: inherit;
+  color: inherit;
+}
+h1,
+h2,
+p {
+  margin: 0;
+}
+:focus {
+  outline: none;
+}
+:focus-visible {
+  outline: 2px solid var(--accent-2);
+  outline-offset: 3px;
+}
+[hidden] {
+  display: none !important;
+}
+/* Slanted buttons draw their shape in ::before, so the focus ring goes there too */
+.btn:focus-visible,
+.icon-btn:focus-visible,
+.diff-bar:focus-visible,
+.diff-chip:focus-visible,
+.char-tag:focus-visible,
+.player-badge:focus-visible,
+.replay-btn:focus-visible,
+.play-btn:focus-visible,
+.mp-btn:focus-visible,
+.retry-diamond:focus-visible,
+.char-card:focus-visible {
+  outline: none;
+}
+.btn:focus-visible::before,
+.icon-btn:focus-visible::before,
+.diff-bar:focus-visible::before,
+.diff-chip:focus-visible::before,
+.char-tag:focus-visible::before,
+.player-badge:focus-visible::before,
+.replay-btn:focus-visible::before,
+.play-btn:focus-visible::before,
+.mp-btn:focus-visible::before,
+.retry-diamond:focus-visible::before {
+  box-shadow: 0 0 0 2px var(--bg), 0 0 0 4px var(--accent-2);
+}
+.char-card:focus-visible {
+  box-shadow: 0 0 0 2px var(--accent-2);
+}
+
+kbd {
+  font-family: var(--font-display);
+  font-size: 0.72em;
+  font-weight: 600;
+  padding: 0.12em 0.5em;
+  border: 1px solid var(--line-2);
+  border-bottom-width: 2px;
+  border-radius: 4px;
+  color: var(--muted);
+  background: var(--panel);
+}
+
+.ico {
+  width: 1.15em;
+  height: 1.15em;
+  flex: none;
+}
+
+#app {
+  position: fixed;
+  inset: 0;
+  z-index: 1;
+}
+.screen {
+  position: absolute;
+  inset: 0;
+}
+
+.eyebrow {
+  font-family: var(--font-display);
+  font-size: 11px;
+  font-weight: 600;
+  letter-spacing: 0.24em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+.muted {
+  color: var(--muted);
+}
+.tag {
+  display: inline-block;
+  font-family: var(--font-display);
+  font-size: 10px;
+  font-weight: 600;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+  padding: 2px 8px;
+  border-radius: 999px;
+  background: rgba(124, 92, 255, 0.16);
+  color: var(--accent-2);
+  vertical-align: middle;
+}
+
+/* ---------- persistent background ---------- */
+#bg {
+  position: fixed;
+  inset: 0;
+  z-index: 0;
+  overflow: hidden;
+  background: radial-gradient(ellipse 80% 60% at 70% 30%, #15151c 0%, var(--bg) 70%);
+}
+.bg-art {
+  position: absolute;
+  inset: -12%;
+  opacity: 0;
+  transition: opacity 0.9s ease;
+  filter: blur(40px) brightness(0.32) saturate(0);
+}
+.bg-art.is-in {
+  opacity: 1;
+}
+.bg-art .bg-portrait {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+.bg-lines {
+  position: absolute;
+  inset: -50%;
+  background:
+    repeating-linear-gradient(-62deg, transparent 0 160px, rgba(255, 255, 255, 0.022) 160px 161px),
+    linear-gradient(118deg, transparent 0 46%, rgba(124, 92, 255, 0.08) 46% 46.15%, transparent 46.15%),
+    linear-gradient(118deg, transparent 0 58%, rgba(255, 255, 255, 0.04) 58% 58.08%, transparent 58.08%);
+  animation: drift 40s linear infinite;
+}
+.bg-vignette {
+  position: absolute;
+  inset: 0;
+  background: radial-gradient(ellipse at 60% 45%, transparent 0%, rgba(11, 11, 14, 0.55) 60%, rgba(11, 11, 14, 0.95) 100%);
+}
+@keyframes drift {
+  to {
+    transform: translate(161px, 0);
+  }
+}
+
+/* ---------- entrance animations ---------- */
+.reveal,
+.reveal-up,
+.reveal-down,
+.reveal-left,
+.reveal-right,
+.reveal-pop {
+  animation: 0.75s var(--ease-out) backwards;
+  animation-delay: var(--d, 0s);
+}
+.reveal {
+  animation-name: fadeIn;
+}
+.reveal-up {
+  animation-name: fadeUp;
+}
+.reveal-down {
+  animation-name: fadeDown;
+}
+.reveal-left {
+  animation-name: fadeLeft;
+}
+.reveal-right {
+  animation-name: fadeRight;
+}
+.reveal-pop {
+  animation-name: popIn;
+  animation-timing-function: var(--ease-back);
+}
+@keyframes fadeIn {
+  from {
+    opacity: 0;
+  }
+}
+@keyframes fadeUp {
+  from {
+    opacity: 0;
+    transform: translateY(28px);
+  }
+}
+@keyframes fadeDown {
+  from {
+    opacity: 0;
+    transform: translateY(-24px);
+  }
+}
+@keyframes fadeLeft {
+  from {
+    opacity: 0;
+    transform: translateX(-80px);
+  }
+}
+@keyframes fadeRight {
+  from {
+    opacity: 0;
+    transform: translateX(50px);
+  }
+}
+@keyframes popIn {
+  from {
+    opacity: 0;
+    transform: scale(0.5);
+  }
+}
+@keyframes shake {
+  10%,
+  90% {
+    translate: -2px 0;
+  }
+  20%,
+  80% {
+    translate: 4px 0;
+  }
+  30%,
+  50%,
+  70% {
+    translate: -7px 0;
+  }
+  40%,
+  60% {
+    translate: 7px 0;
+  }
+}
+
+/* ---------- screen wipe ---------- */
+#wipe {
+  position: fixed;
+  inset: 0;
+  z-index: 200;
+  pointer-events: none;
+  overflow: hidden;
+}
+#wipe .w {
+  position: absolute;
+  top: 0;
+  bottom: 0;
+  left: -30%;
+  width: 160%;
+  transform: translateX(-125%) skewX(var(--skew));
+}
+#wipe .w1 {
+  background: var(--accent);
+}
+#wipe .w2 {
+  background: #0d0d11;
+  border-right: 1px solid var(--line-2);
+}
+#wipe.in .w {
+  transform: translateX(0) skewX(var(--skew));
+  transition: transform 0.4s var(--ease-in-out);
+}
+#wipe.in .w2 {
+  transition-delay: 0.05s;
+}
+#wipe.out .w {
+  transform: translateX(125%) skewX(var(--skew));
+  transition: transform 0.46s var(--ease-in-out);
+}
+#wipe.out .w1 {
+  transition-delay: 0.07s;
+}
+#wipe.in,
+#wipe.out {
+  pointer-events: all;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}

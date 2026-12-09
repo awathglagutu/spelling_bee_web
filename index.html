@@ -1,0 +1,35 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0B0B0E" />
+    <title>Spelling Bee</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='6' width='20' height='20' transform='rotate(45 16 16)' fill='%23f4f4f6'/%3E%3Cpath d='M13 10.5v11l9-5.5z' fill='%230b0b0e'/%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Saira:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+  </head>
+  <body>
+    <!-- Persistent background: blurred character art + diagonal lines (Phigros style) -->
+    <div id="bg" aria-hidden="true">
+      <div class="bg-art"></div>
+      <div class="bg-lines"></div>
+      <div class="bg-vignette"></div>
+    </div>
+
+    <!-- Current screen is mounted here -->
+    <main id="app"></main>
+
+    <!-- Panels, modals and popups -->
+    <div id="overlay-root"></div>
+
+    <!-- Diagonal wipe used between screens -->
+    <div id="wipe" aria-hidden="true"><i class="w w1"></i><i class="w w2"></i></div>
+
+    <script type="module" src="/src/main.ts"></script>
+  </body>
+</html>
