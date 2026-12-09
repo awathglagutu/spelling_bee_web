@@ -20,6 +20,13 @@
   --accent-2: color-mix(in srgb, var(--accent) 68%, white);
   --accent-glow: color-mix(in srgb, var(--accent) 38%, transparent);
   --danger: #ff3b4e;
+
+  /* Word-list colours (EZ → MAST), Phigros-style */
+  --tier-0: #4fe0a0;
+  --tier-1: #4fa3ff;
+  --tier-2: #b07cff;
+  --tier-3: #ff4d6d;
+  --tier-4: #e9e9f2;
   --danger-glow: rgba(255, 59, 78, 0.35);
 
   /* Phigros-style slant */

@@ -1,17 +1,21 @@
 import { go } from '../core/router';
-import { h, $, $$, esc, shuffle, reducedMotion } from '../core/dom';
+import { h, $, $$, esc, shuffle } from '../core/dom';
 import { store } from '../core/store';
 import { PLAYABLE, characterById } from '../data/characters';
-import { difficultyById, timeFor } from '../data/difficulties';
-import { WordDeck, type Word } from '../data/words';
+import { DIFFICULTIES, difficultyById, timeFor, speedDuelTime, speedFactor, tierFor, tierIndex } from '../data/difficulties';
+import { WordDeck, isCorrect, isPrefix, definitionFor, type Word } from '../data/words';
 import { artHTML } from '../ui/art';
+import { fitNameHTML } from '../ui/fit';
 import { icons } from '../ui/icons';
 import { openOverlay, hasOverlay, type OverlayHandle } from '../ui/overlay';
 import { music } from '../audio/music';
 import { narrator } from '../audio/narrator';
 import { sfx } from '../audio/sfx';
 import { botAttempt, botTiming } from '../game/bot';
+import { EFFECTS, FREEZE_RECHARGE, effectPower, type EffectId } from '../game/abilities';
+import { checkAchievements } from '../game/achievements';
 import { createRoom, type Room } from '../net/room';
+import { keyLabel } from './panels/settings';
 
 type Mode = 'solo' | 'host' | 'guest';
 
@@ -28,7 +32,13 @@ interface Seat {
   host?: boolean;
   alive: boolean;
   score: number;
+  /** Misspellings this seat can still survive (Extra lives ability). */
+  lives: number;
+  effect: EffectId;
+  power: number;
 }
+
+type Outcome = { attempt: string; reason: 'submit' | 'timeout' | 'fatal'; left?: number };
 
 const SEATS = 5;
 
@@ -36,58 +46,64 @@ export function gameScreen(root: HTMLElement, params: Params) {
   const mode: Mode = params.mode ?? 'solo';
   const room = params.room;
   const profile = store.get();
+  const S = profile.settings;
   const diff = difficultyById(profile.difficulty);
-  const deck = new WordDeck(diff);
+  const deck = new WordDeck(S.charg);
+  const keys = S.keys;
 
   let dead = false;
   const timeouts: number[] = [];
   const wait = (ms: number) =>
     new Promise<void>((resolve) => {
-      timeouts.push(window.setTimeout(resolve, reducedMotion() ? Math.min(ms, 300) : ms));
+      timeouts.push(window.setTimeout(resolve, ms));
     });
 
   music.duck(true);
 
   // ---------- seats ----------
+  const makeSeat = (base: Pick<Seat, 'id' | 'name' | 'characterId' | 'kind' | 'host'>): Seat => {
+    const c = characterById(base.characterId);
+    const effect = c.ability.effect;
+    const power = effectPower(c.ability);
+    // Extra lives: can't be eliminated in solo; otherwise `power` extra lives
+    const lives = effect === 'extra-life' ? (mode === 'solo' && base.kind === 'you' ? Infinity : Math.max(0, Math.round(power))) : 0;
+    return { ...base, alive: true, score: 0, lives, effect, power };
+  };
+
   let seats: Seat[] = [];
   const fromRoom = (r: Room): Seat[] =>
-    r.players.map((p) => ({
-      id: p.id,
-      name: p.name,
-      characterId: p.characterId,
-      kind: p.isYou ? 'you' : 'remote',
-      host: p.isHost,
-      alive: true,
-      score: 0,
-    }));
+    r.players.map((p) => makeSeat({ id: p.id, name: p.name, characterId: p.characterId, kind: p.isYou ? 'you' : 'remote', host: p.isHost }));
 
   if (mode === 'solo') {
     const others = shuffle(PLAYABLE.filter((c) => c.id !== profile.characterId));
-    const bots: Seat[] = others.slice(0, SEATS - 1).map((c, i) => ({
-      id: `bot${i}`,
-      name: c.name,
-      characterId: c.id,
-      kind: 'bot',
-      alive: true,
-      score: 0,
-    }));
-    const you: Seat = { id: 'me', name: profile.name, characterId: profile.characterId, kind: 'you', alive: true, score: 0 };
-    // You sit in the middle, as in the sketch; order never changes during the match.
+    const bots = others.slice(0, SEATS - 1).map((c, i) => makeSeat({ id: `bot${i}`, name: c.name, characterId: c.id, kind: 'bot' }));
+    const you = makeSeat({ id: 'me', name: profile.name, characterId: profile.characterId, kind: 'you' });
+    // You sit in the middle; the order never changes during the match.
     seats = [...bots.slice(0, 2), you, ...bots.slice(2)];
   } else if (room) {
     seats = fromRoom(room);
   }
+  const youSeat = () => seats.find((s) => s.kind === 'you')!;
+  const yourChar = characterById(profile.characterId);
+  const yourEffect = yourChar.ability.effect;
+  const yourPower = effectPower(yourChar.ability);
+
+  /** Is an alive opponent of `s` holding this effect? */
+  const opponentHas = (s: Seat, effect: EffectId) => seats.find((o) => o !== s && o.alive && o.effect === effect);
 
   // ---------- DOM ----------
-  const modeLabel =
-    mode === 'solo' ? `Solo · <b>${diff.label}</b> Lv.${diff.level}` : `Room <b>${room?.code ?? ''}</b> · ${diff.label}`;
+  const modeLabel = mode === 'solo' ? `Solo · <b>${diff.label}</b> Lv.${diff.level}` : `Room <b>${room?.code ?? ''}</b> · ${diff.label}`;
 
   const el = h(`
   <div class="game" data-phase="${mode === 'solo' ? 'play' : 'lobby'}">
     <header class="game-top reveal-down">
       <button class="icon-btn js-exit" data-sfx aria-label="Leave match">${icons.exit}</button>
       <div class="game-mode">${modeLabel}</div>
-      <div class="game-round">Round <b class="js-round">–</b></div>
+      <div class="game-meta">
+        <span class="meta-chip js-tier" title="Current word list"></span>
+        <span class="meta-chip js-speed" title="Timer length compared to round 1"></span>
+        <span class="game-round">Round <b class="js-round">–</b></span>
+      </div>
     </header>
 
     <div class="lineup"></div>
@@ -97,6 +113,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
         <span class="stage-who js-who"></span>
         <span class="stage-what js-what"></span>
       </div>
+      <div class="effects js-effects"></div>
       <div class="word-row">
         <button class="replay-btn js-replay" data-sfx aria-label="Hear the word again">
           ${icons.speaker}<span class="replay-count js-replays"></span>
@@ -110,15 +127,27 @@ export function gameScreen(root: HTMLElement, params: Params) {
         <span class="timer-num js-num"></span>
       </div>
       <div class="countdown js-countdown"></div>
+      <div class="banner js-banner"></div>
+      <div class="slash js-slash"><i></i></div>
     </div>
 
     <div class="lobby"></div>
 
     <footer class="game-bottom reveal-up" style="--d:.2s">
       <div class="hint-card">
-        <div class="hint-head"><small>${icons.bulb} Definition</small><button class="link-btn js-reveal" data-sfx hidden>Reveal <kbd>?</kbd></button></div>
+        <div class="hint-head"><small>${icons.bulb} Definition</small><button class="link-btn js-reveal" data-sfx hidden>Reveal <kbd>${esc(keyLabel(keys.hint))}</kbd></button></div>
         <p class="js-hint">—</p>
       </div>
+      <button class="ability-card js-ability" style="--c:${yourChar.accent}" data-sfx>
+        <span class="ability-ico"><i></i>${abilityIcon(yourEffect)}</span>
+        <span class="ability-text">
+          <small class="js-ab-kind"></small>
+          <b>${esc(yourChar.ability.name)}</b>
+          <em class="js-ab-status"></em>
+        </span>
+        <span class="ability-key js-ab-key"></span>
+        <span class="ability-charge js-ab-charge"></span>
+      </button>
       <div class="chips">
         <div class="stat-chip"><small>Score</small><b class="js-score">0</b></div>
         <div class="stat-chip"><small>Streak</small><b class="js-streak">0</b></div>
@@ -137,20 +166,27 @@ export function gameScreen(root: HTMLElement, params: Params) {
   const num = $(el, '.js-num');
 
   // ---------- lineup ----------
+  const livesHTML = (s: Seat) =>
+    s.lives === Infinity ? `<span class="seat-lives is-inf" title="Can't be eliminated">${icons.heart}∞</span>` : s.lives > 0 ? `<span class="seat-lives" title="Extra lives">${icons.heart.repeat(s.lives)}</span>` : '';
+
   const seatHTML = (s: Seat, isNew = false) => {
     const c = characterById(s.characterId);
     const tag = s.kind === 'you' ? 'You' : s.kind === 'bot' ? 'Bot' : s.host ? 'Host' : 'Player';
     return `
-    <div class="seat ${s.kind === 'you' ? 'is-you' : ''} ${isNew ? 'is-new' : ''}" data-id="${s.id}">
+    <div class="seat ${s.kind === 'you' ? 'is-you' : ''} ${isNew ? 'is-new' : ''} ${s.alive ? '' : 'is-out'}" data-id="${s.id}" style="--c:${c.accent}">
       <div class="seat-in">
         <div class="seat-art">${artHTML(c, 'match')}</div>
         <span class="seat-turn">${icons.bolt} Spelling</span>
+        <span class="seat-callout"></span>
         <svg class="seat-x" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           <line x1="12" y1="10" x2="88" y2="90" pathLength="100"/><line x1="88" y1="10" x2="12" y2="90" pathLength="100"/>
         </svg>
         <div class="seat-plate">
-          <span class="seat-name"><b>${esc(s.name)}</b><small>${s.host ? icons.crown : ''}${tag}</small></span>
-          <span class="seat-score">0</span>
+          <span class="seat-name">
+            ${fitNameHTML(s.name, 'fit-name seat-name-text')}
+            <small>${s.host ? icons.crown : ''}${tag}<span class="seat-lives-wrap">${livesHTML(s)}</span></small>
+          </span>
+          <span class="seat-score">${s.score}</span>
         </div>
       </div>
     </div>`;
@@ -170,8 +206,12 @@ export function gameScreen(root: HTMLElement, params: Params) {
   const setActive = (s: Seat | null) => {
     $$(lineup, '.seat').forEach((e) => e.classList.toggle('is-active', !!s && e.dataset.id === s.id));
   };
+  const updateLives = (s: Seat) => {
+    const w = seatEl(s)?.querySelector('.seat-lives-wrap');
+    if (w) w.innerHTML = livesHTML(s);
+  };
   const updateStats = () => {
-    const you = seats.find((s) => s.kind === 'you');
+    const you = youSeat();
     $(el, '.js-score').textContent = String(you?.score ?? 0);
     $(el, '.js-streak').textContent = String(streak);
     $(el, '.js-alive').textContent = `${seats.filter((s) => s.alive).length}/${seats.length}`;
@@ -181,9 +221,52 @@ export function gameScreen(root: HTMLElement, params: Params) {
     });
   };
 
+  /** Ability name pops up on a seat (e.g. "Fatal Edge"). */
+  const callout = (s: Seat, text: string) => {
+    const c = seatEl(s)?.querySelector<HTMLElement>('.seat-callout');
+    if (!c) return;
+    c.textContent = text;
+    c.classList.remove('is-in');
+    void c.offsetWidth;
+    c.classList.add('is-in');
+  };
+
+  /** Big centre banner for ability triggers and word-list changes. */
+  const banner = async (kicker: string, title: string, sub: string, color?: string) => {
+    const b = $(el, '.js-banner');
+    b.style.setProperty('--c', color ?? 'var(--accent)');
+    b.innerHTML = `<div class="banner-in"><small>${esc(kicker)}</small><b>${esc(title)}</b>${sub ? `<span>${esc(sub)}</span>` : ''}</div>`;
+    b.classList.remove('is-in');
+    void b.offsetWidth;
+    b.classList.add('is-in');
+    await wait(1700);
+  };
+
+  // ---------- progression (timer speed + word list) ----------
+  let round = 1;
+  let tier = tierIndex(diff.id);
+  let highestTier = tier;
+  const updateMeta = () => {
+    const d = DIFFICULTIES[tier];
+    const tierChip = $(el, '.js-tier');
+    tierChip.innerHTML = `Words <b class="tier-text-${tier}">${d.label}</b>`;
+    const f = speedDuel ? null : speedFactor(round, S);
+    $(el, '.js-speed').innerHTML = f === null ? `<b>Speed typing</b>` : `Timer <b>${Math.round(f * 100)}%</b>`;
+    $(el, '.js-speed').classList.toggle('is-hot', f !== null && f < 0.8);
+  };
+
   // ---------- word tiles ----------
   let typed = '';
-  const renderTiles = (text: string, opts: { slots?: number; other?: boolean; caret?: boolean } = {}) => {
+  interface TileOpts {
+    slots?: number;
+    other?: boolean;
+    caret?: boolean;
+    /** Letters shown faintly in empty slots (Speed typing word, revealed letters). */
+    ghosts?: Map<number, string>;
+    /** Mark typed letters that don't match the shown word (Speed typing). */
+    target?: string;
+  }
+  const renderTiles = (text: string, opts: TileOpts = {}) => {
     const len = Math.max(text.length, opts.slots ?? 0, 1);
     tilesEl.style.setProperty('--len', String(len));
     tilesEl.classList.toggle('is-other', !!opts.other);
@@ -191,80 +274,218 @@ export function gameScreen(root: HTMLElement, params: Params) {
     let html = '';
     for (let i = 0; i < Math.max(text.length, opts.slots ?? 0); i++) {
       const ch = text[i];
-      html += ch ? `<span class="tile">${esc(ch)}</span>` : `<span class="tile tile--slot"></span>`;
+      const g = opts.ghosts?.get(i);
+      if (ch) {
+        const wrong = opts.target && opts.target[i] !== ch;
+        html += `<span class="tile ${wrong ? 'tile--wrong' : ''}">${esc(ch)}</span>`;
+      } else if (g) {
+        html += `<span class="tile tile--ghost">${esc(g)}</span>`;
+      } else {
+        html += `<span class="tile tile--slot"></span>`;
+      }
     }
     if (opts.caret) html += `<span class="caret"></span>`;
     if (!text && !opts.slots && !opts.caret) html = `<span class="tiles-empty">· · ·</span>`;
     tilesEl.innerHTML = html;
   };
-  const lastTilePop = () => tilesEl.querySelectorAll('.tile:not(.tile--slot)')[typed.length - 1]?.classList.add('pop');
 
-  // ---------- timer ----------
+  // ---------- timer (with pause and freeze) ----------
   let timerPaused = false;
-  const startTimer = (seconds: number, onTimeout: () => void) => {
+  interface TimerCtl {
+    stop(): void;
+    left(): number;
+    fraction(): number;
+    freeze(seconds: number): void;
+    frozen(): boolean;
+  }
+  let activeTimer: TimerCtl | null = null;
+  const startTimer = (seconds: number, onTimeout: () => void, onTick?: (fractionUsed: number) => void): TimerCtl => {
     let elapsed = 0;
+    let frozenLeft = 0;
     let last = performance.now();
     let lastWhole = Math.ceil(seconds);
     let raf = 0;
     let stopped = false;
-    el.classList.remove('is-danger');
+    el.classList.remove('is-danger', 'is-frozen');
     const frame = (now: number) => {
       if (stopped || dead) return;
-      if (!timerPaused) elapsed += (now - last) / 1000;
+      const dt = (now - last) / 1000;
       last = now;
+      if (frozenLeft > 0) {
+        frozenLeft -= dt;
+        if (frozenLeft <= 0) {
+          el.classList.remove('is-frozen');
+          sfx.unfreeze();
+        }
+      } else if (!timerPaused) {
+        elapsed += dt;
+      }
       const left = Math.max(0, seconds - elapsed);
       fill.style.transform = `scaleX(${left / seconds})`;
+      num.textContent = frozenLeft > 0 ? `❄ ${frozenLeft.toFixed(1)}` : left > 0 ? left.toFixed(1) : '0.0';
       const whole = Math.ceil(left);
-      num.textContent = left > 0 ? left.toFixed(1) : '0.0';
-      if (left <= 3 && left > 0) {
+      if (left <= 3 && left > 0 && frozenLeft <= 0) {
         el.classList.add('is-danger');
         if (whole < lastWhole) sfx.tick();
-      }
+      } else el.classList.remove('is-danger');
       lastWhole = whole;
+      onTick?.(elapsed / seconds);
       if (left <= 0) {
         stopped = true;
+        el.classList.remove('is-danger');
         onTimeout();
         return;
       }
       raf = requestAnimationFrame(frame);
     };
     raf = requestAnimationFrame(frame);
-    return {
+    const ctl: TimerCtl = {
       stop() {
         stopped = true;
         cancelAnimationFrame(raf);
+        el.classList.remove('is-danger', 'is-frozen');
+        if (activeTimer === ctl) activeTimer = null;
+      },
+      left: () => Math.max(0, seconds - elapsed),
+      fraction: () => elapsed / seconds,
+      freeze(sec) {
+        frozenLeft = sec;
+        el.classList.add('is-frozen');
         el.classList.remove('is-danger');
       },
+      frozen: () => frozenLeft > 0,
     };
+    activeTimer = ctl;
+    return ctl;
   };
   const resetTimer = () => {
     fill.style.transform = 'scaleX(1)';
     num.textContent = '';
   };
 
-  // ---------- status / hint ----------
+  // ---------- status / hint / effects ----------
   const setStatus = (who: string, what: string) => {
     $(el, '.js-who').innerHTML = who;
     $(el, '.js-what').textContent = what;
   };
+
   let hintRevealed = false;
-  const setHint = (w: Word | null, yourTurn: boolean) => {
+  let hintFor: Word | null = null;
+  const setHint = async (w: Word | null, yourTurn: boolean) => {
     const hint = $(el, '.js-hint');
     const reveal = $(el, '.js-reveal');
     reveal.hidden = true;
+    hintFor = w;
     if (!w) {
       hint.textContent = '—';
       return;
     }
-    if (!yourTurn || diff.hint === 'full' || diff.hint === 'definition') {
-      hint.textContent = w.definition;
-    } else if (diff.hint === 'on-request') {
-      hint.textContent = hintRevealed ? w.definition : 'Hidden on this difficulty. Revealing it resets your streak.';
-      reveal.hidden = hintRevealed;
+    if (speedDuel) {
+      hint.textContent = 'Speed typing: type the word shown above as fast as you can.';
+      return;
+    }
+    const hidden = yourTurn && (diff.hint === 'none' || (diff.hint === 'on-request' && !hintRevealed));
+    if (hidden) {
+      hint.textContent = diff.hint === 'none' ? 'No hints on this difficulty.' : 'Hidden on this difficulty. Revealing it resets your streak.';
+      reveal.hidden = diff.hint !== 'on-request';
+      return;
+    }
+    if (!w.definition) hint.textContent = 'Looking up the definition…';
+    const def = await definitionFor(w);
+    if (hintFor !== w) return;
+    hint.textContent = def || 'No definition available for this word.';
+  };
+
+  /** Chips above the word showing what's affecting you right now. */
+  const renderEffects = (show: boolean) => {
+    const box = $(el, '.js-effects');
+    if (!show) {
+      box.innerHTML = '';
+      return;
+    }
+    const you = youSeat();
+    const chips: string[] = [];
+    const edge = opponentHas(you, 'fatal-edge');
+    if (edge) chips.push(`<span class="fx fx--danger">${icons.sword} ${esc(characterById(edge.characterId).ability.name)}: one wrong letter and you’re out</span>`);
+    if (speedDuel) chips.push(`<span class="fx fx--accent">${icons.bolt} Speed typing</span>`);
+    if (you.lives === Infinity) chips.push(`<span class="fx">${icons.heart} Can’t be eliminated</span>`);
+    else if (you.lives > 0) chips.push(`<span class="fx">${icons.heart} ${you.lives} extra ${you.lives === 1 ? 'life' : 'lives'}</span>`);
+    if (yourEffect === 'reveal' && !speedDuel) chips.push(`<span class="fx">${icons.eye} Letters reveal at half time</span>`);
+    box.innerHTML = chips.join('');
+  };
+
+  // ---------- your ability (HUD) ----------
+  let freezeCharges = yourEffect === 'time-freeze' ? 1 : 0;
+  let freezeProgress = 0;
+  let abilityUses = 0;
+  const renderAbility = () => {
+    const card = $(el, '.js-ability');
+    const fx = EFFECTS[yourEffect];
+    const kind = $(el, '.js-ab-kind');
+    const status = $(el, '.js-ab-status');
+    const key = $(el, '.js-ab-key');
+    const charge = $(el, '.js-ab-charge');
+    card.classList.remove('is-ready', 'is-active', 'is-passive', 'is-none', 'is-cooldown');
+    charge.style.removeProperty('--p');
+    if (yourEffect === 'none') {
+      card.classList.add('is-none');
+      kind.textContent = 'Ability';
+      status.textContent = 'Cosmetic character';
+      key.textContent = '';
+      return;
+    }
+    if (fx.kind === 'passive') {
+      card.classList.add('is-passive');
+      kind.textContent = 'Passive ability';
+      status.textContent = yourChar.ability.desc || fx.summary;
+      key.textContent = '';
+      return;
+    }
+    kind.textContent = 'Active ability';
+    key.innerHTML = `<kbd>${esc(keyLabel(keys.ability))}</kbd>`;
+    if (activeTimer?.frozen()) {
+      card.classList.add('is-active');
+      status.textContent = 'Time is frozen';
+    } else if (freezeCharges > 0) {
+      card.classList.add('is-ready');
+      status.textContent = yourTurnActive ? `Ready · freezes the timer ${yourPower}s` : 'Ready · use it on your turn';
     } else {
-      hint.textContent = 'No hints on this difficulty.';
+      card.classList.add('is-cooldown');
+      status.textContent = `Recharging · ${freezeProgress}/${FREEZE_RECHARGE} correct words`;
+      charge.style.setProperty('--p', String(freezeProgress / FREEZE_RECHARGE));
     }
   };
+
+  const useAbility = () => {
+    if (yourEffect !== 'time-freeze') {
+      if (yourEffect !== 'none') {
+        const card = $(el, '.js-ability');
+        card.classList.remove('is-nudge');
+        void card.offsetWidth;
+        card.classList.add('is-nudge');
+      }
+      return;
+    }
+    if (!yourTurnActive || !activeTimer || activeTimer.frozen() || freezeCharges <= 0) {
+      sfx.deny();
+      const card = $(el, '.js-ability');
+      card.classList.remove('is-nudge');
+      void card.offsetWidth;
+      card.classList.add('is-nudge');
+      return;
+    }
+    freezeCharges--;
+    freezeProgress = 0;
+    abilityUses++;
+    activeTimer.freeze(yourPower);
+    sfx.freeze();
+    callout(youSeat(), yourChar.ability.name);
+    store.updateStats((st) => (st.counters.freezes = (st.counters.freezes ?? 0) + 1));
+    checkAchievements();
+    renderAbility();
+    setTimeout(renderAbility, yourPower * 1000 + 50);
+  };
+  $(el, '.js-ability').addEventListener('click', useAbility);
 
   // ---------- your turn ----------
   let streak = 0;
@@ -273,17 +494,19 @@ export function gameScreen(root: HTMLElement, params: Params) {
   let submit: (() => void) | null = null;
   let replaysLeft = 0;
   let currentWord: Word | null = null;
+  let tileState: TileOpts = {};
+  let missesThisMatch = 0;
 
   const updateReplay = () => {
     const btn = $<HTMLButtonElement>(el, '.js-replay');
-    const show = yourTurnActive;
+    const show = yourTurnActive && !speedDuel;
     btn.classList.toggle('is-hidden', !show);
     btn.disabled = !show || replaysLeft <= 0;
     $(el, '.js-replays').textContent = replaysLeft === Infinity ? '' : String(replaysLeft);
   };
 
   const replay = () => {
-    if (!yourTurnActive || !currentWord || replaysLeft <= 0) return;
+    if (!yourTurnActive || !currentWord || replaysLeft <= 0 || speedDuel) return;
     replaysLeft--;
     sfx.click();
     narrator.sayWord(currentWord, { intro: false });
@@ -291,7 +514,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
   };
 
   const revealHint = () => {
-    if (!yourTurnActive || diff.hint !== 'on-request' || hintRevealed || !currentWord) return;
+    if (!yourTurnActive || diff.hint !== 'on-request' || hintRevealed || !currentWord || speedDuel) return;
     hintRevealed = true;
     streak = 0;
     sfx.click();
@@ -299,31 +522,58 @@ export function gameScreen(root: HTMLElement, params: Params) {
     updateStats();
   };
 
+  let fatalFinish: (() => void) | null = null;
+
   const yourTurn = (w: Word) =>
-    new Promise<string>((resolve) => {
+    new Promise<Outcome>((resolve) => {
       typed = '';
       hintRevealed = false;
       yourTurnActive = true;
       replaysLeft = diff.replays;
       el.classList.add('is-your-turn');
-      const slots = diff.hint === 'full' ? w.word.length : 0;
-      renderTiles('', { slots, caret: true });
-      setStatus('Your turn', diff.hint === 'full' ? `Spell the word · ${w.word.length} letters` : 'Listen and spell the word');
+      const target = w.word;
+      let revealed = false;
+      tileState = speedDuel
+        ? { slots: target.length, caret: true, ghosts: new Map(target.split('').map((ch, i) => [i, ch])), target }
+        : { slots: diff.hint === 'full' ? target.length : 0, caret: true };
+      renderTiles('', tileState);
+      setStatus(
+        'Your turn',
+        speedDuel ? 'Type the word shown' : diff.hint === 'full' ? `Spell the word · ${target.length} letters` : 'Listen and spell the word',
+      );
       setHint(w, true);
+      renderEffects(true);
       updateReplay();
-      narrator.sayWord(w);
+      if (!speedDuel) narrator.sayWord(w);
       ghost.value = '';
       ghost.focus({ preventScroll: true });
 
-      const t = startTimer(timeFor(diff, w.word), () => finish());
-      const finish = () => {
+      const seconds = speedDuel ? speedDuelTime(target) : timeFor(diff, target, round, S);
+      const finish = (reason: Outcome['reason']) => {
+        const left = t.left();
         t.stop();
         yourTurnActive = false;
         submit = null;
+        fatalFinish = null;
         el.classList.remove('is-your-turn');
         updateReplay();
-        resolve(typed);
+        renderAbility();
+        resolve({ attempt: typed, reason, left });
       };
+      // Reveal letters (Mahiru): at half time, show some letters not typed yet
+      const onTick = (used: number) => {
+        if (revealed || yourEffect !== 'reveal' || speedDuel || used < 0.5) return;
+        revealed = true;
+        const remaining = Array.from({ length: target.length }, (_, i) => i).filter((i) => i >= typed.length);
+        const count = Math.max(1, Math.ceil(remaining.length * Math.min(1, Math.max(0.05, yourPower))));
+        const pick = shuffle(remaining).slice(0, count);
+        tileState = { ...tileState, slots: target.length, ghosts: new Map(pick.map((i) => [i, target[i]])) };
+        renderTiles(typed, tileState);
+        sfx.reveal();
+        callout(youSeat(), yourChar.ability.name);
+        abilityUses++;
+      };
+      const t = startTimer(seconds, () => finish('timeout'), onTick);
       submit = () => {
         if (!typed) {
           sfx.deny();
@@ -332,20 +582,28 @@ export function gameScreen(root: HTMLElement, params: Params) {
           tilesEl.classList.add('is-nudge');
           return;
         }
-        finish();
+        finish('submit');
       };
+      fatalFinish = () => finish('fatal');
+      renderAbility();
     });
 
   const typeChars = (chars: string) => {
-    if (!yourTurnActive) return;
+    if (!yourTurnActive || !currentWord) return;
     const clean = chars.toLowerCase().replace(/[^a-z'-]/g, '');
     for (const ch of clean) {
-      if (typed.length >= 24) break;
+      if (typed.length >= 60) break;
       typed += ch;
       sfx.type();
+      // Fatal edge: an opponent holds it, so a wrong letter ends your turn now
+      if (opponentHas(youSeat(), 'fatal-edge') && !isPrefix(currentWord, typed)) {
+        renderTiles(typed, tileState);
+        fatalFinish?.();
+        return;
+      }
     }
-    renderTiles(typed, { slots: diff.hint === 'full' && currentWord ? currentWord.word.length : 0, caret: true });
-    lastTilePop();
+    renderTiles(typed, tileState);
+    tilesEl.querySelectorAll('.tile:not(.tile--slot):not(.tile--ghost)')[typed.length - 1]?.classList.add('pop');
   };
 
   ghost.addEventListener('input', () => {
@@ -364,6 +622,11 @@ export function gameScreen(root: HTMLElement, params: Params) {
       confirmExit();
       return;
     }
+    if (e.key === keys.ability) {
+      e.preventDefault();
+      useAbility();
+      return;
+    }
     if (!yourTurnActive) return;
     if (e.key === 'Enter') {
       e.preventDefault();
@@ -373,12 +636,12 @@ export function gameScreen(root: HTMLElement, params: Params) {
       if (typed) {
         typed = typed.slice(0, -1);
         sfx.erase();
-        renderTiles(typed, { slots: diff.hint === 'full' && currentWord ? currentWord.word.length : 0, caret: true });
+        renderTiles(typed, tileState);
       }
-    } else if (e.key === ' ') {
+    } else if (e.key === keys.replay) {
       e.preventDefault();
       replay();
-    } else if (e.key === '?') {
+    } else if (e.key === keys.hint) {
       e.preventDefault();
       revealHint();
     } else if (document.activeElement !== ghost && e.key.length === 1) {
@@ -387,48 +650,134 @@ export function gameScreen(root: HTMLElement, params: Params) {
   };
   window.addEventListener('keydown', onKey);
   $(el, '.js-replay').addEventListener('click', replay);
-  updateReplay();
   $(el, '.js-reveal').addEventListener('click', revealHint);
+  updateReplay();
 
   // ---------- other players' turns ----------
-  const otherTurn = async (s: Seat, w: Word): Promise<string> => {
-    renderTiles('', { other: true });
-    setStatus(`<b>${esc(s.name)}</b>`, 'is spelling…');
+  const otherTurn = async (s: Seat, w: Word): Promise<Outcome> => {
+    const target = w.word;
+    const opts: TileOpts = speedDuel ? { other: true, slots: target.length, ghosts: new Map(target.split('').map((ch, i) => [i, ch])), target } : { other: true };
+    renderTiles('', opts);
+    setStatus(`<b>${esc(s.name)}</b>`, speedDuel ? 'is typing…' : 'is spelling…');
     setHint(w, false);
-    narrator.sayWord(w);
+    renderEffects(false);
+    if (!speedDuel) narrator.sayWord(w);
     let timedOut = false;
-    const t = startTimer(timeFor(diff, w.word), () => (timedOut = true));
-    const attempt = botAttempt(w.word, diff.botMiss);
-    await wait(botTiming.think());
+    const t = startTimer(speedDuel ? speedDuelTime(target) : timeFor(diff, target, round, S), () => (timedOut = true));
+    const attempt = botAttempt(target, speedDuel ? diff.botMiss * 0.6 : diff.botMiss);
+    const edge = opponentHas(s, 'fatal-edge');
+    await wait(speedDuel ? 250 + Math.random() * 300 : botTiming.think());
     let shown = '';
     for (const ch of attempt) {
       if (dead || timedOut) break;
       shown += ch;
-      renderTiles(shown, { other: true });
-      tilesEl.lastElementChild?.classList.add('pop');
+      renderTiles(shown, opts);
+      tilesEl.querySelectorAll('.tile:not(.tile--slot):not(.tile--ghost)')[shown.length - 1]?.classList.add('pop');
       sfx.type();
-      await wait(botTiming.letter());
+      if (edge && !isPrefix(w, shown)) {
+        t.stop();
+        return { attempt: shown, reason: 'fatal' };
+      }
+      await wait(speedDuel ? 55 + Math.random() * 60 : botTiming.letter());
     }
     await wait(250);
     t.stop();
-    return timedOut ? shown : attempt;
+    return timedOut ? { attempt: shown, reason: 'timeout' } : { attempt, reason: 'submit' };
   };
 
   // ---------- resolve ----------
   const showCorrection = (w: Word, attempt: string) => {
-    $(el, '.js-correction').innerHTML = `Correct spelling: <b>${esc(w.word)}</b>${attempt ? `<span>typed “${esc(attempt)}”</span>` : '<span>time ran out</span>'}`;
+    const alt = w.accept.length > 1 ? ` <span>also accepted: ${w.accept.slice(1).map(esc).join(', ')}</span>` : '';
+    $(el, '.js-correction').innerHTML = `Correct spelling: <b>${esc(w.word)}</b>${alt}${attempt ? `<span>typed “${esc(attempt)}”</span>` : '<span>time ran out</span>'}`;
     $(el, '.js-correction').classList.add('is-in');
   };
   const clearCorrection = () => $(el, '.js-correction').classList.remove('is-in');
 
+  const slash = async () => {
+    const sl = $(el, '.js-slash');
+    sl.classList.remove('is-in');
+    void sl.offsetWidth;
+    sl.classList.add('is-in');
+    sfx.slash();
+    await wait(450);
+  };
+
   const eliminate = async (s: Seat) => {
     s.alive = false;
     setActive(null);
-    const se = seatEl(s);
-    se?.classList.add('is-out');
+    seatEl(s)?.classList.add('is-out');
     sfx.eliminate();
     updateStats();
     await wait(1100);
+  };
+
+  // ---------- Speed typing duel (Alternate Gameplay) ----------
+  let speedDuel = false;
+  let duelHappened = false;
+  const checkSpeedDuel = async () => {
+    if (speedDuel) return;
+    const alive = seats.filter((x) => x.alive);
+    const holder = alive.find((x) => x.effect === 'speed-duel' && alive.length <= Math.max(2, x.power));
+    if (!holder) return;
+    speedDuel = true;
+    duelHappened = true;
+    const c = characterById(holder.characterId);
+    callout(holder, c.ability.name);
+    sfx.ability();
+    updateMeta();
+    await banner(`${holder.name} · ${c.ability.name}`, 'Speed typing', 'The word is shown. Type it before time runs out.', c.accent);
+  };
+
+  // ---------- stats ----------
+  const startedAt = Date.now();
+  const recordWord = (correct: boolean, w: Word, timeLeft: number) => {
+    const events: string[] = [];
+    store.updateStats((st) => {
+      if (correct) {
+        st.wordsCorrect++;
+        if (streak > st.bestStreak) st.bestStreak = streak;
+        if (w.word.length > st.longestWord.length) st.longestWord = w.word;
+        if (timeLeft < 1) events.push('close-call');
+        if (w.charg) events.push('lake');
+      } else st.wordsMissed++;
+      if (highestTier > st.highestTier) st.highestTier = highestTier;
+    });
+    checkAchievements(events);
+  };
+
+  let matchRecorded = false;
+  const recordMatch = (result: 'win' | 'lose', place: number) => {
+    if (matchRecorded) return;
+    matchRecorded = true;
+    const you = youSeat();
+    const events: string[] = [];
+    store.updateStats((st) => {
+      st.matches++;
+      if (result === 'win') st.wins++;
+      st.playSeconds += (Date.now() - startedAt) / 1000;
+      const bd = (st.byDifficulty[diff.id] ??= { matches: 0, wins: 0 });
+      bd.matches++;
+      if (result === 'win') bd.wins++;
+      const bc = (st.byCharacter[profile.characterId] ??= { matches: 0, wins: 0 });
+      bc.matches++;
+      if (result === 'win') bc.wins++;
+      if (mode !== 'solo') st.counters.mpMatches = (st.counters.mpMatches ?? 0) + 1;
+      st.history.unshift({
+        date: Date.now(),
+        mode,
+        difficulty: diff.id,
+        characterId: profile.characterId,
+        result,
+        place,
+        players: seats.length,
+        words: you.score,
+        streak: bestStreak,
+      });
+      st.history = st.history.slice(0, 20);
+    });
+    if (result === 'win' && missesThisMatch === 0) events.push('flawless');
+    if (result === 'win' && duelHappened) events.push('speed-duel');
+    checkAchievements(events);
   };
 
   // ---------- countdown ----------
@@ -437,6 +786,10 @@ export function gameScreen(root: HTMLElement, params: Params) {
     resetTimer();
     renderTiles('');
     setStatus('Get ready', 'The match is about to begin');
+    if (!S.countdown) {
+      await wait(600);
+      return;
+    }
     el.classList.add('is-counting');
     for (const n of ['3', '2', '1', 'Spell!']) {
       if (dead) return;
@@ -455,55 +808,97 @@ export function gameScreen(root: HTMLElement, params: Params) {
   const runMatch = async () => {
     el.dataset.phase = 'play';
     updateStats();
+    updateMeta();
+    renderAbility();
     await countdown();
     let turn = 0;
-    let round = 1;
     $(el, '.js-round').textContent = String(round);
 
     while (!dead) {
       const s = seats[turn];
       setActive(s);
       clearCorrection();
-      const w = deck.next();
+      const w = deck.next(tier);
       currentWord = w;
       await wait(450);
       if (dead) return;
 
-      const attempt = s.kind === 'you' ? await yourTurn(w) : await otherTurn(s, w);
+      const out = s.kind === 'you' ? await yourTurn(w) : await otherTurn(s, w);
       if (dead) return;
-      const correct = attempt === w.word;
+      const correct = out.reason !== 'fatal' && isCorrect(w, out.attempt);
+      const timeLeft = out.left ?? 99;
 
       if (correct) {
         s.score++;
         if (s.kind === 'you') {
           streak++;
           bestStreak = Math.max(bestStreak, streak);
+          if (yourEffect === 'time-freeze' && freezeCharges === 0) {
+            freezeProgress++;
+            if (freezeProgress >= FREEZE_RECHARGE) {
+              freezeCharges = 1;
+              freezeProgress = 0;
+              callout(s, `${yourChar.ability.name} ready`);
+            }
+          }
+          recordWord(true, w, timeLeft);
         }
         tilesEl.classList.add('is-ok');
         setStatus(s.kind === 'you' ? 'Correct' : `<b>${esc(s.name)}</b>`, s.kind === 'you' ? `+1 · streak ${streak}` : 'spelled it correctly');
         sfx.correct();
         updateStats();
+        renderAbility();
         seatEl(s)?.classList.add('is-scored');
         setTimeout(() => seatEl(s)?.classList.remove('is-scored'), 700);
         await wait(1000);
       } else {
+        if (out.reason === 'fatal') {
+          const killer = opponentHas(s, 'fatal-edge');
+          if (killer) callout(killer, characterById(killer.characterId).ability.name);
+          await slash();
+        }
         tilesEl.classList.add('is-bad');
         sfx.wrong();
-        if (!attempt) renderTiles('', { other: s.kind !== 'you' });
-        showCorrection(w, attempt);
-        setStatus(s.kind === 'you' ? 'Wrong' : `<b>${esc(s.name)}</b>`, s.kind === 'you' ? 'You are out' : 'misspelled the word');
-        await wait(900);
-        await eliminate(s);
+        if (!out.attempt) renderTiles('', { other: s.kind !== 'you' });
+        showCorrection(w, out.attempt);
         if (s.kind === 'you') {
           streak = 0;
-          lastMiss = { word: w, attempt };
-          yourPlace = seats.filter((x) => x.alive).length + 1;
-          if (mode === 'solo') {
-            showResult('lose');
-            return;
+          missesThisMatch++;
+          recordWord(false, w, 0);
+        }
+
+        if (s.lives > 0) {
+          // Extra life (Nene & Silky8): the miss is absorbed
+          if (s.lives !== Infinity) s.lives--;
+          updateLives(s);
+          const c = characterById(s.characterId);
+          setStatus(s.kind === 'you' ? 'Saved' : `<b>${esc(s.name)}</b>`, s.lives === Infinity ? `${c.ability.name}: you can’t be eliminated` : `${c.ability.name}: survived the miss`);
+          seatEl(s)?.classList.add('is-shielded');
+          setTimeout(() => seatEl(s)?.classList.remove('is-shielded'), 900);
+          callout(s, c.ability.name);
+          sfx.shield();
+          if (s.kind === 'you') checkAchievements(['survivor']);
+          updateStats();
+          await wait(1500);
+        } else {
+          setStatus(
+            s.kind === 'you' ? (out.reason === 'fatal' ? 'Cut down' : 'Wrong') : `<b>${esc(s.name)}</b>`,
+            s.kind === 'you' ? 'You are out' : out.reason === 'fatal' ? 'was cut down by a wrong letter' : 'misspelled the word',
+          );
+          await wait(900);
+          await eliminate(s);
+          if (s.kind === 'you') {
+            lastMiss = { word: w, attempt: out.attempt };
+            yourPlace = seats.filter((x) => x.alive).length + 1;
+            recordMatch('lose', yourPlace);
+            if (mode === 'solo') {
+              showResult('lose');
+              return;
+            }
+            const choice = await showResult('lose');
+            if (choice !== 'watch') return;
           }
-          const choice = await showResult('lose');
-          if (choice !== 'watch') return;
+          await checkSpeedDuel();
         }
       }
       if (dead) return;
@@ -514,6 +909,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
         const winner = alive[0];
         if (winner?.kind === 'you') {
           yourPlace = 1;
+          recordMatch('win', 1);
           showResult('win');
         } else {
           showResult('final', winner);
@@ -529,6 +925,20 @@ export function gameScreen(root: HTMLElement, params: Params) {
       if (next <= turn) {
         round++;
         $(el, '.js-round').textContent = String(round);
+        const nt = tierFor(diff.id, round, S);
+        updateMeta();
+        if (nt > tier) {
+          tier = nt;
+          highestTier = Math.max(highestTier, tier);
+          updateMeta();
+          sfx.tierUp();
+          if (!speedDuel) await banner('Words level up', DIFFICULTIES[tier].name, `Round ${round} · timer ${Math.round(speedFactor(round, S) * 100)}%`);
+          checkAchievements();
+          store.updateStats((st) => {
+            if (highestTier > st.highestTier) st.highestTier = highestTier;
+          });
+          checkAchievements();
+        }
       }
       turn = next;
     }
@@ -540,7 +950,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
 
   const showResult = (kind: 'win' | 'lose' | 'final', winner?: Seat) =>
     new Promise<'watch' | 'done'>((resolve) => {
-      const you = seats.find((s) => s.kind === 'you')!;
+      const you = youSeat();
       const place = kind === 'win' ? 1 : yourPlace || seats.filter((s) => s.alive).length + 1;
       if (mode === 'solo' && kind !== 'final') {
         const best = store.get().best[diff.id] ?? 0;
@@ -565,7 +975,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
       const panel = h(`
       <div class="result result--${kind}">
         <div class="result-panel">
-          <span class="result-kicker">${mode === 'solo' ? 'Solo' : `Room ${room?.code}`} · ${diff.label} Lv.${diff.level}</span>
+          <span class="result-kicker">${mode === 'solo' ? 'Solo' : `Room ${room?.code}`} · ${diff.label} Lv.${diff.level} · reached ${DIFFICULTIES[highestTier].label} words</span>
           <h2 class="result-title">${title}</h2>
           <p class="result-sub">${sub}</p>
           <div class="result-stats">
@@ -617,7 +1027,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
     <div class="confirm">
       <span class="eyebrow">${el.dataset.phase === 'lobby' ? 'Leave room' : 'Leave match'}</span>
       <h2>Leave ${el.dataset.phase === 'lobby' ? 'this room' : 'the match'}?</h2>
-      <p class="muted">${el.dataset.phase === 'lobby' ? 'Other players will see you leave.' : 'This match won’t count towards your record.'}</p>
+      <p class="muted">${el.dataset.phase === 'lobby' ? 'Other players will see you leave.' : 'Words you spelled still count; the match itself won’t.'}</p>
       <div class="confirm-actions">
         <button class="btn btn--ghost js-stay" data-sfx>Stay</button>
         <button class="btn btn--danger js-leave" data-sfx>${icons.exit} Leave</button>
@@ -675,6 +1085,8 @@ export function gameScreen(root: HTMLElement, params: Params) {
 
   if (mode !== 'solo' && room) {
     setStatus('', '');
+    updateMeta();
+    renderAbility();
     renderLobby();
     lobby.addEventListener('click', (e) => {
       const t = e.target as Element;
@@ -708,10 +1120,28 @@ export function gameScreen(root: HTMLElement, params: Params) {
 
   return () => {
     dead = true;
+    activeTimer?.stop();
     timeouts.forEach(clearTimeout);
     window.removeEventListener('keydown', onKey);
     narrator.stop();
     room?.leave();
     music.duck(false);
   };
+}
+
+function abilityIcon(effect: EffectId) {
+  switch (effect) {
+    case 'time-freeze':
+      return icons.snow;
+    case 'fatal-edge':
+      return icons.sword;
+    case 'extra-life':
+      return icons.heart;
+    case 'reveal':
+      return icons.eye;
+    case 'speed-duel':
+      return icons.bolt;
+    default:
+      return icons.multi;
+  }
 }

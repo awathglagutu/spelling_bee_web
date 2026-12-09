@@ -27,6 +27,9 @@ npm run dev      # opens at http://localhost:5173
 | Your turn | Enter | Submit |
 | Your turn | Space | Hear the word again |
 | Your turn (Hard) | ? | Reveal the definition (resets streak) |
+| Your turn | Tab | Use your ability (if it's an active one) |
+
+Space, ? and Tab can be changed in Settings → Controls.
 
 ## Project layout
 
@@ -84,6 +87,38 @@ frame's top to the image's top, and `scale` is image height ÷ frame height. You
 
 Tips: tall PNGs with a transparent background look best. Set `"locked": true` to show a character as a black silhouette
 that can't be picked yet.
+
+## Abilities
+
+Each character's `ability` in `characters.json` has a `name` and `desc` (shown to players) and an `effect` (what it does).
+Pick the effect in the character studio, or edit it by hand. `power` tunes it:
+
+| effect | kind | what it does | `power` |
+|---|---|---|---|
+| `speed-duel` | passive | When this few players are left (and this character is one), the match switches to Speed Typing: the word is shown and the timer is short. | players left (2) |
+| `extra-life` | passive | A miss costs a life instead of eliminating. In solo, the player can never be eliminated. | extra lives in multiplayer (1) |
+| `time-freeze` | active | Press the ability key (default **Tab**) on your turn to stop the timer. Recharges after 3 correct words. | seconds (4) |
+| `reveal` | passive | At half time, some letters you haven't typed yet appear in their slots. | share revealed (0.35) |
+| `fatal-edge` | passive | While this character is alive, opponents are eliminated the moment they type a wrong letter. | – |
+| `none` | – | Cosmetic. | – |
+
+Bots and other players use their characters' passive abilities too. The code is in `src/game/abilities.ts` and `src/screens/game.ts`.
+
+## Word lists and progression
+
+`src/data/words.json` holds five lists (`ez`, `norm`, `hard`, `ext`, `mast`), converted from the spelling bee word document:
+
+```json
+{ "word": "armor", "accept": ["armor", "armour"], "definition": "..." }
+```
+
+`word` is what the narrator says, `accept` lists every spelling that counts (British/American, homophones like rye/wry),
+and `definition` is the hint. Easy, Normal and Hard words all have definitions; for any word without one, the game looks
+it up online the first time it's needed and remembers it.
+
+With **Progressive difficulty** on (Settings → Gameplay), the timer gets a little shorter every round and the words move up
+to the next list every few rounds, starting from the difficulty you picked. The Gameplay tab shows a preview of the curve.
+**Charg mode** lets the 45-letter lake word turn up in any difficulty.
 
 ## Other customising
 

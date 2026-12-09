@@ -3,6 +3,9 @@ import { h, $, $$ } from '../core/dom';
 import { store } from '../core/store';
 import { CHARACTERS, characterById, type Character } from '../data/characters';
 import { artHTML } from '../ui/art';
+import { fitNameHTML } from '../ui/fit';
+import { EFFECTS } from '../game/abilities';
+import { keyLabel } from './panels/settings';
 import { themeTrack } from '../audio/presets';
 import { applyAccent } from '../data/character-schema';
 import { icons } from '../ui/icons';
@@ -29,8 +32,10 @@ export function charactersScreen(root: HTMLElement) {
               <span class="char-card-art">${artHTML(c, 'select')}</span>
               <span class="char-card-num">${String(i + 1).padStart(2, '0')}</span>
               ${c.locked ? `<span class="char-card-lock">${icons.lock}</span>` : ''}
-              <span class="char-card-sel">${icons.check} Selected</span>
-              <span class="char-card-name">${c.name}</span>
+              <span class="char-card-label">
+                <span class="char-card-sel">${icons.check} Selected</span>
+                ${fitNameHTML(c.name, 'fit-name char-card-name')}
+              </span>
             </span>
           </button>`,
         ).join('')}
@@ -49,7 +54,7 @@ export function charactersScreen(root: HTMLElement) {
             <b><span class="eq eq--sm"><i></i><i></i><i></i><i></i></span><span class="js-theme"></span></b>
           </div>
           <div class="info-card info-card--ability">
-            <small>Ability <span class="tag">Coming soon</span></small>
+            <small>Ability <span class="tag js-ability-kind"></span></small>
             <b class="js-ability"></b>
             <span class="js-ability-desc"></span>
           </div>
@@ -71,6 +76,10 @@ export function charactersScreen(root: HTMLElement) {
     $(el, '.js-theme').textContent = c.locked ? '—' : c.theme.title;
     $(el, '.js-ability').textContent = c.ability.name;
     $(el, '.js-ability-desc').textContent = c.ability.desc;
+    const fx = EFFECTS[c.ability.effect];
+    const kind = $(el, '.js-ability-kind');
+    kind.textContent = c.locked ? 'Coming soon' : c.ability.effect === 'none' ? 'Cosmetic' : fx.kind === 'active' ? `Active · ${keyLabel(store.get().settings.keys.ability)}` : 'Passive';
+    kind.classList.toggle('tag--active', fx.kind === 'active' && !c.locked);
     el.classList.toggle('info-locked', !!c.locked);
   };
 

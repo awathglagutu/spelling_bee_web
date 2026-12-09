@@ -82,10 +82,11 @@
   z-index: 1;
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, transparent 55%, rgba(5, 5, 7, 0.92) 100%);
+  background: linear-gradient(180deg, transparent 45%, rgba(5, 5, 7, 0.55) 70%, rgba(5, 5, 7, 0.95) 100%);
   pointer-events: none;
 }
 .char-card-num {
+  text-shadow: 0 1px 6px rgba(0, 0, 0, 0.9);
   position: absolute;
   top: 14px;
   left: 92px;
@@ -95,24 +96,42 @@
   font-weight: 700;
   color: var(--muted);
 }
-.char-card-name {
+.char-card-label {
   position: absolute;
   left: 58px;
-  bottom: 18px;
+  right: 92px;
+  bottom: 20px;
   z-index: 2;
-  font-family: var(--font-display);
-  font-size: 28px;
-  font-weight: 800;
-  font-style: italic;
-  text-transform: uppercase;
-  white-space: nowrap;
-  transition: font-size 0.4s var(--ease-out);
+  container-type: inline-size;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 8px;
+}
+/* Long names wrap onto two balanced lines and shrink to the card's width.
+   A slanted accent rule marks the start of the name block. */
+.char-card-name {
+  --fs: clamp(14px, calc((100cqw - 14px) / (var(--ch) * 0.74)), 30px);
+  position: relative;
+  padding-left: 12px;
+  font-size: var(--fs);
+}
+.char-card-name::before {
+  content: '';
+  position: absolute;
+  left: 0;
+  top: 0.12em;
+  bottom: 0.12em;
+  width: 3px;
+  background: var(--text);
+  transform: skewX(var(--skew));
+  transition: background 0.25s;
+}
+.char-card.is-selected .char-card-name::before {
+  background: var(--accent);
+  box-shadow: 0 0 12px var(--accent-glow);
 }
 .char-card-sel {
-  position: absolute;
-  bottom: 66px;
-  left: 58px;
-  z-index: 2;
   display: inline-flex;
   align-items: center;
   gap: 5px;
@@ -124,8 +143,12 @@
   text-transform: uppercase;
   background: var(--accent);
   transform: skewX(var(--skew)) scale(0.6);
+  transform-origin: left bottom;
   opacity: 0;
-  transition: opacity 0.25s, transform 0.35s var(--ease-back);
+  height: 0;
+  padding-block: 0;
+  overflow: hidden;
+  transition: opacity 0.25s, transform 0.35s var(--ease-back), height 0.3s var(--ease-out), padding 0.3s;
 }
 .char-card-lock {
   position: absolute;
@@ -149,7 +172,7 @@
 }
 .char-card:hover .char-card-name,
 .char-card.is-focus .char-card-name {
-  font-size: 36px;
+  --fs: clamp(14px, calc((100cqw - 14px) / (var(--ch) * 0.74)), 38px);
 }
 .char-card.is-selected {
   border-color: var(--accent);
@@ -162,6 +185,8 @@
 }
 .char-card.is-selected .char-card-sel {
   opacity: 1;
+  height: 22px;
+  padding-block: 4px;
   transform: skewX(var(--skew)) scale(1);
 }
 .char-card.is-locked {

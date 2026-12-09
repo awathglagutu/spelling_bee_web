@@ -1,4 +1,4 @@
-import { audioCtx, masterOut, noiseBuffer } from './engine';
+import { audioCtx, sfxOut, noiseBuffer } from './engine';
 
 /** Small synthesized UI sounds. Swap any of these for sample files later. */
 
@@ -8,7 +8,7 @@ function tone(
   { type = 'sine' as OscillatorType, gain = 0.06, to = 0, delay = 0, cutoff = 0 } = {},
 ) {
   const c = audioCtx();
-  const out = masterOut();
+  const out = sfxOut();
   if (!c || !out) return;
   const t = c.currentTime + delay;
   const o = c.createOscillator();
@@ -34,7 +34,7 @@ function tone(
 
 function noise(dur: number, { gain = 0.05, from = 800, to = 4000, type = 'bandpass' as BiquadFilterType, delay = 0 } = {}) {
   const c = audioCtx();
-  const out = masterOut();
+  const out = sfxOut();
   if (!c || !out) return;
   const t = c.currentTime + delay;
   const src = c.createBufferSource();
@@ -87,4 +87,25 @@ export const sfx = {
   win: () => [523, 659, 784, 1046].forEach((f, i) => tone(f, 0.4, { gain: 0.05, type: 'triangle', delay: i * 0.09 })),
   lose: () => [392, 330, 262].forEach((f, i) => tone(f, 0.45, { gain: 0.05, type: 'triangle', delay: i * 0.14, cutoff: 1400 })),
   deny: () => tone(200, 0.12, { gain: 0.05, type: 'square', cutoff: 800 }),
+  achievement: () => [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.35, { gain: 0.04, type: 'triangle', delay: i * 0.06 })),
+  ability: () => {
+    noise(0.3, { gain: 0.05, from: 600, to: 6000 });
+    [523, 784, 1046].forEach((f, i) => tone(f, 0.3, { gain: 0.045, type: 'sawtooth', delay: i * 0.05, cutoff: 2600 }));
+  },
+  freeze: () => {
+    [2093, 1568, 2637, 1975].forEach((f, i) => tone(f, 0.5, { gain: 0.03, type: 'sine', delay: i * 0.07 }));
+    noise(0.8, { gain: 0.04, from: 9000, to: 3000, type: 'highpass' });
+  },
+  unfreeze: () => noise(0.25, { gain: 0.04, from: 2000, to: 8000, type: 'highpass' }),
+  slash: () => {
+    noise(0.22, { gain: 0.12, from: 7000, to: 900, type: 'bandpass' });
+    tone(90, 0.4, { to: 40, gain: 0.14, type: 'sine', delay: 0.05 });
+  },
+  shield: () => {
+    tone(1200, 0.08, { gain: 0.05, type: 'square', cutoff: 3000 });
+    noise(0.35, { gain: 0.07, from: 5000, to: 600, type: 'bandpass', delay: 0.03 });
+    tone(660, 0.4, { gain: 0.04, type: 'triangle', delay: 0.12 });
+  },
+  reveal: () => [1318, 1760, 2349].forEach((f, i) => tone(f, 0.25, { gain: 0.03, type: 'sine', delay: i * 0.05 })),
+  tierUp: () => [440, 554, 659, 880].forEach((f, i) => tone(f, 0.22, { gain: 0.045, type: 'triangle', delay: i * 0.07 })),
 };

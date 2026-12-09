@@ -595,3 +595,7 @@ select.st-input {
 .st-offline code {
   color: var(--text);
 }
+
+[hidden] {
+  display: none !important;
+}

@@ -1,7 +1,7 @@
 import { go } from '../core/router';
 import { h } from '../core/dom';
 import { store } from '../core/store';
-import { unlock } from '../audio/engine';
+import { unlock, setLevels } from '../audio/engine';
 import { music } from '../audio/music';
 import { sfx } from '../audio/sfx';
 import { characterById } from '../data/characters';
@@ -29,6 +29,8 @@ export function splashScreen(root: HTMLElement) {
     await unlock();
     sfx.confirm();
     const p = store.get();
+    setLevels(p.settings.volume);
+    music.setVolume(p.settings.volume.music);
     music.setEnabled(p.musicOn);
     const c = characterById(p.characterId);
     music.play(c.id, themeTrack(c.theme));

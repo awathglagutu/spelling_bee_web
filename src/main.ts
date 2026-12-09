@@ -5,6 +5,8 @@ import { characterById } from './data/characters';
 import { artHTML } from './ui/art';
 import { applyAccent } from './data/character-schema';
 import { sfx } from './audio/sfx';
+import { setLevels } from './audio/engine';
+import { music } from './audio/music';
 import { splashScreen } from './screens/splash';
 import { menuScreen } from './screens/menu';
 import { charactersScreen } from './screens/characters';
@@ -31,6 +33,19 @@ function syncBackground() {
 }
 syncBackground();
 store.subscribe(syncBackground);
+
+// Apply settings: volumes, motion, background art, key hints
+function applySettings() {
+  const s = store.get().settings;
+  setLevels(s.volume);
+  music.setVolume(s.volume.music);
+  const html = document.documentElement;
+  html.dataset.motion = s.reduceMotion === 'on' ? 'reduce' : s.reduceMotion === 'off' ? 'full' : 'system';
+  html.classList.toggle('no-bg-art', !s.bgArt);
+  html.classList.toggle('no-key-hints', !s.keyHints);
+}
+applySettings();
+store.subscribe(applySettings);
 
 // Hover tick on anything marked as interactive
 let lastHover: Element | null = null;

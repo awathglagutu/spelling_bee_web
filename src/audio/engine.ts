@@ -4,6 +4,8 @@
  */
 let ctx: AudioContext | null = null;
 let master: GainNode | null = null;
+let sfxBus: GainNode | null = null;
+const levels = { master: 0.9, sfx: 0.8 };
 
 export function audioCtx(): AudioContext | null {
   return ctx;
@@ -13,14 +15,31 @@ export function masterOut(): GainNode | null {
   return master;
 }
 
+/** UI sounds go through their own volume control. */
+export function sfxOut(): GainNode | null {
+  return sfxBus;
+}
+
+/** Apply master / sound-effect volume (0..1) from settings. */
+export function setLevels(v: { master: number; sfx: number }) {
+  levels.master = v.master;
+  levels.sfx = v.sfx;
+  if (!ctx || !master || !sfxBus) return;
+  master.gain.setTargetAtTime(v.master, ctx.currentTime, 0.05);
+  sfxBus.gain.setTargetAtTime(v.sfx, ctx.currentTime, 0.05);
+}
+
 export async function unlock() {
   if (!ctx) {
     const AC = window.AudioContext || (window as any).webkitAudioContext;
     if (!AC) return;
     ctx = new AC();
     master = ctx.createGain();
-    master.gain.value = 0.9;
+    master.gain.value = levels.master;
     master.connect(ctx.destination);
+    sfxBus = ctx.createGain();
+    sfxBus.gain.value = levels.sfx;
+    sfxBus.connect(master);
   }
   if (ctx.state === 'suspended') await ctx.resume();
 }

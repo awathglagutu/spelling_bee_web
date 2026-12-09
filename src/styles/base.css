@@ -296,11 +296,29 @@ kbd {
 }
 
 @media (prefers-reduced-motion: reduce) {
-  *,
-  *::before,
-  *::after {
+  html:not([data-motion='full']) *,
+  html:not([data-motion='full']) *::before,
+  html:not([data-motion='full']) *::after {
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
     transition-duration: 0.01ms !important;
   }
+}
+
+/* Settings → Display → Reduce motion: On */
+html[data-motion='reduce'] *,
+html[data-motion='reduce'] *::before,
+html[data-motion='reduce'] *::after {
+  animation-duration: 0.01ms !important;
+  animation-iteration-count: 1 !important;
+  transition-duration: 0.01ms !important;
+}
+/* Settings → Display → Background art: Off */
+html.no-bg-art .bg-art {
+  display: none;
+}
+/* Settings → Display → Key hints: Off */
+html.no-key-hints kbd,
+html.no-key-hints .menu-keys {
+  display: none !important;
 }
