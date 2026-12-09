@@ -28,3 +28,21 @@ export const icons = {
   eye: svg('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
   bolt: svg('<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>'),
 };
+
+/** Icon for a character ability effect. */
+export function abilityIcon(effect: string) {
+  switch (effect) {
+    case 'time-freeze':
+      return icons.snow;
+    case 'fatal-edge':
+      return icons.sword;
+    case 'extra-life':
+      return icons.heart;
+    case 'reveal':
+      return icons.eye;
+    case 'speed-duel':
+      return icons.bolt;
+    default:
+      return icons.multi;
+  }
+}

@@ -57,13 +57,103 @@ export interface Character {
   ability: { name: string; desc: string; effect: EffectId; power?: number };
   /** Settings for the generated placeholder drawing (used only when image is empty). */
   placeholder: PortraitSpec;
+  /** The character's atmosphere behind the menu: light, colour wash, particles, rays and the ring around Play. */
+  ambience: Ambience;
+}
+
+// ---------- ambience ----------
+export type ParticleKind = 'none' | 'dust' | 'feathers' | 'sparks' | 'hearts' | 'snow' | 'embers';
+export type LightDir = 'none' | 'top' | 'top-left' | 'top-right' | 'left' | 'right' | 'bottom';
+export type RingStyle = 'none' | 'ticks' | 'digital' | 'hearts' | 'clock' | 'notched';
+
+export interface Ambience {
+  /** What drifts across the background. */
+  particles: ParticleKind;
+  /** How many particles: 0.25–2, 1 = normal. */
+  density: number;
+  /** Colour of the light, rays and particles. Empty = the accent colour. */
+  color: string;
+  /** Where the light comes from. */
+  light: LightDir;
+  /** Brightness of that light, 0–1. */
+  glow: number;
+  /** How strongly the background is washed with the colour, 0–1. */
+  tint: number;
+  /** God rays from the light, 0 = off, 1 = full. */
+  rays: number;
+  /** Decoration of the ring around the Play button. */
+  ring: RingStyle;
+  /** The particle style's rare moment (Miku's glitch, Akame's blade glint, Sakuya's time stop). */
+  moments: boolean;
+}
+
+export const PARTICLE_LABELS: Record<ParticleKind, string> = {
+  none: 'None',
+  dust: 'Dust motes (drifting light)',
+  feathers: 'Feathers (falling, turning)',
+  sparks: 'Sparks (rising diamonds)',
+  hearts: 'Hearts & sparkles (rising)',
+  snow: 'Snow & ice crystals (falling)',
+  embers: 'Embers & ash (rising)',
+};
+export const MOMENT_LABELS: Partial<Record<ParticleKind, string>> = {
+  sparks: 'Glitch slice on strong beats',
+  embers: 'A blade glint every 15–20 s',
+  snow: 'Time stops for a moment every ~20 s',
+};
+export const LIGHT_LABELS: Record<LightDir, string> = {
+  none: 'No light',
+  top: 'From above',
+  'top-left': 'From the top left',
+  'top-right': 'From the top right',
+  left: 'From the left',
+  right: 'From the right',
+  bottom: 'From below',
+};
+export const RING_LABELS: Record<RingStyle, string> = {
+  none: 'No ring',
+  ticks: 'Ticks & diamonds',
+  digital: 'Digital readout (flickering)',
+  hearts: 'Hearts',
+  clock: 'Clock face (stepping hand)',
+  notched: 'Notched blade',
+};
+
+export const DEFAULT_AMBIENCE: Ambience = {
+  particles: 'dust',
+  density: 1,
+  color: '',
+  light: 'top',
+  glow: 0.5,
+  tint: 0.35,
+  rays: 0,
+  ring: 'ticks',
+  moments: true,
+};
+
+const clamp = (n: unknown, lo: number, hi: number, d: number) => (typeof n === 'number' && Number.isFinite(n) ? Math.min(hi, Math.max(lo, n)) : d);
+
+export function normalizeAmbience(raw: Partial<Ambience> | undefined): Ambience {
+  const r = raw ?? {};
+  const d = DEFAULT_AMBIENCE;
+  return {
+    particles: r.particles && r.particles in PARTICLE_LABELS ? r.particles : d.particles,
+    density: clamp(r.density, 0.25, 2, d.density),
+    color: /^#[0-9a-f]{6}$/i.test(r.color ?? '') ? r.color! : '',
+    light: r.light && r.light in LIGHT_LABELS ? r.light : d.light,
+    glow: clamp(r.glow, 0, 1, d.glow),
+    tint: clamp(r.tint, 0, 1, d.tint),
+    rays: clamp(r.rays, 0, 1, d.rays),
+    ring: r.ring && r.ring in RING_LABELS ? r.ring : d.ring,
+    moments: r.moments ?? d.moments,
+  };
 }
 
 export const DEFAULT_ACCENT = '#7c5cff';
 
 /** Starting framing; tuned for the placeholder drawings and a tall portrait image. */
 export const DEFAULT_FRAMES: Record<FrameName, Framing> = {
-  menu: { x: 0, y: 2, scale: 1.12 },
+  menu: { x: 0, y: 21.6, scale: 0.92 },
   select: { x: 0, y: 10, scale: 0.9 },
   match: { x: 0, y: 9.3, scale: 1.08 },
   avatar: { x: 0, y: -98, scale: 3.3 },
@@ -104,6 +194,7 @@ export function normalizeCharacter(raw: Partial<Character> & { id: string }): Ch
       ...(Number.isFinite(raw.ability?.power) ? { power: raw.ability!.power } : {}),
     },
     placeholder: { ...DEFAULT_PLACEHOLDER, ...(raw.placeholder ?? {}) },
+    ambience: normalizeAmbience(raw.ambience),
   };
 }
 

@@ -15,6 +15,10 @@ interface Options {
   style: () => VisualizerStyle;
   /** Gap (px) left empty around the centre, e.g. where the play button sits. */
   centerGap?: () => number;
+  /** CSS rotation of the canvas in degrees (to map screen positions into it). */
+  rotation?: number;
+  /** Screen rectangles where bars should fade out (e.g. text labels). */
+  masks?: () => DOMRect[];
   onBeat?: (level: number, bands: number[]) => void;
 }
 
@@ -92,21 +96,58 @@ export function mountVisualizer(canvas: HTMLCanvasElement, opts: Options) {
     const mid = hgt / 2;
     const silent = energy < 0.01;
 
-    // Horizon line (always visible: the "flat line" when there's no music)
-    const line = ctx.createLinearGradient(0, 0, w, 0);
-    line.addColorStop(0, 'rgba(255,255,255,0)');
-    line.addColorStop(0.18, 'rgba(255,255,255,0.28)');
-    line.addColorStop(0.82, 'rgba(255,255,255,0.28)');
-    line.addColorStop(1, 'rgba(255,255,255,0)');
-    ctx.fillStyle = line;
-    ctx.fillRect(0, mid - 0.5, w, 1);
+    // Fade the bars softly behind text labels so they stay readable
+    const knockout = () => {
+      const rects = opts.masks?.();
+      if (!rects?.length) return;
+      const box = canvas.getBoundingClientRect();
+      const bcx = box.left + box.width / 2;
+      const bcy = box.top + box.height / 2;
+      const th = (-(opts.rotation ?? 0) * Math.PI) / 180;
+      ctx.save();
+      ctx.globalCompositeOperation = 'destination-out';
+      for (const r of rects) {
+        const dx = r.left + r.width / 2 - bcx;
+        const dy = r.top + r.height / 2 - bcy;
+        const lx = dx * Math.cos(th) - dy * Math.sin(th) + w / 2;
+        const ly = dx * Math.sin(th) + dy * Math.cos(th) + hgt / 2;
+        ctx.save();
+        ctx.translate(lx, ly);
+        ctx.scale(r.width / 2 + 26, r.height / 2 + 16);
+        const g = ctx.createRadialGradient(0, 0, 0, 0, 0, 1);
+        g.addColorStop(0, 'rgba(0,0,0,0.92)');
+        g.addColorStop(0.6, 'rgba(0,0,0,0.75)');
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(-1, -1, 2, 2);
+        ctx.restore();
+      }
+      ctx.restore();
+    };
 
-    if (style === 'off' || silent) return;
+    const drawLine = () => {
+      // The signal line (always visible; the "flat line" when there's no music).
+      // It starts at the portrait's edge (left end) and runs through the play button.
+      const line = ctx.createLinearGradient(0, 0, w, 0);
+      line.addColorStop(0, accent);
+      line.addColorStop(0.1, 'rgba(255,255,255,0.32)');
+      line.addColorStop(0.75, 'rgba(255,255,255,0.26)');
+      line.addColorStop(1, 'rgba(255,255,255,0)');
+      ctx.globalAlpha = 1;
+      ctx.fillStyle = line;
+      ctx.fillRect(0, mid - 0.5, w, 1);
+    };
+
+    if (style === 'off' || silent) {
+      drawLine();
+      return;
+    }
 
     if (style === 'bars') {
       const cx = w / 2;
       const inner = Math.min(cx * 0.6, opts.centerGap?.() ?? 0);
-      const step = (cx - inner) / BARS;
+      // Leave the first stretch of the line clear so it reads as a cable out of the portrait
+      const step = Math.max(2, (cx - inner - 70) / BARS);
       const bw = Math.max(1.5, step * 0.5);
       for (let i = 0; i < BARS; i++) {
         const v = levels[i];
@@ -120,6 +161,7 @@ export function mountVisualizer(canvas: HTMLCanvasElement, opts: Options) {
         ctx.fillRect(cx - off - bw, mid - len, bw, len * 2);
       }
       ctx.globalAlpha = 1;
+      knockout();
     } else {
       // Mirrored waveform
       const step = Math.max(1, Math.floor(wave.length / 220));
@@ -140,7 +182,9 @@ export function mountVisualizer(canvas: HTMLCanvasElement, opts: Options) {
         ctx.stroke();
       }
       ctx.globalAlpha = 1;
+      knockout();
     }
+    drawLine();
   };
   raf = requestAnimationFrame(frame);
 

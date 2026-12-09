@@ -194,6 +194,11 @@ export function openSettingsPanel() {
         ${row('Background art', 'Blurred character art behind every screen.', toggle('bgArt', s.bgArt))}
       </section>
       <section class="set-group">
+        <h3>Effects</h3>
+        ${row('Ambient effects', 'Each character’s particles, god rays and rare moments. “Off” keeps only the still colour and light.', segmented('ambience', s.ambience, [['full', 'Full'], ['reduced', 'Reduced'], ['off', 'Off']]))}
+        ${row('Ability bursts', 'A short burst of particles when an ability fires in a match.', segmented('bursts', s.bursts, [['none', 'None'], ['mine', 'Mine'], ['all', 'Everyone']]))}
+      </section>
+      <section class="set-group">
         <h3>Accessibility</h3>
         ${row('Reduce motion', 'Turns off most animation. "System" follows your device.', segmented('reduceMotion', s.reduceMotion, [['system', 'System'], ['on', 'On'], ['off', 'Off']]))}
         ${row('Key hints', 'Show keyboard shortcuts on screen.', toggle('keyHints', s.keyHints))}
@@ -241,7 +246,7 @@ export function openSettingsPanel() {
         audio: { volume: { ...d.volume }, voiceName: d.voiceName, voiceRate: d.voiceRate },
         gameplay: { progressive: d.progressive, speedRamp: d.speedRamp, roundsPerTier: d.roundsPerTier, countdown: d.countdown, charg: d.charg },
         controls: { keys: { ...d.keys } },
-        display: { visualizer: d.visualizer, bgArt: d.bgArt, reduceMotion: d.reduceMotion, keyHints: d.keyHints },
+        display: { visualizer: d.visualizer, bgArt: d.bgArt, ambience: d.ambience, bursts: d.bursts, reduceMotion: d.reduceMotion, keyHints: d.keyHints },
       };
       set(resets[tab]);
       showTab(tab, false);

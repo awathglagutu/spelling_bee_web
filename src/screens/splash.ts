@@ -6,9 +6,11 @@ import { music } from '../audio/music';
 import { sfx } from '../audio/sfx';
 import { characterById } from '../data/characters';
 import { themeTrack } from '../audio/presets';
+import { ambience } from '../ui/ambience';
 
 /** Title screen. The first tap also unlocks audio (a browser requirement). */
 export function splashScreen(root: HTMLElement) {
+  ambience.setScene('quiet');
   root.append(
     h(`
     <div class="splash">
