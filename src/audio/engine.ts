@@ -29,7 +29,12 @@ export function setLevels(v: { master: number; sfx: number }) {
   sfxBus.gain.setTargetAtTime(v.sfx, ctx.currentTime, 0.05);
 }
 
-export async function unlock() {
+/**
+ * Creates the audio engine and asks the browser to start sound. Call it from a tap or key press.
+ * It doesn't wait: phones only allow sound once a tap *finishes*, so if this tap didn't count,
+ * the next tap or key press anywhere switches sound on (see listeners below).
+ */
+export function unlock() {
   if (!ctx) {
     const AC = window.AudioContext || (window as any).webkitAudioContext;
     if (!AC) return;
@@ -40,8 +45,24 @@ export async function unlock() {
     sfxBus = ctx.createGain();
     sfxBus.gain.value = levels.sfx;
     sfxBus.connect(master);
+    listenForGestures();
   }
-  if (ctx.state === 'suspended') await ctx.resume();
+  if (ctx.state !== 'running') ctx.resume().catch(() => {});
+}
+
+/** Things to retry once a gesture allows audio (e.g. a music file that wasn't allowed to play). */
+const onGesture = new Set<() => void>();
+export function whenAudioAllowed(fn: () => void): () => void {
+  onGesture.add(fn);
+  return () => onGesture.delete(fn);
+}
+function listenForGestures() {
+  const kick = () => {
+    if (!ctx) return;
+    if (ctx.state !== 'running') ctx.resume().catch(() => {});
+    onGesture.forEach((fn) => fn());
+  };
+  for (const ev of ['pointerup', 'touchend', 'click', 'keydown'] as const) window.addEventListener(ev, kick, { capture: true, passive: true });
 }
 
 let noise: AudioBuffer | null = null;

@@ -23,7 +23,7 @@ export const EFFECTS: Record<EffectId, EffectInfo> = {
     kind: 'passive',
     powerLabel: 'Players left when it triggers',
     defaultPower: 2,
-    summary: 'When only this many players are left (and this character is one of them), the match becomes a Typing Race: everyone types a running paragraph while an eraser wipes it from behind, speeding up to 150 wpm. Whoever gets caught is out.',
+    summary: 'When only this many players are left (and this character is one of them), the match becomes a Typing Race: everyone types a running paragraph while an eraser wipes it from behind. It keeps speeding up, and surges when the leader gets far ahead. Whoever gets caught is out.',
   },
   'extra-life': {
     label: 'Extra lives',
@@ -40,18 +40,18 @@ export const EFFECTS: Record<EffectId, EffectInfo> = {
     summary: 'Press the ability key on your turn to stop the timer. Recharges after 3 correct words.',
   },
   reveal: {
-    label: 'Reveal letters',
-    kind: 'passive',
+    label: 'Reveal letters + complete word',
+    kind: 'active',
     powerLabel: 'Share of missing letters revealed (0–1)',
     defaultPower: 0.35,
-    summary: 'When half your time has passed, some of the letters you haven’t typed yet appear in their places.',
+    summary: 'When half your time has passed, some of the letters you haven’t typed yet appear in their places. Press the ability key on your turn to complete the whole word. Recharges after 4 words spelled without it.',
   },
   'fatal-edge': {
     label: 'Fatal edge (mark a rival)',
     kind: 'active',
     powerLabel: 'Rounds to recharge',
     defaultPower: 3,
-    summary: 'Press the ability key to mark a random rival: until their turn ends, one wrong letter eliminates them instantly. Recharges every few rounds. Double-edged: the holder is always under this rule.',
+    summary: 'Press the ability key to mark a random rival: until their turn ends, one wrong letter eliminates them instantly. Double-edged: once it lands, the holder is under the same rule until their own next turn ends. Recharges every few rounds.',
   },
 };
 
@@ -59,6 +59,9 @@ export const EFFECT_IDS = Object.keys(EFFECTS) as EffectId[];
 
 /** Correct words needed to recharge Time freeze. */
 export const FREEZE_RECHARGE = 3;
+
+/** Words spelled without help needed to recharge Little Heart's Voices' word completion. */
+export const FILL_RECHARGE = 4;
 
 export const effectPower = (a: { effect?: EffectId; power?: number }) =>
   Number.isFinite(a.power) ? (a.power as number) : EFFECTS[a.effect ?? 'none'].defaultPower;

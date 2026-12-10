@@ -115,12 +115,42 @@ export function createGameServer(opts = {}) {
           return;
         }
         const ext = path.extname(file).toLowerCase();
+        const hashed = file.includes(`${path.sep}assets${path.sep}`); // names carry a content hash
+        // let browsers keep files and cheaply check whether they changed (304 = "you already have it")
+        const etag = `W/"${st2.size.toString(36)}-${Math.floor(st2.mtimeMs).toString(36)}"`;
+        const lastMod = new Date(Math.floor(st2.mtimeMs / 1000) * 1000).toUTCString();
         const headers = {
           'Content-Type': TYPES[ext] ?? 'application/octet-stream',
-          'Content-Length': st2.size,
-          'Cache-Control': file.includes(`${path.sep}assets${path.sep}`) ? 'public, max-age=31536000, immutable' : 'no-cache',
+          'Cache-Control': hashed ? 'public, max-age=31536000, immutable' : ext === '.html' ? 'no-cache' : 'public, max-age=300, must-revalidate',
+          ETag: etag,
+          'Last-Modified': lastMod,
+          'Accept-Ranges': 'bytes',
         };
-        res.writeHead(200, headers);
+        const inm = req.headers['if-none-match'];
+        const ims = req.headers['if-modified-since'];
+        if ((inm && inm === etag) || (!inm && ims && Date.parse(ims) >= Date.parse(lastMod))) {
+          res.writeHead(304, headers);
+          res.end();
+          return;
+        }
+        // byte ranges: browsers ask for parts of music files
+        const range = /^bytes=(\d*)-(\d*)$/.exec(req.headers.range ?? '');
+        if (range && (range[1] || range[2])) {
+          let start = range[1] ? Number(range[1]) : st2.size - Number(range[2]);
+          let end = range[1] && range[2] ? Number(range[2]) : st2.size - 1;
+          start = Math.max(0, start);
+          end = Math.min(st2.size - 1, end);
+          if (start > end) {
+            res.writeHead(416, { 'Content-Range': `bytes */${st2.size}` });
+            res.end();
+            return;
+          }
+          res.writeHead(206, { ...headers, 'Content-Range': `bytes ${start}-${end}/${st2.size}`, 'Content-Length': end - start + 1 });
+          if (req.method === 'HEAD') return res.end();
+          fs.createReadStream(file, { start, end }).pipe(res);
+          return;
+        }
+        res.writeHead(200, { ...headers, 'Content-Length': st2.size });
         if (req.method === 'HEAD') return res.end();
         fs.createReadStream(file).pipe(res);
       });

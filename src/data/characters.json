@@ -36,7 +36,7 @@
       },
       "ability": {
         "name": "Alternate Gameplay",
-        "desc": "When only 2 players are left, the match becomes a typing race. Outrun the eraser — it speeds up to 150 wpm.",
+        "desc": "When only 2 players are left, the match becomes a typing race. Outrun the eraser — it keeps speeding up, and surges when someone pulls far ahead.",
         "effect": "speed-duel",
         "power": 2
       },
@@ -213,7 +213,7 @@
       },
       "ability": {
         "name": "Little Heart's Voices",
-        "desc": "Unravel some unfinished characters when timer passes 50%",
+        "desc": "Unravel some unfinished characters when timer passes 50%  |  Tab: complete the whole word. Recharges after 4 words",
         "effect": "reveal",
         "power": 0.35
       },
@@ -271,7 +271,7 @@
       },
       "ability": {
         "name": "Fatal Edge",
-        "desc": "Tab: mark a random rival — one wrong letter and they’re out. Recharges every 3 rounds. Double-edged: Akame is always under it.",
+        "desc": "Tab: mark a random rival — one wrong letter and they’re out. Double-edged: once it lands, Akame is under it too until her next turn ends. Recharges every 3 rounds.",
         "effect": "fatal-edge",
         "power": 3
       },

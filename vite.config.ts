@@ -1,6 +1,7 @@
 import { defineConfig, type Plugin } from 'vite';
 import fs from 'node:fs';
 import path from 'node:path';
+import crypto from 'node:crypto';
 
 /**
  * Character studio back-end (development only).
@@ -108,8 +109,79 @@ function characterStudio(): Plugin {
   };
 }
 
+/**
+ * Light copies of character images (build only).
+ * Your originals in public/characters can be big (2–5 MB). For the game, each one gets two
+ * WebP copies sized for how it's shown: `lg` (1600 px tall: menu portrait, dossier) and
+ * `sm` (720 px: cards, seats, avatars, blurred background). They land in dist/assets with a
+ * content hash in the name, so browsers can keep them forever and identical files are made once.
+ * The game reads the mapping from `virtual:char-images`; while developing (npm run dev) the
+ * mapping is empty and the originals are used, so the studio always shows your real files.
+ */
+const SIZES = { lg: 1600, sm: 720 } as const;
+function characterImages(): Plugin {
+  const ID = 'virtual:char-images';
+  const RID = '\0' + ID;
+  let isBuild = false;
+  const root = process.cwd();
+  const cacheDir = path.join(root, 'node_modules/.cache/char-images');
+  return {
+    name: 'character-images',
+    configResolved(c) {
+      isBuild = c.command === 'build';
+    },
+    resolveId(id) {
+      return id === ID ? RID : null;
+    },
+    async load(id) {
+      if (id !== RID) return null;
+      if (!isBuild) return 'export default {};';
+      let sharp: typeof import('sharp').default;
+      try {
+        sharp = (await import('sharp')).default;
+      } catch {
+        this.warn('sharp is not installed (npm install), so the game uses the original character images.');
+        return 'export default {};';
+      }
+      const data = JSON.parse(fs.readFileSync(path.join(root, 'src/data/characters.json'), 'utf8'));
+      const images = [...new Set<string>(data.characters.map((c: { image?: string }) => c.image).filter(Boolean))];
+      fs.mkdirSync(cacheDir, { recursive: true });
+      const out: Record<string, Record<string, string>> = {};
+      let saved = 0;
+      for (const img of images) {
+        const file = path.join(root, 'public', img);
+        if (!/\.(png|jpe?g|webp|avif|gif)$/i.test(img) || !fs.existsSync(file)) continue;
+        const src = fs.readFileSync(file);
+        const hash = crypto.createHash('sha1').update(src).digest('hex').slice(0, 12);
+        const base = path.basename(img).replace(/\.[^.]+$/, '').replace(/[^\w-]+/g, '-').slice(0, 40);
+        out[img] = {};
+        for (const [size, height] of Object.entries(SIZES)) {
+          const cached = path.join(cacheDir, `${hash}-${size}.webp`);
+          let buf: Buffer;
+          try {
+            buf = fs.existsSync(cached)
+              ? fs.readFileSync(cached)
+              : await sharp(src).rotate().resize({ height, withoutEnlargement: true }).webp({ quality: size === 'lg' ? 84 : 80 }).toBuffer();
+            if (!fs.existsSync(cached)) fs.writeFileSync(cached, buf);
+          } catch (e) {
+            this.warn(`Could not shrink ${img}: ${(e as Error).message}`);
+            delete out[img];
+            break;
+          }
+          const ref = this.emitFile({ type: 'asset', name: `${base}-${size}.webp`, source: buf });
+          out[img][size] = `__FILE_${ref}__`;
+          if (size === 'lg') saved += src.length - buf.length;
+        }
+      }
+      if (images.length) this.info?.(`character images: ${Object.keys(out).length} shrunk, ${(saved / 1e6).toFixed(1)} MB lighter`);
+      // turn the placeholders into real asset URLs
+      return `export default ${JSON.stringify(out).replace(/"__FILE_(\w+)__"/g, 'import.meta.ROLLUP_FILE_URL_$1')};`;
+    },
+  };
+}
+
 export default defineConfig({
-  plugins: [characterStudio()],
+  plugins: [characterStudio(), characterImages()],
   server: {
     // The studio rewrites characters.json; the studio page reloads it itself.
     watch: { ignored: ['**/characters.backup.json'] },

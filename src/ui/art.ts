@@ -1,4 +1,5 @@
 import { portraitSVG } from './portrait';
+import { imageSrc, type ImageSize } from './images';
 import type { Character, FrameName } from '../data/character-schema';
 
 /**
@@ -10,11 +11,13 @@ import type { Character, FrameName } from '../data/character-schema';
 export function artHTML(
   c: Pick<Character, 'image' | 'frames' | 'placeholder' | 'locked'>,
   frame: FrameName,
-  opts: { cacheBust?: string } = {},
+  opts: { cacheBust?: string; size?: ImageSize } = {},
 ) {
   const f = c.frames[frame];
   const style = `--x:${f.x};--y:${f.y};--scale:${f.scale}`;
-  const src = c.image ? c.image + (opts.cacheBust ? `?v=${opts.cacheBust}` : '') : '';
+  // the big menu portrait (and dossier) gets the large copy; cards, seats and avatars the small one
+  const size: ImageSize = opts.size ?? (frame === 'menu' ? 'lg' : 'sm');
+  const src = c.image ? (opts.cacheBust ? `${c.image}?v=${opts.cacheBust}` : imageSrc(c.image, size)) : '';
   const inner = src
     ? `<img class="art-img" src="${src.replace(/"/g, '&quot;')}" alt="" draggable="false">`
     : portraitSVG(c.placeholder, { locked: c.locked, className: 'art-img' });

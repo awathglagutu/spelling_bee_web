@@ -30,7 +30,7 @@ function syncBackground() {
   shownChar = c.id;
   bgArt.classList.remove('is-in');
   setTimeout(() => {
-    bgArt.innerHTML = artHTML(c, 'menu');
+    bgArt.innerHTML = artHTML(c, 'menu', { size: 'sm' }); // heavily blurred: the small copy is plenty
     requestAnimationFrame(() => bgArt.classList.add('is-in'));
   }, shownChar ? 200 : 0);
 }

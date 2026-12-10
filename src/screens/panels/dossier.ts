@@ -2,7 +2,7 @@ import { h, $, esc } from '../../core/dom';
 import { store } from '../../core/store';
 import { go } from '../../core/router';
 import { characterById, type Character } from '../../data/characters';
-import { EFFECTS, FREEZE_RECHARGE, effectPower } from '../../game/abilities';
+import { EFFECTS, FREEZE_RECHARGE, FILL_RECHARGE, effectPower } from '../../game/abilities';
 import { ERASER } from '../../game/race';
 import { openOverlay } from '../../ui/overlay';
 import { artHTML } from '../../ui/art';
@@ -23,7 +23,8 @@ function abilityFacts(c: Character): string[] {
       return [
         `Triggers when ${p} players are left and ${n} is one of them`,
         `Everyone types one running paragraph; words start easy and get harder every 10 words`,
-        `An eraser wipes it from behind, from ${ERASER.startWpm} up to ${ERASER.maxWpm} wpm. Get caught and you’re out`,
+        `An eraser wipes it from behind, starting at ${ERASER.startWpm} wpm and gaining ${ERASER.accel} wpm every second. Get caught and you’re out`,
+        `The further the leader gets ahead, the harder it surges (up to +${ERASER.surgeMax} wpm)`,
       ];
     case 'extra-life':
       return ['Solo: can never be eliminated', `Multiplayer: ${p} extra ${p === 1 ? 'life' : 'lives'}. A miss costs a life instead`];
@@ -35,16 +36,17 @@ function abilityFacts(c: Character): string[] {
       ];
     case 'reveal':
       return [
-        'Passive: no key needed',
-        'When half your time has passed…',
-        `…about ${Math.round(p * 100)}% of the letters you haven’t typed yet appear in their places`,
+        `Passive: at half time, about ${Math.round(p * 100)}% of the letters you haven’t typed yet appear in their places`,
+        `Press <kbd>${esc(key)}</kbd> on your turn: the rest of the word writes itself in`,
+        `A completed word scores, but doesn’t add to your streak`,
+        `Recharges after ${FILL_RECHARGE} words spelled without it`,
       ];
     case 'fatal-edge':
       return [
         `Press <kbd>${esc(key)}</kbd> to mark a random rival`,
         'Until their turn ends, one wrong letter knocks them out instantly',
+        `Double-edged: once it lands, ${n} is under it too until their next turn ends`,
         `Recharges every ${p} ${p === 1 ? 'round' : 'rounds'}`,
-        `Double-edged: ${n} is always under this rule`,
       ];
     default:
       return ['Cosmetic: no effect in matches'];

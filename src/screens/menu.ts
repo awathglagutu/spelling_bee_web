@@ -19,10 +19,13 @@ import { openDossier } from './panels/dossier';
 import { ambience } from '../ui/ambience';
 import { orbitHTML } from '../ui/orbit';
 import { CHARACTERS } from '../data/characters';
+import { preloadCharacterImages } from '../ui/images';
 
 export function menuScreen(root: HTMLElement) {
   music.duck(false);
   ambience.setScene('menu');
+  // warm up every character's image so Select character opens instantly
+  preloadCharacterImages(CHARACTERS.map((c) => c.image), characterById(store.get().characterId).image);
   const el = h(`
   <div class="menu">
     <canvas class="menu-viz reveal" style="--d:.6s" aria-hidden="true"></canvas>

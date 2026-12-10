@@ -6,12 +6,13 @@ import { sfx } from '../audio/sfx';
  *
  * The last players type one running paragraph, MonkeyType style. Words start
  * easy and get harder the further you go. Behind everyone, an eraser wipes
- * the paragraph away; it starts slow and speeds up until it reaches
- * 150 wpm. Whoever the eraser catches is out.
+ * the paragraph away; it starts slow and keeps speeding up. On top of that it
+ * surges when the leading racer gets far ahead of it, so nobody can coast.
+ * Whoever the eraser catches is out.
  *
  * Rules for the player:
  *  - type letters; wrong letters show red. Space moves on only once the word is right
- *  - a "fatal" racer (Akame) is out on their first wrong letter
+ *  - a "fatal" racer (under Fatal edge) is out on their first wrong letter
  */
 
 export interface Racer {
@@ -22,7 +23,7 @@ export interface Racer {
   kind: 'you' | 'bot' | 'remote';
   /** Typing speed for bots. */
   wpm: number;
-  /** A wrong letter is instant elimination (Akame's double-edged blade). */
+  /** A wrong letter is instant elimination (Fatal edge). */
   fatal: boolean;
 }
 
@@ -39,12 +40,21 @@ export interface RaceHooks {
 }
 
 export const ERASER = {
-  startWpm: 22,
+  startWpm: 26,
   /** wpm gained per second */
-  accel: 1.6,
-  maxWpm: 150,
+  accel: 2.2,
+  /** top speed from time alone (the surge can push it past this) */
+  maxWpm: 180,
   /** seconds before the eraser starts moving */
   grace: 2.5,
+  /** Surge: once the leading racer is more than this many letters ahead of the eraser… */
+  surgeFrom: 35,
+  /** …it gains this many wpm for every extra letter of lead… */
+  surgePerLetter: 1,
+  /** …up to this much on top of its normal speed. */
+  surgeMax: 120,
+  /** How quickly the surge follows the lead (higher = snappier). */
+  surgeEase: 1.5,
 };
 
 interface RacerState {
@@ -75,6 +85,8 @@ export class Race {
   private racers: RacerState[];
   private you: RacerState | null;
   private eraser = -6;
+  /** Extra wpm from the leader being far ahead (smoothed). */
+  private surge = 0;
   private elapsed = 0;
   private frozenLeft = 0;
   private running = false;
@@ -105,7 +117,7 @@ export class Race {
             ${this.you ? `<span class="rt-mark rt-you" data-id="${this.you.r.id}" style="--c:${this.you.r.color}"></span>` : ''}
             <span class="rt-gap js-gap"></span>
           </div>
-          <div class="race-stat"><small>Eraser</small><b class="js-erase">${ERASER.startWpm}</b><em>wpm</em></div>
+          <div class="race-stat"><small>Eraser</small><b class="js-erase">${ERASER.startWpm}</b><em>wpm</em><i class="race-surge js-surge"></i></div>
           ${this.you ? `<div class="race-stat race-stat--you"><small>You</small><b class="js-wpm">0</b><em>wpm</em></div>` : ''}
         </div>
         <div class="race-view">
@@ -261,7 +273,15 @@ export class Race {
   }
 
   eraserWpm() {
-    return Math.min(ERASER.maxWpm, ERASER.startWpm + ERASER.accel * Math.max(0, this.elapsed - ERASER.grace));
+    return Math.min(ERASER.maxWpm, ERASER.startWpm + ERASER.accel * Math.max(0, this.elapsed - ERASER.grace)) + this.surge;
+  }
+
+  /** The further the leader is ahead of the eraser, the harder it pushes. */
+  private updateSurge(dt: number) {
+    let lead = 0;
+    for (const s of this.racers) if (!s.out) lead = Math.max(lead, s.progress - this.eraser);
+    const target = Math.min(ERASER.surgeMax, Math.max(0, (lead - ERASER.surgeFrom) * ERASER.surgePerLetter));
+    this.surge += (target - this.surge) * Math.min(1, dt * ERASER.surgeEase);
   }
 
   private frame = (now: number) => {
@@ -279,7 +299,10 @@ export class Race {
       if (this.frozenLeft <= 0) this.el.classList.remove('is-frozen');
     } else {
       this.elapsed += dt;
-      if (this.elapsed > ERASER.grace) this.eraser += cps(this.eraserWpm()) * dt;
+      if (this.elapsed > ERASER.grace) {
+        this.updateSurge(dt);
+        this.eraser += cps(this.eraserWpm()) * dt;
+      }
     }
 
     // Simulated racers (bots)
@@ -509,6 +532,9 @@ export class Race {
 
     // HUD: eraser speed, track, gap
     this.el.querySelector('.js-erase')!.textContent = String(Math.round(this.eraserWpm()));
+    const surging = this.surge >= 6 && this.frozenLeft <= 0;
+    this.el.classList.toggle('is-surging', surging);
+    if (surging) this.el.querySelector('.js-surge')!.textContent = `+${Math.round(this.surge)}`;
     const alive = this.racers.filter((s) => !s.out);
     const top = Math.max(...alive.map((s) => s.progress), this.eraser + 1);
     const range = Math.max(40, top - this.eraser + 12);
