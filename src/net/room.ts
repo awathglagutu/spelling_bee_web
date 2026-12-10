@@ -1,14 +1,10 @@
-import { pick } from '../core/dom';
-import { PLAYABLE } from '../data/characters';
+import type { DifficultyId } from '../data/difficulties';
+import type { GameMsg } from './protocol';
 
 /**
- * Multiplayer rooms with one-time codes.
- *
- * There is no server yet, so this file simulates one: when you host, a test
- * player "joins" after a few seconds; when you join, a simulated host starts
- * the match shortly after. The game screen only talks to the `Room`
- * interface, so a real WebSocket version can replace `createRoom`/`joinRoom`
- * later without touching the UI.
+ * Multiplayer rooms with one-time codes, over a WebSocket to the game server
+ * (server/game-server.mjs, started by the launcher). The game screen only
+ * talks to the `Room` interface.
  */
 
 export interface RoomPlayer {
@@ -16,28 +12,51 @@ export interface RoomPlayer {
   name: string;
   characterId: string;
   isHost: boolean;
+  isBot: boolean;
   isYou: boolean;
 }
 
-export type RoomEvent = 'players' | 'start' | 'closed';
+/** The host's match settings; every player uses them so timers and word lists match. */
+export interface MatchConfig {
+  difficulty: DifficultyId;
+  progressive: boolean;
+  speedRamp: 'gentle' | 'normal' | 'steep';
+  roundsPerTier: number;
+  charg: boolean;
+  countdown: boolean;
+}
+
+export type BotsMode = 'off' | 'add' | 'auto';
+
+type Handlers = {
+  players: () => void;
+  start: () => void;
+  closed: (reason: string) => void;
+  bots: () => void;
+  left: (id: string) => void;
+  game: (data: GameMsg, from: string) => void;
+};
 
 export interface Room {
   code: string;
   role: 'host' | 'guest';
   maxPlayers: number;
   players: RoomPlayer[];
-  on(event: RoomEvent, fn: () => void): void;
-  /** Host only: start the match (needs at least 2 players). */
-  start(): void;
+  config: MatchConfig | null;
+  /** What the server allows for bots: off, host can add, or they join on their own. */
+  bots: BotsMode;
+  you: string;
+  on<E extends keyof Handlers>(event: E, fn: Handlers[E]): void;
+  /** Host only: start the match (needs at least 2 players, bots count). */
+  start(config: MatchConfig): void;
+  addBot(): void;
+  removeBot(id: string): void;
+  /** Match messages: the host sends to everyone (or one player), players send to the host. */
+  send(data: GameMsg, to?: string): void;
   leave(): void;
 }
 
-const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no O/0, I/1
 export const CODE_LENGTH = 6;
-
-export function makeCode() {
-  return Array.from({ length: CODE_LENGTH }, () => pick(CODE_CHARS.split(''))).join('');
-}
 
 export function normalizeCode(s: string) {
   return s
@@ -46,76 +65,155 @@ export function normalizeCode(s: string) {
     .slice(0, CODE_LENGTH);
 }
 
-const FAKE_NAMES = ['Mika', 'Jun', 'Aria', 'Theo', 'Lina', 'Hana', 'Zed', 'Iris'];
+const wsURL = () => `${location.protocol === 'https:' ? 'wss' : 'ws'}://${location.host}/ws`;
 
-class MockRoom implements Room {
-  players: RoomPlayer[] = [];
+class NetRoom implements Room {
+  code = '';
+  role: 'host' | 'guest' = 'guest';
   maxPlayers = 5;
-  private handlers: Record<RoomEvent, Array<() => void>> = { players: [], start: [], closed: [] };
-  private timers: number[] = [];
+  players: RoomPlayer[] = [];
+  config: MatchConfig | null = null;
+  bots: BotsMode = 'off';
+  you = '';
+  private handlers: { [K in keyof Handlers]: Handlers[K][] } = { players: [], start: [], closed: [], bots: [], left: [], game: [] };
+  private closedByMe = false;
 
-  constructor(
-    public code: string,
-    public role: 'host' | 'guest',
-    me: { name: string; characterId: string },
-  ) {
-    const meP: RoomPlayer = { id: 'me', name: me.name, characterId: me.characterId, isHost: role === 'host', isYou: true };
-    if (role === 'host') {
-      this.players = [meP];
-      // Simulated players joining your room
-      this.later(3200, () => this.addFake());
-      this.later(9000, () => this.addFake());
-    } else {
-      this.players.push(this.fake(true));
-      this.players.push(this.fake(false));
-      this.players.push(meP);
-      // Simulated host starts the match
-      this.later(6500, () => this.emit('start'));
+  constructor(private ws: WebSocket) {
+    ws.addEventListener('message', (e) => this.onMessage(JSON.parse(String(e.data))));
+    ws.addEventListener('close', () => {
+      if (!this.closedByMe) this.emit('closed', 'connection-lost');
+    });
+  }
+
+  private mapPlayers(list: Array<Omit<RoomPlayer, 'isYou'>>) {
+    this.players = list.map((p) => ({ ...p, isYou: p.id === this.you }));
+  }
+
+  /** First message after host/join. */
+  init(m: { role: 'host' | 'guest'; you: string; code: string; maxPlayers: number; players: Array<Omit<RoomPlayer, 'isYou'>>; config: MatchConfig | null; bots: BotsMode }) {
+    this.role = m.role;
+    this.you = m.you;
+    this.code = m.code;
+    this.maxPlayers = m.maxPlayers;
+    this.config = m.config;
+    this.bots = m.bots;
+    this.mapPlayers(m.players);
+  }
+
+  // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  private onMessage(m: any) {
+    switch (m.type) {
+      case 'players':
+        this.mapPlayers(m.players);
+        this.emit('players');
+        break;
+      case 'start':
+        this.mapPlayers(m.players);
+        if (m.config) this.config = m.config;
+        this.emit('start');
+        break;
+      case 'bots':
+        this.bots = m.bots;
+        this.emit('bots');
+        break;
+      case 'left':
+        this.emit('left', m.id);
+        break;
+      case 'closed':
+        this.closedByMe = true;
+        this.emit('closed', m.reason);
+        this.ws.close();
+        break;
+      case 'relay':
+        this.emit('game', m.data, m.from);
+        break;
     }
   }
 
-  private fake(isHost: boolean): RoomPlayer {
-    const used = new Set(this.players.map((p) => p.name));
-    const name = FAKE_NAMES.find((n) => !used.has(n) && Math.random() > 0.3) ?? FAKE_NAMES.find((n) => !used.has(n))!;
-    return { id: `p${Math.random().toString(36).slice(2, 7)}`, name, characterId: pick(PLAYABLE).id, isHost, isYou: false };
+  private emit<E extends keyof Handlers>(e: E, ...args: Parameters<Handlers[E]>) {
+    (this.handlers[e] as Array<(...a: Parameters<Handlers[E]>) => void>).forEach((fn) => fn(...args));
   }
 
-  private addFake() {
-    if (this.players.length >= this.maxPlayers) return;
-    this.players.push(this.fake(false));
-    this.emit('players');
-  }
-
-  private later(ms: number, fn: () => void) {
-    this.timers.push(window.setTimeout(fn, ms));
-  }
-
-  private emit(e: RoomEvent) {
-    this.handlers[e].forEach((fn) => fn());
-  }
-
-  on(event: RoomEvent, fn: () => void) {
+  on<E extends keyof Handlers>(event: E, fn: Handlers[E]) {
     this.handlers[event].push(fn);
   }
 
-  start() {
+  private raw(m: object) {
+    if (this.ws.readyState === WebSocket.OPEN) this.ws.send(JSON.stringify(m));
+  }
+
+  start(config: MatchConfig) {
     if (this.role !== 'host' || this.players.length < 2) return;
-    this.timers.forEach(clearTimeout);
-    this.emit('start');
+    this.config = config;
+    this.raw({ type: 'start', config });
   }
-
+  addBot() {
+    this.raw({ type: 'add-bot' });
+  }
+  removeBot(id: string) {
+    this.raw({ type: 'remove-bot', id });
+  }
+  send(data: GameMsg, to?: string) {
+    this.raw({ type: 'relay', to, data });
+  }
   leave() {
-    this.timers.forEach(clearTimeout);
-    this.handlers = { players: [], start: [], closed: [] };
+    this.closedByMe = true;
+    this.raw({ type: 'leave' });
+    this.handlers = { players: [], start: [], closed: [], bots: [], left: [], game: [] };
+    setTimeout(() => this.ws.close(), 50);
   }
 }
 
-export function createRoom(me: { name: string; characterId: string }): Room {
-  return new MockRoom(makeCode(), 'host', me);
+function connect(first: object): Promise<NetRoom> {
+  return new Promise((resolve, reject) => {
+    let ws: WebSocket;
+    try {
+      ws = new WebSocket(wsURL());
+    } catch {
+      reject(new Error('Could not reach the game server.'));
+      return;
+    }
+    const room = new NetRoom(ws);
+    let settled = false;
+    const fail = (msg: string) => {
+      if (settled) return;
+      settled = true;
+      ws.close();
+      reject(new Error(msg));
+    };
+    const timer = setTimeout(() => fail('The game server did not answer. Is it running? Start it from the launcher.'), 8000);
+    ws.addEventListener('open', () => ws.send(JSON.stringify(first)));
+    ws.addEventListener('error', () => {
+      clearTimeout(timer);
+      fail('No multiplayer server here. Start the game from the launcher (npm run launcher), then open its link.');
+    });
+    ws.addEventListener('message', (e) => {
+      if (settled) return;
+      const m = JSON.parse(String(e.data));
+      if (m.type === 'room') {
+        settled = true;
+        clearTimeout(timer);
+        room.init(m);
+        resolve(room);
+      } else if (m.type === 'error') {
+        clearTimeout(timer);
+        fail(m.message);
+      }
+    });
+  });
 }
 
-export async function joinRoom(code: string, me: { name: string; characterId: string }): Promise<Room> {
-  await new Promise((r) => setTimeout(r, 1100));
-  if (normalizeCode(code).length !== CODE_LENGTH) throw new Error('That code is not complete.');
-  return new MockRoom(normalizeCode(code), 'guest', me);
+export function createRoom(me: { name: string; characterId: string }, config: MatchConfig): Promise<Room> {
+  return connect({ type: 'host', ...me, config });
+}
+
+export function joinRoom(code: string, me: { name: string; characterId: string }): Promise<Room> {
+  if (normalizeCode(code).length !== CODE_LENGTH) return Promise.reject(new Error('That code is not complete.'));
+  return connect({ type: 'join', code: normalizeCode(code), ...me });
+}
+
+/** The host's settings that every player in the room follows. */
+export function configFrom(p: { difficulty: DifficultyId; settings: { progressive: boolean; speedRamp: MatchConfig['speedRamp']; roundsPerTier: number; charg: boolean; countdown: boolean } }): MatchConfig {
+  const s = p.settings;
+  return { difficulty: p.difficulty, progressive: s.progressive, speedRamp: s.speedRamp, roundsPerTier: s.roundsPerTier, charg: s.charg, countdown: s.countdown };
 }

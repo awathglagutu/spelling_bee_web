@@ -391,3 +391,26 @@
     transform: rotate(360deg);
   }
 }
+.mp-error--choose {
+  grid-column: 1 / -1;
+  min-height: 0;
+  line-height: 1.5;
+}
+.mp-error--choose:empty {
+  display: none;
+}
+.mp-choice.is-connecting {
+  pointer-events: none;
+  border-color: var(--accent);
+}
+.mp-choice.is-connecting .mp-choice-go {
+  width: 18px;
+  height: 18px;
+  border: 2px solid rgba(255, 255, 255, 0.25);
+  border-top-color: var(--accent);
+  border-radius: 50%;
+  animation: spin 0.8s linear infinite;
+}
+.mp-choice.is-connecting .mp-choice-go .ico {
+  display: none;
+}

@@ -18,8 +18,9 @@ export interface Racer {
   id: string;
   name: string;
   color: string;
+  /** you = typed here; bot = simulated here; remote = moved by network updates (multiplayer). */
   kind: 'you' | 'bot' | 'remote';
-  /** Typing speed for bots / simulated players. */
+  /** Typing speed for bots. */
   wpm: number;
   /** A wrong letter is instant elimination (Akame's double-edged blade). */
   fatal: boolean;
@@ -29,8 +30,11 @@ export interface RaceHooks {
   /** Word for paragraph position i (gets harder as i grows). */
   nextWord(i: number): string;
   tierOf(i: number): number;
-  /** A racer was caught or made a fatal typo. Return true if they survive (extra life). */
-  onHit(r: Racer, why: 'caught' | 'fatal'): boolean;
+  /**
+   * A racer was caught or made a fatal typo. Return true if they survive (extra life).
+   * In multiplayer a player's own game returns 'pending' and waits for the host's decision.
+   */
+  onHit(r: Racer, why: 'caught' | 'fatal', progress: number): boolean | 'pending';
   onWord?(r: Racer): void;
 }
 
@@ -51,6 +55,8 @@ interface RacerState {
   out: boolean;
   pauseLeft: number;
   correctChars: number;
+  /** Waiting for the host to decide a hit (multiplayer). */
+  pending: boolean;
 }
 
 const cps = (wpm: number) => (wpm * 5) / 60;
@@ -82,9 +88,10 @@ export class Race {
   private marks = new Map<string, HTMLElement>();
   private startedAt = 0;
   private paused = false;
+  private endReq: { id: string; why: 'caught' | 'fatal' } | null = null;
 
   constructor(racers: Racer[], private hooks: RaceHooks) {
-    this.racers = racers.map((r) => ({ r, progress: 0, wi: 0, input: '', out: false, pauseLeft: 0, correctChars: 0 }));
+    this.racers = racers.map((r) => ({ r, progress: 0, wi: 0, input: '', out: false, pauseLeft: 0, correctChars: 0, pending: false }));
     this.you = this.racers.find((s) => s.r.kind === 'you') ?? null;
     const others = this.racers.filter((s) => s !== this.you);
     this.el = h(`
@@ -164,7 +171,10 @@ export class Race {
     this.startedAt = performance.now();
     this.last = performance.now();
     this.raf = requestAnimationFrame(this.frame);
-    return new Promise((res) => (this.finish = res));
+    return new Promise((res) => {
+      this.finish = res;
+      if (this.endReq) this.end(this.endReq.id, this.endReq.why);
+    });
   }
 
   /** Time freeze: the eraser stops for a few seconds. */
@@ -191,6 +201,65 @@ export class Race {
     cancelAnimationFrame(this.raf);
   }
 
+  // ---------- multiplayer ----------
+  /** Everyone's position: id -> [correct characters, word index]. */
+  positions(): Record<string, [number, number]> {
+    const out: Record<string, [number, number]> = {};
+    for (const s of this.racers) if (!s.out) out[s.r.id] = [Math.round(s.progress * 10) / 10, s.wi];
+    return out;
+  }
+  /** This player's own position (to send to the host). */
+  ownPosition(): [number, number] | null {
+    return this.you && !this.you.out ? [this.you.progress, this.you.wi] : null;
+  }
+  /** Move a racer who types on another computer. */
+  setRemote(id: string, progress: number, wi: number) {
+    const s = this.racers.find((x) => x.r.id === id);
+    if (!s || s.out || s === this.you || s.r.kind !== 'remote') return;
+    s.progress = progress;
+    if (wi !== s.wi) {
+      s.wi = wi;
+      this.ensureWords(wi + 40);
+    }
+  }
+  /** Host: a player on another computer reports they were caught or slipped. Returns true when the race is over. */
+  remoteHit(id: string, why: 'caught' | 'fatal') {
+    const s = this.racers.find((x) => x.r.id === id);
+    if (!s || s.out || !this.running) return false;
+    return this.hit(s, why);
+  }
+  /** Player: the host's answer to our 'pending' hit. */
+  resolveHit(id: string, survives: boolean, progress: number) {
+    const s = this.racers.find((x) => x.r.id === id);
+    if (!s) return;
+    s.pending = false;
+    if (survives) this.knockback(progress);
+  }
+  /** Someone survived a hit: the eraser is knocked back behind them (same on every screen). */
+  knockback(progress: number) {
+    this.eraser = Math.min(this.eraser, progress - 22);
+    this.flash('is-saved');
+  }
+  /** End the race with this loser (host's decision, or a player who left). */
+  end(id: string, why: 'caught' | 'fatal') {
+    const s = this.racers.find((x) => x.r.id === id);
+    if (!s) return;
+    if (!this.finish) {
+      // the race hasn't started yet (still counting down): end it as soon as it does
+      this.endReq = { id, why };
+      return;
+    }
+    s.out = true;
+    this.running = false;
+    cancelAnimationFrame(this.raf);
+    this.flash(s === this.you ? 'is-caught' : 'is-win');
+    this.render();
+    sfx.slash();
+    const done = this.finish;
+    this.finish = null;
+    setTimeout(() => done({ loser: s.r, why }), 900);
+  }
+
   eraserWpm() {
     return Math.min(ERASER.maxWpm, ERASER.startWpm + ERASER.accel * Math.max(0, this.elapsed - ERASER.grace));
   }
@@ -213,9 +282,9 @@ export class Race {
       if (this.elapsed > ERASER.grace) this.eraser += cps(this.eraserWpm()) * dt;
     }
 
-    // Simulated racers
+    // Simulated racers (bots)
     for (const s of this.racers) {
-      if (s.out || s.r.kind === 'you') continue;
+      if (s.out || s.r.kind !== 'bot') continue;
       if (s.pauseLeft > 0) {
         s.pauseLeft -= dt;
         continue;
@@ -236,9 +305,9 @@ export class Race {
       this.ensureWords(s.wi + 40);
     }
 
-    // Caught?
+    // Caught? (players on other computers report this themselves)
     for (const s of this.racers) {
-      if (!s.out && this.eraser >= s.progress) {
+      if (!s.out && !s.pending && s.r.kind !== 'remote' && this.eraser >= s.progress) {
         if (this.hit(s, 'caught')) return;
       }
     }
@@ -249,7 +318,12 @@ export class Race {
 
   /** Returns true when the race is over. */
   private hit(s: RacerState, why: 'caught' | 'fatal') {
-    const survived = this.hooks.onHit(s.r, why);
+    if (s.pending) return false;
+    const survived = this.hooks.onHit(s.r, why, s.progress);
+    if (survived === 'pending') {
+      s.pending = true;
+      return false;
+    }
     if (survived) {
       // Extra life: knock the eraser back a little
       this.eraser = Math.min(this.eraser, s.progress - 22);
@@ -261,7 +335,9 @@ export class Race {
     this.flash(s === this.you ? 'is-caught' : 'is-win');
     this.render();
     sfx.slash();
-    setTimeout(() => this.finish?.({ loser: s.r, why }), 900);
+    const done = this.finish;
+    this.finish = null;
+    setTimeout(() => done?.({ loser: s.r, why }), 900);
     return true;
   }
 

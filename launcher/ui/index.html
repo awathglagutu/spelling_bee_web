@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0B0B0E" />
+    <title>Spelling Bee · Launcher</title>
+    <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect x='6' y='6' width='20' height='20' transform='rotate(45 16 16)' fill='%23f4f4f6'/%3E%3Cpath d='M13 10.5v11l9-5.5z' fill='%230b0b0e'/%3E%3C/svg%3E" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600&family=Saira:wght@400;500;600;700;800&display=swap" rel="stylesheet" />
+    <link rel="stylesheet" href="/styles/tokens.css" />
+    <link rel="stylesheet" href="/launcher.css" />
+  </head>
+  <body>
+    <div class="bg" aria-hidden="true">
+      <div class="bg-art js-bg-art"></div>
+      <div class="bg-tint"></div>
+      <div class="bg-lines"></div>
+      <div class="bg-vig"></div>
+    </div>
+
+    <div class="app">
+      <header class="top">
+        <div class="brand">
+          <span class="brand-mark"><svg viewBox="0 0 32 32"><rect x="7" y="7" width="18" height="18" transform="rotate(45 16 16)" /><path d="M13.4 11v10l8-5z" /></svg></span>
+          <div class="brand-text"><span class="eyebrow">Launcher</span><b>Spelling Bee</b></div>
+        </div>
+        <div class="top-right">
+          <span class="pill js-pill"><i></i><span>Offline</span></span>
+          <button class="icon js-quit" title="Quit the launcher (stops the server and link)" aria-label="Quit launcher">
+            <svg viewBox="0 0 24 24"><path d="M12 3v9" /><path d="M6.4 6.6a8 8 0 1 0 11.2 0" /></svg>
+          </button>
+        </div>
+      </header>
+
+      <main class="stage">
+        <section class="port js-port" title="Click for the next character">
+          <div class="port-art"><img class="js-port-img" alt="" /><img class="js-port-img2" alt="" /></div>
+          <span class="port-rim"></span>
+          <div class="port-plate">
+            <small class="js-port-title"></small>
+            <b class="js-port-name"></b>
+          </div>
+          <span class="port-dots js-port-dots"></span>
+        </section>
+
+        <section class="hero">
+          <h1 class="title"><span>Spelling</span><b>Bee</b></h1>
+          <p class="tagline">Host the game from this computer and share one link with your friends.</p>
+
+          <div class="chain" aria-label="Status">
+            <div class="node js-node" data-node="build"><i></i><span><small>Game files</small><b>—</b></span></div>
+            <span class="wire js-wire" data-wire="1"></span>
+            <div class="node js-node" data-node="server"><i></i><span><small>Server</small><b>—</b></span></div>
+            <span class="wire js-wire" data-wire="2"></span>
+            <div class="node js-node" data-node="tunnel"><i></i><span><small>Online link</small><b>—</b></span></div>
+          </div>
+
+          <div class="launch-row">
+            <button class="launch js-launch">
+              <span class="launch-ico"><svg viewBox="0 0 24 24"><path d="M8 5.5v13l10.5-6.5z" /></svg></span>
+              <span class="launch-text"><b class="js-launch-label">Start</b><small class="js-launch-sub">Build · Serve · Share</small></span>
+            </button>
+            <div class="quick">
+              <a class="qbtn js-play" href="#" target="_blank" rel="noopener" title="Open the game in a new tab">
+                <svg viewBox="0 0 24 24"><rect x="3" y="5" width="18" height="12" rx="1.5" /><path d="M8 21h8M12 17v4" /></svg><span>Play</span>
+              </a>
+              <button class="qbtn js-studio" title="Open the character studio">
+                <svg viewBox="0 0 24 24"><path d="M4 20h4L19 9l-4-4L4 16z" /><path d="M13.5 6.5l4 4" /></svg><span class="js-studio-label">Studio</span>
+              </button>
+              <button class="qbtn js-rebuild" title="Rebuild the game from your latest changes">
+                <svg viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2.3 5.7" /><path d="M20 4v7h-7" /></svg><span>Rebuild</span>
+              </button>
+            </div>
+          </div>
+
+          <div class="card share js-share">
+            <div class="card-head"><span class="eyebrow">Share this link</span><span class="share-state js-share-state"></span></div>
+            <div class="share-url">
+              <a class="js-url" href="#" target="_blank" rel="noopener">Press Start to get a link</a>
+              <button class="icon icon--sm js-copy-url" title="Copy link" aria-label="Copy link">
+                <svg viewBox="0 0 24 24"><rect x="8" y="8" width="12" height="12" rx="2" /><path d="M16 8V5a1 1 0 0 0-1-1H5a1 1 0 0 0-1 1v10a1 1 0 0 0 1 1h3" /></svg>
+              </button>
+              <a class="icon icon--sm js-open-url" href="#" target="_blank" rel="noopener" title="Open link" aria-label="Open link">
+                <svg viewBox="0 0 24 24"><path d="M14 4h6v6" /><path d="M20 4l-9 9" /><path d="M19 14v5a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1V6a1 1 0 0 1 1-1h5" /></svg>
+              </a>
+            </div>
+            <p class="share-hint js-share-hint">Friends open the link, press <b>Multiplayer → Join</b> and type your room code. The link changes every time you start.</p>
+            <div class="links js-links"></div>
+          </div>
+        </section>
+
+        <aside class="side">
+          <div class="card">
+            <div class="card-head"><span class="eyebrow">Bots in rooms</span></div>
+            <div class="seg js-bots" role="radiogroup">
+              <button data-v="off"><span>Off</span></button><button data-v="add"><span>Host adds</span></button><button data-v="auto"><span>Auto-join</span></button>
+            </div>
+            <p class="card-note js-bots-note"></p>
+          </div>
+          <div class="card">
+            <div class="card-head"><span class="eyebrow">Options</span></div>
+            <label class="toggle-row">
+              <span><b>Share online</b><small>Get a public link through a Cloudflare tunnel</small></span>
+              <button class="switch js-toggle" data-k="share" role="switch"></button>
+            </label>
+            <label class="toggle-row">
+              <span><b>Start when the launcher opens</b><small>Skip pressing Start</small></span>
+              <button class="switch js-toggle" data-k="autoStart" role="switch"></button>
+            </label>
+          </div>
+          <div class="card rooms">
+            <div class="card-head"><span class="eyebrow">Rooms</span><span class="count js-online">0 online</span></div>
+            <div class="room-list js-rooms"></div>
+          </div>
+        </aside>
+      </main>
+
+      <footer class="console js-console">
+        <button class="console-bar js-console-toggle">
+          <span class="console-tag">Log</span><span class="console-last js-last"></span><span class="console-chev">▲</span>
+        </button>
+        <div class="console-body js-log"></div>
+      </footer>
+    </div>
+
+    <div class="veil js-veil" hidden>
+      <div class="veil-card">
+        <span class="eyebrow js-veil-kicker">Launcher</span>
+        <h2 class="js-veil-title"></h2>
+        <p class="js-veil-text"></p>
+        <div class="veil-actions js-veil-actions"></div>
+      </div>
+    </div>
+
+    <script type="module" src="/launcher.js"></script>
+  </body>
+</html>
