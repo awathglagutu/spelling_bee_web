@@ -4,7 +4,7 @@ import { go } from '../../core/router';
 import { openOverlay } from '../../ui/overlay';
 import { icons } from '../../ui/icons';
 import { sfx } from '../../audio/sfx';
-import { createRoom, joinRoom, normalizeCode, CODE_LENGTH } from '../../net/room';
+import { createRoom, joinRoom, normalizeCode, configFrom, CODE_LENGTH } from '../../net/room';
 
 /** "Host or Join?" window, then the one-time code entry for joining. */
 export function openMultiplayerPanel() {
@@ -30,6 +30,7 @@ export function openMultiplayerPanel() {
         <small>Enter the code a friend gave you.</small>
         <span class="mp-choice-go">${icons.chevron}</span>
       </button>
+      <p class="mp-error mp-error--choose js-host-error" role="alert"></p>
     </div>
 
     <form class="mp-step mp-step--join" autocomplete="off">
@@ -105,10 +106,23 @@ export function openMultiplayerPanel() {
     const t = e.target as Element;
     const act = t.closest<HTMLElement>('[data-act]')?.dataset.act;
     if (act === 'host') {
+      if (connecting) return;
       sfx.confirm();
+      connecting = true;
+      const btn = t.closest<HTMLElement>('[data-act]')!;
+      btn.classList.add('is-connecting');
+      $(btn, 'small').textContent = 'Opening a room…';
+      $(el, '.js-host-error').textContent = '';
       const p = store.get();
-      const room = createRoom({ name: p.name, characterId: p.characterId });
-      go('game', { mode: 'host', room });
+      createRoom({ name: p.name, characterId: p.characterId }, configFrom(p))
+        .then((room) => go('game', { mode: 'host', room }))
+        .catch((ex: Error) => {
+          sfx.deny();
+          connecting = false;
+          btn.classList.remove('is-connecting');
+          $(btn, 'small').textContent = 'Create a room and share its one-time code with friends.';
+          $(el, '.js-host-error').textContent = ex.message;
+        });
     } else if (act === 'join') {
       sfx.click();
       setStep('join');

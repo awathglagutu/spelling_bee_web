@@ -15,7 +15,8 @@ import { sfx } from '../audio/sfx';
 import { botAttempt, botTiming } from '../game/bot';
 import { EFFECTS, FREEZE_RECHARGE, effectPower, type EffectId } from '../game/abilities';
 import { checkAchievements } from '../game/achievements';
-import { createRoom, type Room } from '../net/room';
+import { createRoom, configFrom, type Room, type MatchConfig } from '../net/room';
+import type { HostMsg, PlayerMsg } from '../net/protocol';
 import { Race, type Racer } from '../game/race';
 import { keyLabel } from './panels/settings';
 
@@ -40,6 +41,8 @@ interface Seat {
   power: number;
   /** Akame: round when Fatal edge is ready again. */
   readyRound: number;
+  /** Multiplayer: this player disconnected. */
+  left?: boolean;
 }
 
 type Outcome = { attempt: string; reason: 'submit' | 'timeout' | 'fatal'; left?: number };
@@ -50,11 +53,28 @@ export function gameScreen(root: HTMLElement, params: Params) {
   ambience.setScene('match');
   const mode: Mode = params.mode ?? 'solo';
   const room = params.room;
+  /** In a room the host's game runs the match; everyone else's follows it. */
+  const net = mode !== 'solo' && room ? room : null;
+  const isHost = mode === 'host' && !!net;
+  const isGuest = mode === 'guest' && !!net;
   const profile = store.get();
-  const S = profile.settings;
-  const diff = difficultyById(profile.difficulty);
+  let S = profile.settings;
+  let diff = difficultyById(profile.difficulty);
+  /** Everyone in a room plays with the host's difficulty and progression settings. */
+  const applyConfig = (c: MatchConfig | null | undefined) => {
+    if (!c) return;
+    S = { ...profile.settings, progressive: c.progressive, speedRamp: c.speedRamp, roundsPerTier: c.roundsPerTier, charg: c.charg, countdown: c.countdown };
+    diff = difficultyById(c.difficulty);
+  };
+  if (net) applyConfig(net.config);
   const deck = new WordDeck(S.charg);
   const keys = S.keys;
+  const bcast = (m: HostMsg) => {
+    if (isHost) net!.send(m);
+  };
+  const toHost = (m: PlayerMsg) => {
+    if (isGuest) net!.send(m);
+  };
 
   let dead = false;
   const timeouts: number[] = [];
@@ -77,7 +97,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
 
   let seats: Seat[] = [];
   const fromRoom = (r: Room): Seat[] =>
-    r.players.map((p) => makeSeat({ id: p.id, name: p.name, characterId: p.characterId, kind: p.isYou ? 'you' : 'remote', host: p.isHost }));
+    r.players.map((p) => makeSeat({ id: p.id, name: p.name, characterId: p.characterId, kind: p.isYou ? 'you' : p.isBot ? 'bot' : 'remote', host: p.isHost }));
 
   if (mode === 'solo') {
     const others = shuffle(PLAYABLE.filter((c) => c.id !== profile.characterId));
@@ -89,6 +109,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
     seats = fromRoom(room);
   }
   const youSeat = () => seats.find((s) => s.kind === 'you')!;
+  const seatById = (id: string | null | undefined) => seats.find((s) => s.id === id);
   const yourChar = characterById(profile.characterId);
   const yourEffect = yourChar.ability.effect;
   const yourPower = effectPower(yourChar.ability);
@@ -192,6 +213,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
         <span class="seat-turn">${icons.bolt} Spelling</span>
         <span class="seat-callout"></span>
         <span class="seat-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><b>${icons.sword} Marked</b></span>
+        ${isHost && s.kind === 'bot' && el?.dataset.phase === 'lobby' ? `<button class="seat-kick js-kick" data-id="${s.id}" data-sfx aria-label="Remove bot">${icons.x}</button>` : ''}
         <svg class="seat-x" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           <line x1="12" y1="10" x2="88" y2="90" pathLength="100"/><line x1="88" y1="10" x2="12" y2="90" pathLength="100"/>
         </svg>
@@ -313,6 +335,8 @@ export function gameScreen(root: HTMLElement, params: Params) {
     frozen(): boolean;
   }
   let activeTimer: TimerCtl | null = null;
+  /** In a room: the timer shown while someone else spells (their own game decides when it ends). */
+  let otherTimer: TimerCtl | null = null;
   const startTimer = (seconds: number, onTimeout: () => void, onTick?: (fractionUsed: number) => void): TimerCtl => {
     let elapsed = 0;
     let frozenLeft = 0;
@@ -501,13 +525,19 @@ export function gameScreen(root: HTMLElement, params: Params) {
     card.classList.add('is-nudge');
   };
 
+  let askedMarkAt = -1e9;
   const useAbility = () => {
     const you = youSeat();
     if (!you?.alive || el.dataset.phase !== 'play') return nudgeAbility();
     if (yourEffect === 'fatal-edge') {
       if (racing || marking || round < you.readyRound || !matchLive) return nudgeAbility();
       abilityUses++;
-      markRival(you);
+      if (isGuest) {
+        // the host rolls the roulette so everyone sees the same target
+        if (performance.now() - askedMarkAt < 3000) return nudgeAbility();
+        askedMarkAt = performance.now();
+        toHost({ t: 'p-ability' });
+      } else markRival(you);
       renderAbility();
       return;
     }
@@ -521,6 +551,8 @@ export function gameScreen(root: HTMLElement, params: Params) {
     freezeCharges--;
     freezeProgress = 0;
     abilityUses++;
+    if (isHost) bcast({ t: 'freeze', seat: you.id, seconds: yourPower });
+    else toHost({ t: 'p-ability' });
     sfx.freeze();
     ambience.burstAt(yourChar, seatEl(you), true);
     callout(you, yourChar.ability.name);
@@ -568,7 +600,15 @@ export function gameScreen(root: HTMLElement, params: Params) {
 
   let fatalFinish: (() => void) | null = null;
 
-  const yourTurn = (w: Word) =>
+  /** Tell the room what you've typed (they see your letters appear). */
+  const shareTyped = () => {
+    if (isHost) bcast({ t: 'typed', seat: youSeat().id, text: typed });
+    else toHost({ t: 'p-typed', text: typed });
+  };
+  /** In a room the host can end your turn (e.g. you were too slow to answer): finish without reporting. */
+  let endTurnQuietly: (() => void) | null = null;
+
+  const yourTurn = (w: Word, hostSeconds?: number) =>
     new Promise<Outcome>((resolve) => {
       typed = '';
       hintRevealed = false;
@@ -590,13 +630,14 @@ export function gameScreen(root: HTMLElement, params: Params) {
       ghost.value = '';
       ghost.focus({ preventScroll: true });
 
-      const seconds = timeFor(diff, target, round, S);
+      const seconds = hostSeconds ?? timeFor(diff, target, round, S);
       const finish = (reason: Outcome['reason']) => {
         const left = t.left();
         t.stop();
         yourTurnActive = false;
         submit = null;
         fatalFinish = null;
+        endTurnQuietly = null;
         el.classList.remove('is-your-turn');
         updateReplay();
         renderAbility();
@@ -614,6 +655,8 @@ export function gameScreen(root: HTMLElement, params: Params) {
         sfx.reveal();
         ambience.burstAt(yourChar, tilesEl, true);
         callout(youSeat(), yourChar.ability.name);
+        if (isHost) bcast({ t: 'callout', seat: youSeat().id, text: yourChar.ability.name, burst: true });
+        else toHost({ t: 'p-fx', text: yourChar.ability.name });
         abilityUses++;
       };
       const t = startTimer(seconds, () => finish('timeout'), onTick);
@@ -628,6 +671,16 @@ export function gameScreen(root: HTMLElement, params: Params) {
         finish('submit');
       };
       fatalFinish = () => finish('fatal');
+      endTurnQuietly = () => {
+        t.stop();
+        yourTurnActive = false;
+        submit = null;
+        fatalFinish = null;
+        endTurnQuietly = null;
+        el.classList.remove('is-your-turn');
+        updateReplay();
+        renderAbility();
+      };
       renderAbility();
     });
 
@@ -641,11 +694,13 @@ export function gameScreen(root: HTMLElement, params: Params) {
       // Fatal edge: you're Akame (double-edged) or marked, so a wrong letter ends your turn now
       if (fatalFor(youSeat()) && !isPrefix(currentWord, typed)) {
         renderTiles(typed, tileState);
+        shareTyped();
         fatalFinish?.();
         return;
       }
     }
     renderTiles(typed, tileState);
+    shareTyped();
     tilesEl.querySelectorAll('.tile:not(.tile--slot):not(.tile--ghost)')[typed.length - 1]?.classList.add('pop');
   };
 
@@ -685,6 +740,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
         typed = typed.slice(0, -1);
         sfx.erase();
         renderTiles(typed, tileState);
+        shareTyped();
       }
     } else if (e.key === keys.replay) {
       e.preventDefault();
@@ -721,6 +777,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
       renderTiles(shown, opts);
       tilesEl.querySelectorAll('.tile:not(.tile--slot):not(.tile--ghost)')[shown.length - 1]?.classList.add('pop');
       sfx.type();
+      bcast({ t: 'typed', seat: s.id, text: shown });
       if (fatalFor(s) && !isPrefix(w, shown)) {
         t.stop();
         return { attempt: shown, reason: 'fatal' };
@@ -731,6 +788,58 @@ export function gameScreen(root: HTMLElement, params: Params) {
     t.stop();
     return timedOut ? { attempt: shown, reason: 'timeout' } : { attempt, reason: 'submit' };
   };
+
+  /** Someone else's letters appear (bot, remote player, or relayed by the host). */
+  const showOtherTyped = (text: string) => {
+    renderTiles(text, { other: true });
+    tilesEl.querySelectorAll('.tile:not(.tile--slot):not(.tile--ghost)')[text.length - 1]?.classList.add('pop');
+    sfx.type();
+  };
+  /** The look of someone else's turn starting. */
+  const startOtherTurn = (s: Seat, w: Word, seconds: number) => {
+    renderTiles('', { other: true });
+    setStatus(`<b>${esc(s.name)}</b>`, 'is spelling…');
+    setHint(w, false);
+    renderEffects(false);
+    narrator.sayWord(w);
+    otherTimer = startTimer(seconds, () => {});
+    return otherTimer;
+  };
+
+  /** Host: a player on another computer is spelling. Their game decides; we wait (with a safety margin). */
+  let pending: { seat: string; typed(text: string): void; done(o: Outcome): void; freeze(sec: number): void; left(): void } | null = null;
+  const remoteTurn = (s: Seat, w: Word, seconds: number) =>
+    new Promise<Outcome>((resolve) => {
+      const t = startOtherTurn(s, w, seconds);
+      let shown = '';
+      let extra = 0;
+      const started = performance.now();
+      const finish = (o: Outcome) => {
+        if (!pending) return;
+        pending = null;
+        clearInterval(check);
+        t.stop();
+        resolve(o);
+      };
+      const check = window.setInterval(() => {
+        if (dead) return clearInterval(check);
+        if ((performance.now() - started) / 1000 > seconds + extra + 5) finish({ attempt: shown, reason: 'timeout' });
+      }, 250);
+      pending = {
+        seat: s.id,
+        typed: (text) => {
+          shown = text.toLowerCase().replace(/[^a-z'-]/g, '').slice(0, 60);
+          showOtherTyped(shown);
+          bcast({ t: 'typed', seat: s.id, text: shown });
+        },
+        done: (o) => finish(o),
+        freeze: (sec) => {
+          extra += sec;
+          t.freeze(sec);
+        },
+        left: () => finish({ attempt: shown, reason: 'timeout' }),
+      };
+    });
 
   // ---------- resolve ----------
   const showCorrection = (w: Word, attempt: string) => {
@@ -768,10 +877,18 @@ export function gameScreen(root: HTMLElement, params: Params) {
     markedBy = null;
     if (yourTurnActive) renderEffects(true);
   };
-  /** Roulette over the holder's rivals, landing on a random one. */
+  /** Solo/host: roll the roulette over the holder's rivals and tell the room where it lands. */
   const markRival = async (holder: Seat) => {
     const pool = seats.filter((x) => x.alive && x !== holder);
     if (!pool.length || marking) return;
+    const target = pool[Math.floor(Math.random() * pool.length)];
+    const steps = 10 + pool.length;
+    const start = Math.floor(Math.random() * pool.length);
+    bcast({ t: 'mark', holder: holder.id, pool: pool.map((p) => p.id), start, steps, target: target.id });
+    await playMark(holder, pool, start, steps, target);
+  };
+  /** The roulette itself (everyone plays the same one). */
+  const playMark = async (holder: Seat, pool: Seat[], start: number, steps: number, target: Seat) => {
     marking = true;
     holder.readyRound = round + Math.max(1, Math.round(holder.power));
     clearMark();
@@ -779,9 +896,8 @@ export function gameScreen(root: HTMLElement, params: Params) {
     callout(holder, c.ability.name);
     sfx.ability();
     el.classList.add('is-marking');
-    const target = pool[Math.floor(Math.random() * pool.length)];
-    const steps = 10 + pool.length;
-    let idx = Math.floor(Math.random() * pool.length);
+    renderAbility();
+    let idx = start;
     for (let i = 0; i < steps; i++) {
       const cur = i === steps - 1 ? target : pool[idx++ % pool.length];
       pool.forEach((p) => seatEl(p)?.classList.toggle('is-roulette', p === cur));
@@ -819,15 +935,34 @@ export function gameScreen(root: HTMLElement, params: Params) {
     return alive.length >= 2 ? alive.find((x) => x.effect === 'speed-duel' && alive.length <= Math.max(2, x.power)) : undefined;
   };
 
-  /** Runs a race between everyone still alive. Returns true if the match loop should stop. */
-  const typingRace = async (): Promise<boolean> => {
-    const holder = raceHolder()!;
-    const alive = seats.filter((x) => x.alive);
+  /** An extra life absorbs a hit (Nene & Silky8). Shared by turns and races. */
+  const shieldHit = (s: Seat) => {
+    if (s.lives !== Infinity) s.lives--;
+    updateLives(s);
+    callout(s, characterById(s.characterId).ability.name);
+    seatEl(s)?.classList.add('is-shielded');
+    setTimeout(() => seatEl(s)?.classList.remove('is-shielded'), 900);
+    sfx.shield();
+    ambience.burstAt(characterById(s.characterId), seatEl(s), s.kind === 'you');
+    if (s.kind === 'you') checkAchievements(['survivor']);
+  };
+
+  const raceScores = () => Object.fromEntries(seats.map((s) => [s.id, s.score]));
+  /** Host: how far each remote racer has got (their score goes up per word). */
+  const raceWi = new Map<string, number>();
+
+  /**
+   * Plays a typing race between `alive`. Solo and the host decide every hit; in a room,
+   * other players type their own part and wait for the host's call. Resolves with the loser.
+   */
+  const playRace = async (holder: Seat, alive: Seat[], words: string[], tiers: number[]): Promise<Seat | null> => {
     racing = true;
+    raceWi.clear();
     clearMark();
     setActive(null);
     narrator.stop();
     activeTimer?.stop();
+    otherTimer?.stop();
     resetTimer();
     clearCorrection();
     el.classList.add('is-racing');
@@ -843,51 +978,63 @@ export function gameScreen(root: HTMLElement, params: Params) {
     renderEffects(false);
     setStatus('<b>Typing race</b>', `${alive.map((s) => s.name).join(' vs ')}`);
     await banner(`${holder.name} · ${c.ability.name}`, 'Typing race', 'Type the paragraph. The eraser speeds up to 150 wpm. Don’t get caught.', c.accent);
-    if (dead) return true;
+    if (dead) return null;
 
-    const raceDeck = new WordDeck(false);
-    const tierOf = (i: number) => Math.min(TIER_IDS.length - 1, Math.floor(i / RACE_WORDS_PER_TIER));
     const racers: Racer[] = alive.map((s) => ({
       id: s.id,
       name: s.name,
       color: characterById(s.characterId).accent,
-      kind: s.kind,
+      // in a room, only the host simulates bots; everyone else moves by network updates
+      kind: s.kind === 'you' ? 'you' : s.kind === 'remote' || isGuest ? 'remote' : 'bot',
       wpm: BOT_WPM[diff.id] * (0.9 + Math.random() * 0.2),
       fatal: s.effect === 'fatal-edge',
     }));
     const r = new Race(racers, {
-      nextWord: (i) => raceDeck.next(tierOf(i)).word,
-      tierOf,
-      onHit: (rc, why) => {
-        const s = seats.find((x) => x.id === rc.id)!;
-        if (s.lives > 0) {
-          if (s.lives !== Infinity) s.lives--;
-          updateLives(s);
-          callout(s, characterById(s.characterId).ability.name);
-          seatEl(s)?.classList.add('is-shielded');
-          setTimeout(() => seatEl(s)?.classList.remove('is-shielded'), 900);
-          sfx.shield();
-          ambience.burstAt(characterById(s.characterId), seatEl(s), s.kind === 'you');
-          if (s.kind === 'you') checkAchievements(['survivor']);
-          return true;
+      nextWord: (i) => words[i % words.length],
+      tierOf: (i) => tiers[i % tiers.length],
+      onHit: (rc, why, progress) => {
+        const s = seatById(rc.id)!;
+        if (isGuest) {
+          toHost({ t: 'p-race-hit', why });
+          return 'pending';
         }
-        callout(s, why === 'fatal' ? 'Cut down' : 'Caught');
-        return false;
+        const survives = s.lives > 0;
+        if (survives) shieldHit(s);
+        else callout(s, why === 'fatal' ? 'Cut down' : 'Caught');
+        bcast({ t: 'race-hit', seat: s.id, survives, progress });
+        if (!survives) bcast({ t: 'race-end', loser: s.id, why, scores: raceScores() });
+        return survives;
       },
       onWord: (rc) => {
-        const s = seats.find((x) => x.id === rc.id)!;
+        const s = seatById(rc.id)!;
         s.score++;
         updateStats();
       },
     });
     race = r;
+    if (earlyRaceEnd) {
+      // the host already called it while we were still showing the banner
+      r.end(earlyRaceEnd.loser, earlyRaceEnd.why);
+      earlyRaceEnd = null;
+    }
     $(el, '.js-race').replaceChildren(r.el);
     if (racers.some((x) => x.kind === 'you')) ghost.focus({ preventScroll: true });
+    // positions: the host shares everyone's, a player shares their own
+    const sync = net
+      ? window.setInterval(() => {
+          if (isHost) bcast({ t: 'race-pos', pos: r.positions() });
+          else {
+            const pos = r.ownPosition();
+            if (pos) toHost({ t: 'p-race-pos', progress: pos[0], wi: pos[1] });
+          }
+        }, 100)
+      : 0;
     const res = await r.run();
-    if (dead) return true;
+    clearInterval(sync);
+    if (dead) return null;
     r.destroy();
     race = null;
-    const loser = seats.find((x) => x.id === res.loser.id)!;
+    const loser = seatById(res.loser.id)!;
     const youRaced = racers.some((x) => x.kind === 'you');
     if (youRaced && loser.kind !== 'you') {
       raceWon = true;
@@ -905,6 +1052,20 @@ export function gameScreen(root: HTMLElement, params: Params) {
     $(el, '.js-race').innerHTML = '';
     updateMeta();
     renderAbility();
+    return loser;
+  };
+
+  /** Solo and host: runs a race between everyone still alive. Returns true if the match loop should stop. */
+  const typingRace = async (): Promise<boolean> => {
+    const holder = raceHolder()!;
+    const alive = seats.filter((x) => x.alive);
+    const raceDeck = new WordDeck(false);
+    const tierOf = (i: number) => Math.min(TIER_IDS.length - 1, Math.floor(i / RACE_WORDS_PER_TIER));
+    const words = Array.from({ length: 900 }, (_, i) => raceDeck.next(tierOf(i)).word);
+    const tiers = words.map((_, i) => tierOf(i));
+    bcast({ t: 'race-start', holder: holder.id, racers: alive.map((s) => s.id), words, tiers });
+    const loser = await playRace(holder, alive, words, tiers);
+    if (!loser || dead) return true;
     await eliminate(loser);
     if (await youOut(loser)) return true;
     return checkEnd();
@@ -915,12 +1076,9 @@ export function gameScreen(root: HTMLElement, params: Params) {
     if (s.kind !== 'you') return false;
     yourPlace = seats.filter((x) => x.alive).length + 1;
     recordMatch('lose', yourPlace);
-    if (mode === 'solo') {
-      showResult('lose');
-      return true;
-    }
-    const choice = await showResult('lose');
-    return choice !== 'watch';
+    showResult('lose');
+    // solo ends here; in a room the match goes on for everyone else (the host keeps running it)
+    return mode === 'solo';
   };
 
   /** One player left: show the result. Returns true when the match is over. */
@@ -929,6 +1087,22 @@ export function gameScreen(root: HTMLElement, params: Params) {
     if (alive.length > 1) return false;
     setActive(null);
     const winner = alive[0];
+    bcast({ t: 'end', winner: winner?.id ?? null });
+    showEnd(winner);
+    return true;
+  };
+  /** The match is over: you won, or here's who did. */
+  const showEnd = (winner: Seat | undefined) => {
+    matchOver = true;
+    setActive(null);
+    // already out and still looking at your result: keep it, and say who won
+    if (winner?.kind !== 'you' && resultOverlay && resultKind === 'lose') {
+      const panel = $(document.body, '.result');
+      panel.querySelector('.js-watch')?.remove();
+      panel.querySelector('.result-note')?.remove();
+      panel.querySelector('.result-actions')?.insertAdjacentHTML('afterend', `<p class="result-note">${winner ? `<b>${esc(winner.name)}</b> won the match.` : 'Match over.'}</p>`);
+      return;
+    }
     if (winner?.kind === 'you') {
       yourPlace = 1;
       recordMatch('win', 1);
@@ -1015,11 +1189,97 @@ export function gameScreen(root: HTMLElement, params: Params) {
   let yourPlace = 0;
   let lastMiss: { word: Word; attempt: string } | null = null;
 
+  /**
+   * Shows how a turn went and applies it: score, extra life, or elimination.
+   * Used by solo, the host and the other players alike so everyone sees the same thing.
+   */
+  const applyOutcome = async (s: Seat, w: Word, attempt: string, reason: Outcome['reason'], correct: boolean, timeLeft: number): Promise<'ok' | 'saved' | 'out'> => {
+    if (correct) {
+      s.score++;
+      if (s.kind === 'you') {
+        streak++;
+        bestStreak = Math.max(bestStreak, streak);
+        if (yourEffect === 'time-freeze' && freezeCharges === 0) {
+          freezeProgress++;
+          if (freezeProgress >= FREEZE_RECHARGE) {
+            freezeCharges = 1;
+            freezeProgress = 0;
+            callout(s, `${yourChar.ability.name} ready`);
+          }
+        }
+        recordWord(true, w, timeLeft);
+      }
+      renderTiles(attempt, { other: s.kind !== 'you' });
+      tilesEl.classList.add('is-ok');
+      setStatus(s.kind === 'you' ? 'Correct' : `<b>${esc(s.name)}</b>`, s.kind === 'you' ? `+1 · streak ${streak}` : 'spelled it correctly');
+      sfx.correct();
+      updateStats();
+      renderAbility();
+      seatEl(s)?.classList.add('is-scored');
+      setTimeout(() => seatEl(s)?.classList.remove('is-scored'), 700);
+      await wait(1000);
+      return 'ok';
+    }
+    if (reason === 'fatal') {
+      if (markedId === s.id && markedBy) callout(markedBy, characterById(markedBy.characterId).ability.name);
+      else callout(s, 'Double-edged');
+      await slash();
+    }
+    renderTiles(attempt, { other: s.kind !== 'you' });
+    tilesEl.classList.add('is-bad');
+    sfx.wrong();
+    if (!attempt) renderTiles('', { other: s.kind !== 'you' });
+    showCorrection(w, attempt);
+    if (s.kind === 'you') {
+      streak = 0;
+      missesThisMatch++;
+      recordWord(false, w, 0);
+    }
+    if (s.lives > 0 && !s.left) {
+      // Extra life (Nene & Silky8): the miss is absorbed
+      shieldHit(s);
+      const c = characterById(s.characterId);
+      setStatus(s.kind === 'you' ? 'Saved' : `<b>${esc(s.name)}</b>`, s.lives === Infinity ? `${c.ability.name}: you can’t be eliminated` : `${c.ability.name}: survived the miss`);
+      updateStats();
+      await wait(1500);
+      return 'saved';
+    }
+    setStatus(
+      s.kind === 'you' ? (reason === 'fatal' ? 'Cut down' : 'Wrong') : `<b>${esc(s.name)}</b>`,
+      s.left ? 'left the match' : s.kind === 'you' ? 'You are out' : reason === 'fatal' ? 'was cut down by a wrong letter' : 'misspelled the word',
+    );
+    await wait(900);
+    if (s.kind === 'you') lastMiss = { word: w, attempt };
+    await eliminate(s);
+    return 'out';
+  };
+
+  /** A new round: maybe a harder word list (with a banner). */
+  const applyRound = async (r: number, t: number) => {
+    round = r;
+    $(el, '.js-round').textContent = String(round);
+    updateMeta();
+    if (t > tier) {
+      tier = t;
+      highestTier = Math.max(highestTier, tier);
+      updateMeta();
+      sfx.tierUp();
+      await banner('Words level up', DIFFICULTIES[tier].name, `Round ${round} · timer ${Math.round(speedFactor(round, S) * 100)}%`);
+      store.updateStats((st) => {
+        if (highestTier > st.highestTier) st.highestTier = highestTier;
+      });
+      checkAchievements();
+    }
+    renderAbility();
+  };
+
+  /** Solo and host: the match itself. */
   const runMatch = async () => {
     el.dataset.phase = 'play';
     updateStats();
     updateMeta();
     renderAbility();
+    bcast({ t: 'countdown' });
     await countdown();
     matchLive = true;
     let turn = 0;
@@ -1039,77 +1299,19 @@ export function gameScreen(root: HTMLElement, params: Params) {
       await wait(450);
       if (dead) return;
 
-      const out = s.kind === 'you' ? await yourTurn(w) : await otherTurn(s, w);
+      const seconds = timeFor(diff, w.word, round, S);
+      bcast({ t: 'turn', seat: s.id, word: w, round, tier, seconds });
+      const out = s.kind === 'you' ? await yourTurn(w, seconds) : s.kind === 'bot' ? await otherTurn(s, w) : await remoteTurn(s, w, seconds);
       if (dead) return;
       const correct = out.reason !== 'fatal' && isCorrect(w, out.attempt);
-      const timeLeft = out.left ?? 99;
-
-      if (correct) {
-        s.score++;
-        if (s.kind === 'you') {
-          streak++;
-          bestStreak = Math.max(bestStreak, streak);
-          if (yourEffect === 'time-freeze' && freezeCharges === 0) {
-            freezeProgress++;
-            if (freezeProgress >= FREEZE_RECHARGE) {
-              freezeCharges = 1;
-              freezeProgress = 0;
-              callout(s, `${yourChar.ability.name} ready`);
-            }
-          }
-          recordWord(true, w, timeLeft);
-        }
-        tilesEl.classList.add('is-ok');
-        setStatus(s.kind === 'you' ? 'Correct' : `<b>${esc(s.name)}</b>`, s.kind === 'you' ? `+1 · streak ${streak}` : 'spelled it correctly');
-        sfx.correct();
-        updateStats();
-        renderAbility();
-        seatEl(s)?.classList.add('is-scored');
-        setTimeout(() => seatEl(s)?.classList.remove('is-scored'), 700);
-        await wait(1000);
-      } else {
-        if (out.reason === 'fatal') {
-          if (markedId === s.id && markedBy) callout(markedBy, characterById(markedBy.characterId).ability.name);
-          else callout(s, 'Double-edged');
-          await slash();
-        }
-        tilesEl.classList.add('is-bad');
-        sfx.wrong();
-        if (!out.attempt) renderTiles('', { other: s.kind !== 'you' });
-        showCorrection(w, out.attempt);
-        if (s.kind === 'you') {
-          streak = 0;
-          missesThisMatch++;
-          recordWord(false, w, 0);
-        }
-
-        if (s.lives > 0) {
-          // Extra life (Nene & Silky8): the miss is absorbed
-          if (s.lives !== Infinity) s.lives--;
-          updateLives(s);
-          const c = characterById(s.characterId);
-          setStatus(s.kind === 'you' ? 'Saved' : `<b>${esc(s.name)}</b>`, s.lives === Infinity ? `${c.ability.name}: you can’t be eliminated` : `${c.ability.name}: survived the miss`);
-          seatEl(s)?.classList.add('is-shielded');
-          setTimeout(() => seatEl(s)?.classList.remove('is-shielded'), 900);
-          callout(s, c.ability.name);
-          sfx.shield();
-          ambience.burstAt(c, seatEl(s), s.kind === 'you');
-          if (s.kind === 'you') checkAchievements(['survivor']);
-          updateStats();
-          await wait(1500);
-        } else {
-          setStatus(
-            s.kind === 'you' ? (out.reason === 'fatal' ? 'Cut down' : 'Wrong') : `<b>${esc(s.name)}</b>`,
-            s.kind === 'you' ? 'You are out' : out.reason === 'fatal' ? 'was cut down by a wrong letter' : 'misspelled the word',
-          );
-          await wait(900);
-          if (s.kind === 'you') lastMiss = { word: w, attempt: out.attempt };
-          await eliminate(s);
-          if (await youOut(s)) return;
-        }
-      }
+      bcast({ t: 'outcome', seat: s.id, word: w, attempt: out.attempt, reason: out.reason, correct });
+      const res = await applyOutcome(s, w, out.attempt, out.reason, correct, out.left ?? 99);
+      if (res === 'out' && (await youOut(s))) return;
       // A mark lasts until the marked player's turn ends
-      if (markedId === s.id) clearMark();
+      if (markedId === s.id) {
+        clearMark();
+        bcast({ t: 'mark-clear' });
+      }
       if (dead) return;
       if (checkEnd()) return;
 
@@ -1119,26 +1321,12 @@ export function gameScreen(root: HTMLElement, params: Params) {
         next = (next + 1) % seats.length;
       } while (!seats[next].alive);
       if (next <= turn) {
-        round++;
-        $(el, '.js-round').textContent = String(round);
-        const nt = tierFor(diff.id, round, S);
-        updateMeta();
-        if (nt > tier) {
-          tier = nt;
-          highestTier = Math.max(highestTier, tier);
-          updateMeta();
-          sfx.tierUp();
-          await banner('Words level up', DIFFICULTIES[tier].name, `Round ${round} · timer ${Math.round(speedFactor(round, S) * 100)}%`);
-          checkAchievements();
-          store.updateStats((st) => {
-            if (highestTier > st.highestTier) st.highestTier = highestTier;
-          });
-          checkAchievements();
-        }
-        renderAbility();
+        const nt = Math.max(tier, tierFor(diff.id, round + 1, S));
+        bcast({ t: 'round', round: round + 1, tier: nt });
+        await applyRound(round + 1, nt);
         // Bots holding Fatal edge mark someone when it's ready
         for (const b of seats) {
-          if (b.alive && b.kind !== 'you' && b.effect === 'fatal-edge' && round >= b.readyRound && !raceHolder() && Math.random() < 0.65) {
+          if (b.alive && b.kind === 'bot' && b.effect === 'fatal-edge' && round >= b.readyRound && !raceHolder() && Math.random() < 0.65) {
             await markRival(b);
             await wait(500);
           }
@@ -1150,10 +1338,15 @@ export function gameScreen(root: HTMLElement, params: Params) {
 
   // ---------- results ----------
   let resultOverlay: OverlayHandle | null = null;
+  let resultKind: 'win' | 'lose' | 'final' | null = null;
   const rankFor = (place: number) => (place === 1 ? 'S' : place === 2 ? 'A' : place === 3 ? 'B' : 'C');
 
   const showResult = (kind: 'win' | 'lose' | 'final', winner?: Seat) =>
     new Promise<'watch' | 'done'>((resolve) => {
+      // in a room, a "you're out" screen gives way to the final result
+      resultOverlay?.close();
+      resultOverlay = null;
+      resultKind = kind;
       const you = youSeat();
       const place = kind === 'win' ? 1 : yourPlace || seats.filter((s) => s.alive).length + 1;
       if (mode === 'solo' && kind !== 'final') {
@@ -1198,6 +1391,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
             <button class="btn btn--ghost js-menu" data-sfx>${icons.back} Menu</button>
             ${canWatch ? `<button class="btn btn--ghost js-watch" data-sfx>Keep watching</button>` : ''}
           </div>
+          ${canWatch && isHost ? `<p class="result-note">You’re hosting: leaving ends the match for everyone.</p>` : ''}
           ${canRetry ? `<button class="retry-diamond js-retry" data-sfx aria-label="${mode === 'solo' ? 'Play again' : 'New room'}"><span>${icons.retry}</span></button>` : ''}
         </div>
       </div>`);
@@ -1215,13 +1409,16 @@ export function gameScreen(root: HTMLElement, params: Params) {
           if (mode === 'solo') go('game', { mode: 'solo' });
           else {
             const p = store.get();
-            go('game', { mode: 'host', room: createRoom({ name: p.name, characterId: p.characterId }) });
+            createRoom({ name: p.name, characterId: p.characterId }, configFrom(p))
+              .then((r) => go('game', { mode: 'host', room: r }))
+              .catch(() => go('menu'));
           }
         } else if (t.closest('.js-watch')) {
           sfx.click();
           el.classList.remove('is-over');
           resultOverlay?.close();
           resultOverlay = null;
+          resultKind = null;
           resolve('watch');
         }
       });
@@ -1294,33 +1491,292 @@ export function gameScreen(root: HTMLElement, params: Params) {
   const lobby = $(el, '.lobby');
   const renderLobby = () => {
     if (!room) return;
-    const canStart = room.role === 'host' && room.players.length >= 2;
+    const host = room.role === 'host';
+    const canStart = host && room.players.length >= 2;
+    const canAddBot = host && room.bots !== 'off' && room.players.length < room.maxPlayers;
+    const bots = room.players.filter((p) => p.isBot).length;
     lobby.innerHTML = `
       <div class="lobby-card">
-        <span class="eyebrow">${room.role === 'host' ? 'Your room code' : 'Joined room'}</span>
+        <span class="eyebrow">${host ? 'Your room code' : 'Joined room'}</span>
         <div class="room-code">
           ${room.code
             .split('')
             .map((ch, i) => `<span style="--i:${i}">${ch}</span>`)
             .join('')}
-          ${room.role === 'host' ? `<button class="icon-btn icon-btn--sm js-copy" data-sfx aria-label="Copy code">${icons.copy}</button>` : ''}
+          ${host ? `<button class="icon-btn icon-btn--sm js-copy" data-sfx aria-label="Copy code">${icons.copy}</button>` : ''}
         </div>
         <p class="lobby-status">
-          <span class="dots">${room.role === 'host' ? (room.players.length < 2 ? 'Waiting for players' : 'Ready when you are') : 'Waiting for the host to start'}</span>
+          <span class="dots">${host ? (room.players.length < 2 ? 'Waiting for players' : 'Ready when you are') : 'Waiting for the host to start'}</span>
           <b>${room.players.length}/${room.maxPlayers}</b>
         </p>
         ${
-          room.role === 'host'
-            ? `<button class="btn btn--primary btn--start js-start" data-sfx ${canStart ? '' : 'disabled'}>${icons.play} Start match</button>
-               <small class="lobby-note">${canStart ? 'Players sit in the order they joined.' : 'Start unlocks once at least one player joins.'}</small>`
-            : `<small class="lobby-note">You’ll sit in the order you joined.</small>`
+          host
+            ? `<div class="lobby-actions">
+                 <button class="btn btn--primary btn--start js-start" data-sfx ${canStart ? '' : 'disabled'}>${icons.play} Start match</button>
+                 ${room.bots !== 'off' ? `<button class="btn btn--ghost js-add-bot" data-sfx ${canAddBot ? '' : 'disabled'}>${icons.plus} Bot</button>` : ''}
+               </div>
+               <small class="lobby-note">${
+                 canStart
+                   ? `Players sit in the order they joined.${bots ? ' Click × on a bot to remove it.' : ''}`
+                   : room.bots === 'off'
+                     ? 'Start unlocks once at least one player joins.'
+                     : 'Start unlocks once someone joins, or add a bot.'
+               }</small>`
+            : `<small class="lobby-note">You’ll sit in the order you joined. You’re playing on ${esc(diff.label)} (the host’s setting).</small>`
         }
-        <small class="lobby-preview">Preview mode · players are simulated until the server is built</small>
+        <small class="lobby-preview">${host ? 'Share the game link and this code. If you leave, the room closes.' : 'If the host leaves, the room closes.'}</small>
       </div>`;
     lobby.classList.toggle('can-start', canStart);
   };
 
-  if (mode !== 'solo' && room) {
+  /** The room closed (host left, server stopped, connection lost): say so and head back. */
+  const roomGone = (reason: string) => {
+    if (dead || matchOver) return;
+    narrator.stop();
+    activeTimer?.stop();
+    race?.destroy();
+    const text: Record<string, [string, string]> = {
+      'host-left': ['The host left', 'The room closed because the host left.'],
+      'server-stopped': ['Server stopped', 'The game server was stopped from the launcher.'],
+      'connection-lost': ['Connection lost', 'Lost the connection to the game server.'],
+      empty: ['Room closed', 'Everyone else left.'],
+    };
+    const [title, sub] = text[reason] ?? ['Room closed', 'This room is no longer available.'];
+    resultOverlay?.close();
+    const m = h(`
+    <div class="confirm">
+      <span class="eyebrow">Room ${esc(room?.code ?? '')}</span>
+      <h2>${esc(title)}</h2>
+      <p class="muted">${esc(sub)}</p>
+      <div class="confirm-actions"><button class="btn btn--primary js-menu" data-sfx>${icons.back} Menu</button></div>
+    </div>`);
+    openOverlay(m, { className: 'overlay--center', dismissable: false });
+    sfx.lose();
+    m.querySelector('.js-menu')!.addEventListener('click', () => {
+      sfx.back();
+      go('menu');
+    });
+  };
+
+  // ---------- host: what the other players do ----------
+  const onPlayerMsg = (m: PlayerMsg, from: string) => {
+    const s = seatById(from);
+    if (!s || !s.alive) return;
+    switch (m.t) {
+      case 'p-typed':
+        if (pending?.seat === from) pending.typed(m.text);
+        break;
+      case 'p-done':
+        if (pending?.seat === from) pending.done({ attempt: String(m.attempt).toLowerCase().slice(0, 60), reason: m.reason, left: m.left });
+        break;
+      case 'p-fx':
+        callout(s, m.text);
+        ambience.burstAt(characterById(s.characterId), seatEl(s), false);
+        bcast({ t: 'callout', seat: s.id, text: m.text, burst: true });
+        break;
+      case 'p-ability':
+        if (s.effect === 'time-freeze') {
+          if (racing && race?.isRacer(s.id)) race.freeze(s.power);
+          else if (pending?.seat === from) pending.freeze(s.power);
+          else break;
+          callout(s, characterById(s.characterId).ability.name);
+          ambience.burstAt(characterById(s.characterId), seatEl(s), false);
+          bcast({ t: 'freeze', seat: s.id, seconds: s.power });
+        } else if (s.effect === 'fatal-edge' && !racing && !marking && matchLive && round >= s.readyRound) {
+          markRival(s);
+        }
+        break;
+      case 'p-race-pos':
+        if (!race) break;
+        race.setRemote(from, Number(m.progress) || 0, Number(m.wi) || 0);
+        {
+          const prev = raceWi.get(from) ?? 0;
+          if (m.wi > prev) {
+            s.score += m.wi - prev;
+            raceWi.set(from, m.wi);
+            updateStats();
+          }
+        }
+        break;
+      case 'p-race-hit':
+        race?.remoteHit(from, m.why);
+        break;
+    }
+  };
+
+  /** Host: a player disconnected mid-match. */
+  const playerLeft = (id: string) => {
+    const s = seatById(id);
+    if (!s || !s.alive || s.left) return;
+    s.left = true;
+    s.lives = 0;
+    bcast({ t: 'left', seat: id });
+    callout(s, 'Left');
+    if (pending?.seat === id) pending.left();
+    else if (racing && race?.isRacer(id)) {
+      bcast({ t: 'race-end', loser: id, why: 'caught', scores: raceScores() });
+      race.end(id, 'caught');
+    } else {
+      s.alive = false;
+      seatEl(s)?.classList.add('is-out');
+      updateStats();
+    }
+  };
+
+  // ---------- other players: follow the host ----------
+  let matchOver = false;
+  let lastLeft = 0;
+  const queue: HostMsg[] = [];
+  let draining = false;
+  const onHostMsg = (m: HostMsg) => {
+    const me = youSeat().id;
+    // these happen right away (they're live updates during a turn or race)
+    switch (m.t) {
+      case 'typed':
+        if (m.seat !== me && otherTimer && seatById(m.seat)?.id === activeSeat) showOtherTyped(m.text);
+        return;
+      case 'race-pos':
+        for (const [id, [p, wi]] of Object.entries(m.pos)) if (id !== me) race?.setRemote(id, p, wi);
+        return;
+      case 'freeze': {
+        if (m.seat === me) return;
+        const s = seatById(m.seat);
+        if (racing) race?.freeze(m.seconds);
+        else otherTimer?.freeze(m.seconds);
+        if (s) {
+          callout(s, characterById(s.characterId).ability.name);
+          ambience.burstAt(characterById(s.characterId), seatEl(s), false);
+        }
+        return;
+      }
+      case 'callout': {
+        const s = seatById(m.seat);
+        if (!s || m.seat === me) return;
+        callout(s, m.text);
+        if (m.burst) ambience.burstAt(characterById(s.characterId), seatEl(s), false);
+        return;
+      }
+      case 'race-hit': {
+        const s = seatById(m.seat);
+        if (!s) return;
+        if (m.seat === me) race?.resolveHit(me, m.survives, m.progress);
+        else if (m.survives) race?.knockback(m.progress);
+        if (m.survives) shieldHit(s);
+        else callout(s, 'Caught');
+        return;
+      }
+      case 'race-end':
+        for (const [id, sc] of Object.entries(m.scores)) {
+          const s = seatById(id);
+          if (s && s.kind !== 'you') s.score = sc;
+        }
+        updateStats();
+        race?.end(m.loser, m.why);
+        if (!race) earlyRaceEnd = m;
+        return;
+    }
+    queue.push(m);
+    if (!draining) drain();
+  };
+  let activeSeat: string | null = null;
+  let earlyRaceEnd: Extract<HostMsg, { t: 'race-end' }> | null = null;
+  const drain = async () => {
+    draining = true;
+    while (queue.length && !dead) await follow(queue.shift()!);
+    draining = false;
+  };
+  /** Plays one step of the host's match, in order. */
+  const follow = async (m: HostMsg) => {
+    switch (m.t) {
+      case 'countdown':
+        el.dataset.phase = 'play';
+        updateStats();
+        updateMeta();
+        renderAbility();
+        await countdown();
+        matchLive = true;
+        $(el, '.js-round').textContent = String(round);
+        return;
+      case 'turn': {
+        const s = seatById(m.seat);
+        if (!s) return;
+        if (m.round !== round || m.tier !== tier) {
+          round = m.round;
+          tier = m.tier;
+          highestTier = Math.max(highestTier, tier);
+          $(el, '.js-round').textContent = String(round);
+          updateMeta();
+        }
+        setActive(s);
+        clearCorrection();
+        currentWord = m.word;
+        activeSeat = s.id;
+        if (s.kind === 'you') {
+          // your turn: your game times it and tells the host how it went
+          yourTurn(m.word, m.seconds).then((o) => {
+            lastLeft = o.left ?? 0;
+            toHost({ t: 'p-done', attempt: o.attempt, reason: o.reason, left: lastLeft });
+          });
+        } else startOtherTurn(s, m.word, m.seconds);
+        return;
+      }
+      case 'outcome': {
+        const s = seatById(m.seat);
+        if (!s) return;
+        activeSeat = null;
+        otherTimer?.stop();
+        otherTimer = null;
+        if (s.kind === 'you' && yourTurnActive) endTurnQuietly?.();
+        const res = await applyOutcome(s, m.word, m.attempt, m.reason, m.correct, s.kind === 'you' ? lastLeft : 99);
+        if (res === 'out') await youOut(s);
+        if (markedId === s.id) clearMark();
+        return;
+      }
+      case 'round':
+        await applyRound(m.round, m.tier);
+        return;
+      case 'mark': {
+        const holder = seatById(m.holder);
+        const target = seatById(m.target);
+        const pool = m.pool.map(seatById).filter((x): x is Seat => !!x);
+        if (holder && target && pool.length) await playMark(holder, pool, m.start, m.steps, target);
+        return;
+      }
+      case 'mark-clear':
+        clearMark();
+        return;
+      case 'race-start': {
+        const holder = seatById(m.holder);
+        const alive = m.racers.map(seatById).filter((x): x is Seat => !!x);
+        if (!holder || alive.length < 2) return;
+        const loser = await playRace(holder, alive, m.words, m.tiers);
+        if (!loser || dead) return;
+        await eliminate(loser);
+        await youOut(loser);
+        return;
+      }
+      case 'left': {
+        const s = seatById(m.seat);
+        if (!s || s.left) return;
+        s.left = true;
+        s.lives = 0;
+        callout(s, 'Left');
+        // if it was their turn (or race), the host's next message finishes it
+        if (activeSeat !== s.id && !(racing && race?.isRacer(s.id))) {
+          s.alive = false;
+          seatEl(s)?.classList.add('is-out');
+          updateStats();
+        }
+        return;
+      }
+      case 'end':
+        matchOver = true;
+        showEnd(seatById(m.winner) ?? undefined);
+        return;
+    }
+  };
+
+  if (net && room) {
     setStatus('', '');
     updateMeta();
     renderAbility();
@@ -1329,7 +1785,10 @@ export function gameScreen(root: HTMLElement, params: Params) {
       const t = e.target as Element;
       if (t.closest('.js-start')) {
         sfx.confirm();
-        room.start();
+        room.start(configFrom(store.get()));
+      } else if (t.closest('.js-add-bot')) {
+        sfx.click();
+        room.addBot();
       } else if (t.closest('.js-copy')) {
         navigator.clipboard?.writeText(room.code).catch(() => {});
         sfx.click();
@@ -1338,19 +1797,43 @@ export function gameScreen(root: HTMLElement, params: Params) {
         setTimeout(() => (b.innerHTML = icons.copy), 1200);
       }
     });
+    lineup.addEventListener('click', (e) => {
+      const kick = (e.target as Element).closest<HTMLElement>('.js-kick');
+      if (kick && isHost && el.dataset.phase === 'lobby') {
+        sfx.back();
+        room.removeBot(kick.dataset.id!);
+      }
+    });
     room.on('players', () => {
+      if (el.dataset.phase !== 'lobby') return; // mid-match departures come as 'left'
       const before = new Set(seats.map((s) => s.id));
+      const grew = room.players.length > seats.length;
       seats = fromRoom(room);
       renderLineup(seats.filter((s) => !before.has(s.id)).map((s) => s.id));
-      sfx.join();
+      grew ? sfx.join() : sfx.back();
       renderLobby();
     });
+    room.on('bots', renderLobby);
     room.on('start', () => {
       seats = fromRoom(room);
+      if (isGuest) {
+        applyConfig(room.config);
+        $(el, '.game-mode').innerHTML = `Room <b>${esc(room.code)}</b> · ${esc(diff.label)}`;
+        tier = tierIndex(diff.id);
+        highestTier = tier;
+      }
       el.dataset.phase = 'play';
       renderLineup();
-      runMatch();
+      if (isHost) runMatch();
+      else setStatus('Get ready', 'Waiting for the host…');
     });
+    room.on('game', (m, from) => {
+      if (dead) return;
+      if (isHost) onPlayerMsg(m as PlayerMsg, from);
+      else onHostMsg(m as HostMsg);
+    });
+    room.on('left', (id) => isHost && playerLeft(id));
+    room.on('closed', (reason) => roomGone(reason));
   } else {
     runMatch();
   }

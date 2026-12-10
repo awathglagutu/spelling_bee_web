@@ -113,5 +113,9 @@ export default defineConfig({
   server: {
     // The studio rewrites characters.json; the studio page reloads it itself.
     watch: { ignored: ['**/characters.backup.json'] },
+    // Multiplayer while developing: forward to the game server (npm run serve, or the launcher)
+    proxy: { '/ws': { target: 'ws://localhost:8787', ws: true } },
   },
+  // the game server and launcher are plain Node files, not part of the web build
+  build: { rollupOptions: { input: 'index.html' } },
 });

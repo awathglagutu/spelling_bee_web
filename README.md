@@ -2,19 +2,45 @@
 
 The web remake of the Java spelling bee. Dark, Phigros-inspired interface with slanted panels, character art, per-character menu music, and a turn-based elimination match.
 
-This version is the **interactive interface**: every screen works and is animated. Opponents and multiplayer are simulated for now, until real bots and a server are built.
+Solo matches are against bots; multiplayer runs through a small game server on your computer, shared with friends by a link.
 
-## Run it
+## Run it: the launcher
 
 You need [Node.js](https://nodejs.org) (version 18 or newer).
 
-```bash
-cd spelling_bee_web
-npm install      # first time only
-npm run dev      # opens at http://localhost:5173
-```
+**Windows:** double-click **`Launcher.bat`** (it installs packages the first time).
+**Anywhere:** `npm install` once, then `npm run launcher`.
 
-`npm run build` creates a `dist/` folder you can upload to any static web host (GitHub Pages, Netlify, itch.io…).
+The launcher opens in your browser at http://localhost:7777 (only your computer can reach it):
+
+1. **Start** builds the game if you changed anything, starts the game server, and opens an online link.
+2. **Copy** the link (or Ctrl+click / Open it) and send it to friends.
+3. **Play** opens the game for you. Press **Multiplayer → Host** and tell friends your room code; they open the link,
+   press **Multiplayer → Join** and type it.
+4. **Studio** opens the character studio. **Rebuild** puts your latest changes into the game
+   (the launcher shows "Changes not built" when you have some; players see them after reloading).
+
+Also in the launcher:
+- **Bots in rooms:** *Off* (real players only), *Host adds* (a "+ Bot" button in the room lobby; × on a bot removes it),
+  or *Auto-join* (two bots join each new room on their own).
+- **Share online:** turn the public link on or off. **Start when the launcher opens** skips pressing Start.
+- **Rooms** shows every room, who's in it and whether it's playing. **Log** (or the `L` key) shows what's happening.
+- The **power button** stops everything. Closing the launcher's console window does too.
+
+### The online link (Cloudflare quick tunnel)
+The public link comes from Cloudflare's free `cloudflared` tool. Install it once:
+`winget install --id Cloudflare.cloudflared` (Windows), then reopen the launcher.
+No account is needed. The link is new every time you press Start and lasts until you stop.
+Without cloudflared, friends on the same Wi-Fi can still join with the "Same Wi-Fi" address the launcher shows
+(Windows may ask you to allow Node.js through the firewall the first time).
+
+### Developing
+```bash
+npm run dev      # the game with live reload, at http://localhost:5173 (studio at /studio.html)
+npm run serve    # only the game server (port 8787, serves dist/); BOTS=off|add|auto to choose bots
+npm run build    # type-check and build dist/
+```
+`npm run dev` forwards multiplayer to the game server, so run `npm run serve` (or the launcher) alongside it to test rooms.
 
 ## Controls
 
@@ -30,6 +56,16 @@ npm run dev      # opens at http://localhost:5173
 | Your turn | Tab | Use your ability (if it's an active one) |
 
 Space, ? and Tab can be changed in Settings → Controls.
+
+## How multiplayer works
+
+- `server/game-server.mjs` serves the built game and runs rooms over a WebSocket (`/ws`): one-time codes,
+  host/join, start, bots, and passing messages between players. It never needs the game rules.
+- The **host's game runs the match** (turn order, words, timers, abilities, bots, the typing race) and tells everyone
+  what happens; the other players' games follow along and send only what they do on their own turn
+  (letters typed, submit, ability key, race progress). Messages are listed in `src/net/protocol.ts`.
+- Everyone plays with the host's difficulty and progression settings.
+- If a player disconnects mid-match they're out; if the **host** leaves, the room closes for everyone.
 
 ## Project layout
 
@@ -53,11 +89,15 @@ src/
     presets.ts            generated placeholder tunes
     narrator.ts           reads the word (recordings first, text-to-speech fallback)
     sfx.ts                UI sounds
-  net/room.ts             multiplayer rooms with one-time codes (simulated for now)
+  net/room.ts             multiplayer rooms with one-time codes (WebSocket to the game server)
+  net/protocol.ts         the match messages between host and players
   game/bot.ts             placeholder opponents
   ui/                     overlays, icons, character art (art.ts), placeholder portraits,
                           ambience.ts (particles, light, god rays, bursts), orbit.ts (ring around Play)
   studio/                 the character studio page (dev only)
+server/game-server.mjs    multiplayer server + serves the built game (port 8787)
+launcher/                 the launcher (launcher.mjs) and its page (ui/)
+Launcher.bat              double-click to open the launcher on Windows
 public/characters/<id>/   each character's image and music
   styles/                 tokens.css holds all colours, fonts and the slant angle
 ```
@@ -160,6 +200,7 @@ to the next list every few rounds, starting from the difficulty you picked. The 
 
 ## Next steps
 
-- **Multiplayer server**: replace `createRoom` / `joinRoom` in `src/net/room.ts` with a WebSocket version (for example a small Node server, or a hosted service). The game screen only uses the `Room` interface, so the UI doesn't need to change.
+- **Always-online server**: `server/game-server.mjs` can run on a host such as Fly.io or Render as it is, so the link stops changing.
+- **Reconnecting**: a player who drops can't rejoin the match yet, and the host leaving ends it.
 - **Bots**: replace `src/game/bot.ts` with the real bot behaviour.
 - **Character abilities**: each character already has an `ability` entry in `characters.json`; the match loop in `screens/game.ts` is where they would hook in (e.g. freezing the timer, adding a second word).
