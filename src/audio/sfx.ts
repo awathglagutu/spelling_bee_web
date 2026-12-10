@@ -111,6 +111,11 @@ export const sfx = {
     tone(1760, 0.6, { to: 1320, gain: 0.035, type: 'sine', delay: 0.02 });
     tone(110, 0.5, { to: 55, gain: 0.12, type: 'sine', delay: 0.04 });
   },
+  /** Little Heart's Voices: one rising chime per letter that writes itself in. */
+  grace: (i: number) => {
+    const steps = [0, 2, 4, 7, 9, 12, 14, 16, 19, 21, 24];
+    tone(1046 * Math.pow(2, steps[Math.min(i, steps.length - 1)] / 12), 0.22, { gain: 0.026, type: 'sine' });
+  },
   reveal: () => [1318, 1760, 2349].forEach((f, i) => tone(f, 0.25, { gain: 0.03, type: 'sine', delay: i * 0.05 })),
   tierUp: () => [440, 554, 659, 880].forEach((f, i) => tone(f, 0.22, { gain: 0.045, type: 'triangle', delay: i * 0.07 })),
 };

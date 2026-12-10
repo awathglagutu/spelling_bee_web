@@ -1064,6 +1064,77 @@
   color: rgba(255, 255, 255, 0.14);
 }
 
+/* Little Heart's Voices: the rest of the word writes itself in her colour */
+.tiles.is-gracing {
+  position: relative;
+}
+.tiles.is-gracing .tile--grace {
+  color: #fff;
+  border-bottom-color: var(--gc);
+  background: linear-gradient(180deg, transparent 45%, color-mix(in srgb, var(--gc) 24%, transparent));
+  text-shadow: 0 0 14px var(--gc), 0 0 32px color-mix(in srgb, var(--gc) 60%, transparent);
+}
+.tiles.is-gracing .tile--grace.is-landing {
+  animation: graceLand 0.36s var(--ease-back);
+}
+@keyframes graceLand {
+  from {
+    transform: translateY(-30px) scale(0.55) rotate(-10deg);
+    opacity: 0;
+    filter: blur(4px);
+  }
+  60% {
+    opacity: 1;
+    filter: none;
+  }
+}
+.tiles.is-gracing .tile--fade {
+  animation: graceFade 0.24s ease-in forwards;
+}
+@keyframes graceFade {
+  to {
+    opacity: 0;
+    transform: translateY(10px) scale(0.8);
+    filter: blur(4px);
+  }
+}
+/* the finished word lifts and a light sweeps across it */
+.tiles.is-gracing::after {
+  content: '';
+  position: absolute;
+  inset: -12px -24px;
+  pointer-events: none;
+  opacity: 0;
+  background: linear-gradient(100deg, transparent 30%, rgba(255, 255, 255, 0.7) 47%, color-mix(in srgb, var(--gc) 70%, transparent) 53%, transparent 70%);
+  mix-blend-mode: screen;
+  transform: translateX(-110%) skewX(-12deg);
+}
+.tiles.is-graced::after {
+  animation: graceSweep 0.6s var(--ease-out) forwards;
+}
+@keyframes graceSweep {
+  0% {
+    opacity: 1;
+    transform: translateX(-110%) skewX(-12deg);
+  }
+  100% {
+    opacity: 1;
+    transform: translateX(110%) skewX(-12deg);
+  }
+}
+.tiles.is-graced .tile--grace {
+  animation: graceGlow 0.6s var(--ease-out);
+}
+.tiles.is-graced .tile--grace:nth-child(2n) {
+  animation-delay: 40ms;
+}
+@keyframes graceGlow {
+  45% {
+    translate: 0 -8px;
+    text-shadow: 0 0 22px #fff, 0 0 44px var(--gc);
+  }
+}
+
 /* Your ability card */
 .ability-card {
   position: relative;
@@ -1156,7 +1227,47 @@
 }
 .ability-card.is-ready {
   border-color: color-mix(in srgb, var(--c) 70%, transparent);
+  background: linear-gradient(100deg, color-mix(in srgb, var(--c) 18%, rgba(22, 22, 27, 0.9)), rgba(22, 22, 27, 0.86) 72%);
   box-shadow: 0 0 30px -8px var(--c);
+  animation: abilityCardPulse 2.4s ease-in-out infinite;
+}
+.ability-card.is-ready b {
+  color: color-mix(in srgb, var(--c) 45%, #fff);
+}
+@keyframes abilityCardPulse {
+  0%,
+  100% {
+    box-shadow: 0 0 26px -10px var(--c);
+  }
+  50% {
+    box-shadow: 0 0 0 1px color-mix(in srgb, var(--c) 45%, transparent), 0 0 40px -6px var(--c);
+  }
+}
+/* a glint of the character's colour crosses the card while it's ready */
+.ability-card::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: linear-gradient(105deg, transparent 38%, color-mix(in srgb, var(--c) 30%, transparent) 50%, transparent 62%);
+  transform: translateX(-120%);
+}
+.ability-card.is-ready::after {
+  animation: abilityGlint 3.4s ease-in-out infinite;
+}
+@keyframes abilityGlint {
+  0%,
+  60% {
+    transform: translateX(-120%);
+  }
+  90%,
+  100% {
+    transform: translateX(120%);
+  }
+}
+/* on your turn it calls a little louder */
+.game.is-your-turn .ability-card.is-ready:not(.is-nudge) {
+  animation-duration: 1.3s;
 }
 .ability-card.is-ready .ability-ico i {
   background: var(--c);
@@ -1173,6 +1284,14 @@
 .ability-card.is-active .ability-ico i {
   background: #9fdcff;
   border-color: #fff;
+}
+.ability-card[data-effect='reveal'].is-active {
+  border-color: var(--c);
+  box-shadow: 0 0 46px -4px var(--c);
+}
+.ability-card[data-effect='reveal'].is-active .ability-ico i {
+  background: var(--c);
+  box-shadow: 0 0 18px var(--c);
 }
 .ability-card.is-cooldown .ability-ico {
   opacity: 0.55;
@@ -1442,6 +1561,29 @@
     opacity: 0;
   }
 }
+/* the label: "Marked" on the target, "Double-edged" on the holder after striking */
+.seat-mark .sm-edged {
+  display: none;
+}
+.seat.is-edged:not(.is-marked) .seat-mark .sm-marked {
+  display: none;
+}
+.seat.is-edged:not(.is-marked) .seat-mark .sm-edged {
+  display: inline;
+}
+
+/* double-edged: the holder's own blade cuts back (a quieter version of the mark) */
+.seat.is-edged .seat-mark {
+  opacity: 0.85;
+}
+.seat.is-edged .seat-mark i {
+  transform: none;
+}
+.seat.is-edged:not(.is-marked) .seat-in {
+  border-color: var(--danger);
+  animation: markPulse 2s ease-in-out infinite;
+}
+
 .fx--marked {
   animation: fadeUp 0.35s var(--ease-out) backwards, markChip 1.4s ease-in-out infinite;
 }
@@ -1679,6 +1821,46 @@
   bottom: 0;
   width: 140px;
   background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--danger) 22%, transparent));
+  transition: width 0.4s var(--ease-out);
+}
+/* surge: someone is far ahead, so the eraser pushes harder (longer, hotter trail) */
+.race-surge {
+  align-self: center;
+  padding: 1px 6px;
+  font-family: var(--font-mono);
+  font-size: 11px;
+  font-weight: 700;
+  font-style: normal;
+  color: #fff;
+  background: var(--danger);
+  box-shadow: 0 0 12px var(--danger-glow);
+  transform: skewX(var(--skew));
+  opacity: 0;
+  transition: opacity 0.25s;
+}
+.race.is-surging .race-surge {
+  opacity: 1;
+  animation: surgeBlink 0.5s ease-in-out infinite alternate;
+}
+@keyframes surgeBlink {
+  to {
+    box-shadow: 0 0 20px var(--danger);
+  }
+}
+.race.is-surging .race-front::before {
+  width: 230px;
+  background: linear-gradient(90deg, transparent, color-mix(in srgb, var(--danger) 36%, transparent));
+}
+.race.is-surging .race-front i {
+  animation: surgeBeam 0.16s steps(2) infinite;
+}
+@keyframes surgeBeam {
+  50% {
+    box-shadow: 0 0 18px var(--danger), 0 0 44px var(--danger);
+  }
+}
+.race.is-surging .rt-eraser {
+  box-shadow: 0 0 18px var(--danger), 0 0 40px var(--danger);
 }
 .race.is-frozen .race-front i {
   background: linear-gradient(180deg, transparent, #fff 30%, #7fd3ff 70%, transparent);

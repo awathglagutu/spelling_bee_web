@@ -13,7 +13,7 @@ import { music } from '../audio/music';
 import { narrator } from '../audio/narrator';
 import { sfx } from '../audio/sfx';
 import { botAttempt, botTiming } from '../game/bot';
-import { EFFECTS, FREEZE_RECHARGE, effectPower, type EffectId } from '../game/abilities';
+import { EFFECTS, FREEZE_RECHARGE, FILL_RECHARGE, effectPower, type EffectId } from '../game/abilities';
 import { checkAchievements } from '../game/achievements';
 import { createRoom, configFrom, type Room, type MatchConfig } from '../net/room';
 import type { HostMsg, PlayerMsg } from '../net/protocol';
@@ -41,6 +41,9 @@ interface Seat {
   power: number;
   /** Akame: round when Fatal edge is ready again. */
   readyRound: number;
+  /** Mahiru: word completions ready (0 or 1), and correct words towards the next one. */
+  fill: number;
+  fillProgress: number;
   /** Multiplayer: this player disconnected. */
   left?: boolean;
 }
@@ -92,7 +95,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
     const power = effectPower(c.ability);
     // Extra lives: can't be eliminated in solo; otherwise `power` extra lives
     const lives = effect === 'extra-life' ? (mode === 'solo' && base.kind === 'you' ? Infinity : Math.max(0, Math.round(power))) : 0;
-    return { ...base, alive: true, score: 0, lives, effect, power, readyRound: 1 };
+    return { ...base, alive: true, score: 0, lives, effect, power, readyRound: 1, fill: effect === 'reveal' ? 1 : 0, fillProgress: 0 };
   };
 
   let seats: Seat[] = [];
@@ -116,10 +119,15 @@ export function gameScreen(root: HTMLElement, params: Params) {
 
   /** Is an alive opponent of `s` holding this effect? */
   // ---------- Fatal edge (Akame) ----------
-  // The holder is always under it (double-edged); a marked rival is until their turn ends.
+  // Only when it's used: once the mark lands, the rival is under it until their turn ends, and
+  // the blade cuts back, so the holder is under it too until the end of their own next turn.
   let markedId: string | null = null;
   let markedBy: Seat | null = null;
-  const fatalFor = (s: Seat) => s.effect === 'fatal-edge' || markedId === s.id;
+  /** Holders under their own blade. true = it landed during their turn, so it lasts through one more turn end. */
+  const edged = new Map<string, boolean>();
+  /** Whose turn it is right now (null between turns). */
+  let turnSeatId: string | null = null;
+  const fatalFor = (s: Seat) => edged.has(s.id) || markedId === s.id;
 
   // ---------- DOM ----------
   const modeLabel = mode === 'solo' ? `Solo · <b>${diff.label}</b> Lv.${diff.level}` : `Room <b>${room?.code ?? ''}</b> · ${diff.label}`;
@@ -172,7 +180,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
         <div class="hint-head"><small>${icons.bulb} Definition</small><button class="link-btn js-reveal" data-sfx hidden>Reveal <kbd>${esc(keyLabel(keys.hint))}</kbd></button></div>
         <p class="js-hint">—</p>
       </div>
-      <button class="ability-card js-ability" style="--c:${yourChar.accent}" data-sfx>
+      <button class="ability-card js-ability" data-effect="${yourEffect}" style="--c:${yourChar.accent}" data-sfx>
         <span class="ability-ico"><i></i>${abilityIcon(yourEffect)}</span>
         <span class="ability-text">
           <small class="js-ab-kind"></small>
@@ -212,7 +220,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
         <div class="seat-art">${artHTML(c, 'match')}</div>
         <span class="seat-turn">${icons.bolt} Spelling</span>
         <span class="seat-callout"></span>
-        <span class="seat-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><b>${icons.sword} Marked</b></span>
+        <span class="seat-mark" aria-hidden="true"><i></i><i></i><i></i><i></i><b>${icons.sword} <span class="sm-marked">Marked</span><span class="sm-edged">Double-edged</span></b></span>
         ${isHost && s.kind === 'bot' && el?.dataset.phase === 'lobby' ? `<button class="seat-kick js-kick" data-id="${s.id}" data-sfx aria-label="Remove bot">${icons.x}</button>` : ''}
         <svg class="seat-x" viewBox="0 0 100 100" preserveAspectRatio="none" aria-hidden="true">
           <line x1="12" y1="10" x2="88" y2="90" pathLength="100"/><line x1="88" y1="10" x2="12" y2="90" pathLength="100"/>
@@ -419,7 +427,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
       return;
     }
     if (racing) {
-      hint.textContent = 'Typing race: words get harder as you go, and the eraser speeds up to 150 wpm. Don’t get caught.';
+      hint.textContent = 'Typing race: words get harder as you go, and the eraser keeps speeding up. It surges when someone pulls far ahead. Don’t get caught.';
       return;
     }
     const hidden = yourTurn && (diff.hint === 'none' || (diff.hint === 'on-request' && !hintRevealed));
@@ -443,9 +451,10 @@ export function gameScreen(root: HTMLElement, params: Params) {
     }
     const you = youSeat();
     const chips: string[] = [];
-    if (you.effect === 'fatal-edge') chips.push(`<span class="fx fx--danger">${icons.sword} Double-edged: one wrong letter and you’re out</span>`);
-    else if (markedId === you.id && markedBy)
+    if (markedId === you.id && markedBy)
       chips.push(`<span class="fx fx--danger fx--marked">${icons.sword} Marked by ${esc(markedBy.name)}: one wrong letter and you’re out</span>`);
+    else if (edged.has(you.id))
+      chips.push(`<span class="fx fx--danger fx--marked">${icons.sword} Double-edged: one wrong letter and you’re out${edged.get(you.id) ? ' until your next turn ends' : ''}</span>`);
     if (you.lives === Infinity) chips.push(`<span class="fx">${icons.heart} Can’t be eliminated</span>`);
     else if (you.lives > 0) chips.push(`<span class="fx">${icons.heart} ${you.lives} extra ${you.lives === 1 ? 'life' : 'lives'}</span>`);
     if (yourEffect === 'reveal') chips.push(`<span class="fx">${icons.eye} Letters reveal at half time</span>`);
@@ -472,6 +481,27 @@ export function gameScreen(root: HTMLElement, params: Params) {
       key.textContent = '';
       return;
     }
+    if (yourEffect === 'reveal') {
+      // Little Heart's Voices: letters reveal by themselves, and Tab completes the word
+      const me = youSeat();
+      kind.textContent = 'Active ability';
+      key.innerHTML = `<kbd>${esc(keyLabel(keys.ability))}</kbd>`;
+      if (racing) {
+        card.classList.add('is-cooldown');
+        status.textContent = 'Not used in the typing race';
+      } else if (filling && yourTurnActive) {
+        card.classList.add('is-active');
+        status.textContent = 'Completing the word…';
+      } else if (me.fill > 0) {
+        card.classList.add('is-ready');
+        status.textContent = yourTurnActive ? 'Ready · complete this word' : 'Ready · completes a word on your turn';
+      } else {
+        card.classList.add('is-cooldown');
+        status.textContent = `Recharging · ${me.fillProgress}/${FILL_RECHARGE} words spelled yourself`;
+        charge.style.setProperty('--p', String(me.fillProgress / FILL_RECHARGE));
+      }
+      return;
+    }
     if (fx.kind === 'passive') {
       card.classList.add('is-passive');
       kind.textContent = 'Passive ability';
@@ -493,6 +523,9 @@ export function gameScreen(root: HTMLElement, params: Params) {
       } else if (markedBy === you && markedId) {
         card.classList.add('is-active');
         status.textContent = `Marked: ${seats.find((x) => x.id === markedId)?.name ?? ''}`;
+      } else if (edged.has(you.id)) {
+        card.classList.add('is-active');
+        status.textContent = 'Double-edged · no slips on your turn';
       } else if (left <= 0) {
         card.classList.add('is-ready');
         status.textContent = 'Ready · mark a random rival';
@@ -541,6 +574,11 @@ export function gameScreen(root: HTMLElement, params: Params) {
       renderAbility();
       return;
     }
+    if (yourEffect === 'reveal') {
+      if (racing || filling || !autoFill || you.fill <= 0) return nudgeAbility();
+      autoFill();
+      return;
+    }
     if (yourEffect !== 'time-freeze' || freezeCharges <= 0) return nudgeAbility();
     if (racing && race && race.isRacer(you.id)) {
       if (race.isFrozen()) return nudgeAbility();
@@ -568,6 +606,8 @@ export function gameScreen(root: HTMLElement, params: Params) {
   let bestStreak = 0;
   let yourTurnActive = false;
   let submit: (() => void) | null = null;
+  /** Mahiru: complete the current word (set while it's your turn). */
+  let autoFill: (() => void) | null = null;
   let replaysLeft = 0;
   let currentWord: Word | null = null;
   let tileState: TileOpts = {};
@@ -605,6 +645,66 @@ export function gameScreen(root: HTMLElement, params: Params) {
     if (isHost) bcast({ t: 'typed', seat: youSeat().id, text: typed });
     else toHost({ t: 'p-typed', text: typed });
   };
+  // ---------- Little Heart's Voices: completing the word (Mahiru) ----------
+  /** The seat whose current word was completed by the ability (it scores, but isn't "spelled"). */
+  let filledSeat: string | null = null;
+  let filling = false;
+  /**
+   * The rest of the word writes itself in her colour: wrong letters dissolve, the missing ones
+   * float down one by one, then a light sweeps across the finished word. `emit` shares each step.
+   */
+  const playFill = async (s: Seat, from: string, word: string, opts: TileOpts, emit: (text: string) => void) => {
+    filling = true;
+    s.fill = 0;
+    s.fillProgress = 0;
+    filledSeat = s.id;
+    const c = characterById(s.characterId);
+    let ok = 0;
+    while (ok < from.length && ok < word.length && from[ok] === word[ok]) ok++;
+    const look: TileOpts = { ...opts, slots: word.length, caret: false, ghosts: undefined };
+    const grace = (upTo: number) => {
+      const tiles = tilesEl.querySelectorAll<HTMLElement>('.tile');
+      for (let j = ok; j < upTo; j++) tiles[j]?.classList.add('tile--grace');
+      return tiles;
+    };
+    tilesEl.style.setProperty('--gc', c.accent);
+    tilesEl.classList.add('is-gracing');
+    callout(s, c.ability.name);
+    if (s.kind === 'you') {
+      if (isHost) bcast({ t: 'callout', seat: s.id, text: c.ability.name, burst: true });
+      else toHost({ t: 'p-fx', text: c.ability.name });
+    } else if (isHost) bcast({ t: 'callout', seat: s.id, text: c.ability.name, burst: true });
+    sfx.ability();
+    ambience.burstAt(c, tilesEl, s.kind === 'you');
+    renderAbility();
+    // wrong letters dissolve first
+    if (from.length > ok) {
+      renderTiles(from, look);
+      tilesEl.querySelectorAll<HTMLElement>('.tile').forEach((t, j) => j >= ok && t.classList.add('tile--fade'));
+      await wait(240);
+    }
+    let text = word.slice(0, ok);
+    renderTiles(text, look);
+    emit(text);
+    const step = Math.max(55, Math.min(95, 560 / Math.max(1, word.length - ok)));
+    for (let i = ok; i < word.length && !dead; i++) {
+      await wait(step);
+      text = word.slice(0, i + 1);
+      renderTiles(text, look);
+      grace(text.length)[i]?.classList.add('is-landing');
+      sfx.grace(i - ok);
+      emit(text);
+    }
+    // the finished word glows and a light sweeps across it
+    grace(text.length);
+    tilesEl.classList.add('is-graced');
+    sfx.reveal();
+    await wait(620);
+    tilesEl.classList.remove('is-gracing', 'is-graced');
+    filling = false;
+    return text;
+  };
+
   /** In a room the host can end your turn (e.g. you were too slow to answer): finish without reporting. */
   let endTurnQuietly: (() => void) | null = null;
 
@@ -636,6 +736,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
         t.stop();
         yourTurnActive = false;
         submit = null;
+        autoFill = null;
         fatalFinish = null;
         endTurnQuietly = null;
         el.classList.remove('is-your-turn');
@@ -645,7 +746,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
       };
       // Reveal letters (Mahiru): at half time, show some letters not typed yet
       const onTick = (used: number) => {
-        if (revealed || yourEffect !== 'reveal' || used < 0.5) return;
+        if (revealed || filling || yourEffect !== 'reveal' || used < 0.5) return;
         revealed = true;
         const remaining = Array.from({ length: target.length }, (_, i) => i).filter((i) => i >= typed.length);
         const count = Math.max(1, Math.ceil(remaining.length * Math.min(1, Math.max(0.05, yourPower))));
@@ -659,7 +760,8 @@ export function gameScreen(root: HTMLElement, params: Params) {
         else toHost({ t: 'p-fx', text: yourChar.ability.name });
         abilityUses++;
       };
-      const t = startTimer(seconds, () => finish('timeout'), onTick);
+      // (a word being completed by Little Heart's Voices can't run out of time)
+      const t = startTimer(seconds, () => !filling && finish('timeout'), onTick);
       submit = () => {
         if (!typed) {
           sfx.deny();
@@ -671,10 +773,22 @@ export function gameScreen(root: HTMLElement, params: Params) {
         finish('submit');
       };
       fatalFinish = () => finish('fatal');
+      autoFill = async () => {
+        submit = null;
+        fatalFinish = null;
+        abilityUses++;
+        await playFill(youSeat(), typed, target, tileState, (x) => {
+          typed = x;
+          shareTyped();
+        });
+        if (dead || !yourTurnActive) return;
+        finish('submit');
+      };
       endTurnQuietly = () => {
         t.stop();
         yourTurnActive = false;
         submit = null;
+        autoFill = null;
         fatalFinish = null;
         endTurnQuietly = null;
         el.classList.remove('is-your-turn');
@@ -685,13 +799,13 @@ export function gameScreen(root: HTMLElement, params: Params) {
     });
 
   const typeChars = (chars: string) => {
-    if (!yourTurnActive || !currentWord) return;
+    if (!yourTurnActive || !currentWord || filling) return;
     const clean = chars.toLowerCase().replace(/[^a-z'-]/g, '');
     for (const ch of clean) {
       if (typed.length >= 60) break;
       typed += ch;
       sfx.type();
-      // Fatal edge: you're Akame (double-edged) or marked, so a wrong letter ends your turn now
+      // Fatal edge: you were marked, or your own blade cut back, so a wrong letter ends your turn now
       if (fatalFor(youSeat()) && !isPrefix(currentWord, typed)) {
         renderTiles(typed, tileState);
         shareTyped();
@@ -730,7 +844,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
       race?.handleKey(e);
       return;
     }
-    if (!yourTurnActive) return;
+    if (!yourTurnActive || filling) return;
     if (e.key === 'Enter') {
       e.preventDefault();
       submit?.();
@@ -769,9 +883,16 @@ export function gameScreen(root: HTMLElement, params: Params) {
     let timedOut = false;
     const t = startTimer(timeFor(diff, target, round, S), () => (timedOut = true));
     const attempt = botAttempt(target, diff.botMiss);
+    // A bot holding Little Heart's Voices usually saves a word it's about to miss
+    const useFill = s.effect === 'reveal' && s.fill > 0 && !isCorrect(w, attempt) && Math.random() < 0.75;
+    let upTo = attempt.length;
+    if (useFill) {
+      upTo = 0;
+      while (upTo < attempt.length && attempt[upTo] === target[upTo]) upTo++;
+    }
     await wait(botTiming.think());
     let shown = '';
-    for (const ch of attempt) {
+    for (const ch of attempt.slice(0, upTo)) {
       if (dead || timedOut) break;
       shown += ch;
       renderTiles(shown, opts);
@@ -783,6 +904,12 @@ export function gameScreen(root: HTMLElement, params: Params) {
         return { attempt: shown, reason: 'fatal' };
       }
       await wait(botTiming.letter());
+    }
+    if (useFill && !dead && !timedOut) {
+      await wait(350);
+      await playFill(s, shown, target, opts, (x) => bcast({ t: 'typed', seat: s.id, text: x }));
+      t.stop();
+      return { attempt: target, reason: 'submit' };
     }
     await wait(250);
     t.stop();
@@ -861,6 +988,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
   const eliminate = async (s: Seat) => {
     s.alive = false;
     if (markedId === s.id) clearMark();
+    endEdge(s, true);
     setActive(null);
     seatEl(s)?.classList.add('is-out');
     sfx.eliminate();
@@ -877,12 +1005,27 @@ export function gameScreen(root: HTMLElement, params: Params) {
     markedBy = null;
     if (yourTurnActive) renderEffects(true);
   };
+  /** A turn ended (or the seat is gone): the holder's own blade wears off after their next turn. */
+  const endEdge = (s: Seat, now = false) => {
+    if (!edged.has(s.id)) return;
+    if (edged.get(s.id) && !now) {
+      edged.set(s.id, false);
+      return;
+    }
+    edged.delete(s.id);
+    seatEl(s)?.classList.remove('is-edged');
+    if (s.kind === 'you') {
+      if (yourTurnActive) renderEffects(true);
+      renderAbility();
+    }
+  };
+  const clearEdges = () => seats.forEach((s) => endEdge(s, true));
   /** Solo/host: roll the roulette over the holder's rivals and tell the room where it lands. */
   const markRival = async (holder: Seat) => {
     const pool = seats.filter((x) => x.alive && x !== holder);
     if (!pool.length || marking) return;
     const target = pool[Math.floor(Math.random() * pool.length)];
-    const steps = 10 + pool.length;
+    const steps = 8 + pool.length;
     const start = Math.floor(Math.random() * pool.length);
     bcast({ t: 'mark', holder: holder.id, pool: pool.map((p) => p.id), start, steps, target: target.id });
     await playMark(holder, pool, start, steps, target);
@@ -902,7 +1045,8 @@ export function gameScreen(root: HTMLElement, params: Params) {
       const cur = i === steps - 1 ? target : pool[idx++ % pool.length];
       pool.forEach((p) => seatEl(p)?.classList.toggle('is-roulette', p === cur));
       sfx.tick();
-      await wait(60 + i * i * 2.4);
+      // quick hops that brake into the target (about half as long as it used to be)
+      await wait(45 + i * i * 2);
       if (dead) return;
     }
     pool.forEach((p) => seatEl(p)?.classList.remove('is-roulette'));
@@ -915,6 +1059,9 @@ export function gameScreen(root: HTMLElement, params: Params) {
     markedId = target.id;
     markedBy = holder;
     seatEl(target)?.classList.add('is-marked');
+    // double-edged: the holder is now under it too, until the end of their next turn
+    edged.set(holder.id, turnSeatId === holder.id);
+    seatEl(holder)?.classList.add('is-edged');
     sfx.mark();
     ambience.burstAt(c, seatEl(target), holder.kind === 'you');
     marking = false;
@@ -959,6 +1106,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
     racing = true;
     raceWi.clear();
     clearMark();
+    clearEdges();
     setActive(null);
     narrator.stop();
     activeTimer?.stop();
@@ -977,7 +1125,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
     renderAbility();
     renderEffects(false);
     setStatus('<b>Typing race</b>', `${alive.map((s) => s.name).join(' vs ')}`);
-    await banner(`${holder.name} · ${c.ability.name}`, 'Typing race', 'Type the paragraph. The eraser speeds up to 150 wpm. Don’t get caught.', c.accent);
+    await banner(`${holder.name} · ${c.ability.name}`, 'Typing race', 'Type the paragraph. The eraser keeps speeding up, and surges if anyone pulls far ahead. Don’t get caught.', c.accent);
     if (dead) return null;
 
     const racers: Racer[] = alive.map((s) => ({
@@ -987,7 +1135,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
       // in a room, only the host simulates bots; everyone else moves by network updates
       kind: s.kind === 'you' ? 'you' : s.kind === 'remote' || isGuest ? 'remote' : 'bot',
       wpm: BOT_WPM[diff.id] * (0.9 + Math.random() * 0.2),
-      fatal: s.effect === 'fatal-edge',
+      fatal: fatalFor(s),
     }));
     const r = new Race(racers, {
       nextWord: (i) => words[i % words.length],
@@ -1194,9 +1342,20 @@ export function gameScreen(root: HTMLElement, params: Params) {
    * Used by solo, the host and the other players alike so everyone sees the same thing.
    */
   const applyOutcome = async (s: Seat, w: Word, attempt: string, reason: Outcome['reason'], correct: boolean, timeLeft: number): Promise<'ok' | 'saved' | 'out'> => {
+    const filled = filledSeat === s.id;
+    filledSeat = null;
     if (correct) {
       s.score++;
-      if (s.kind === 'you') {
+      // Little Heart's Voices recharges on words spelled without it
+      if (s.effect === 'reveal' && !filled && s.fill === 0) {
+        s.fillProgress++;
+        if (s.fillProgress >= FILL_RECHARGE) {
+          s.fill = 1;
+          s.fillProgress = 0;
+          if (s.kind === 'you') callout(s, `${yourChar.ability.name} ready`);
+        }
+      }
+      if (s.kind === 'you' && !filled) {
         streak++;
         bestStreak = Math.max(bestStreak, streak);
         if (yourEffect === 'time-freeze' && freezeCharges === 0) {
@@ -1211,7 +1370,8 @@ export function gameScreen(root: HTMLElement, params: Params) {
       }
       renderTiles(attempt, { other: s.kind !== 'you' });
       tilesEl.classList.add('is-ok');
-      setStatus(s.kind === 'you' ? 'Correct' : `<b>${esc(s.name)}</b>`, s.kind === 'you' ? `+1 · streak ${streak}` : 'spelled it correctly');
+      if (filled) setStatus(s.kind === 'you' ? 'Completed' : `<b>${esc(s.name)}</b>`, s.kind === 'you' ? `+1 · ${yourChar.ability.name}` : 'was guided to the answer');
+      else setStatus(s.kind === 'you' ? 'Correct' : `<b>${esc(s.name)}</b>`, s.kind === 'you' ? `+1 · streak ${streak}` : 'spelled it correctly');
       sfx.correct();
       updateStats();
       renderAbility();
@@ -1293,6 +1453,8 @@ export function gameScreen(root: HTMLElement, params: Params) {
       while (!seats[turn].alive) turn = (turn + 1) % seats.length;
       const s = seats[turn];
       setActive(s);
+      turnSeatId = s.id;
+      filledSeat = null;
       clearCorrection();
       const w = deck.next(tier);
       currentWord = w;
@@ -1308,10 +1470,12 @@ export function gameScreen(root: HTMLElement, params: Params) {
       const res = await applyOutcome(s, w, out.attempt, out.reason, correct, out.left ?? 99);
       if (res === 'out' && (await youOut(s))) return;
       // A mark lasts until the marked player's turn ends
+      turnSeatId = null;
       if (markedId === s.id) {
         clearMark();
         bcast({ t: 'mark-clear' });
       }
+      endEdge(s);
       if (dead) return;
       if (checkEnd()) return;
 
@@ -1328,7 +1492,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
         for (const b of seats) {
           if (b.alive && b.kind === 'bot' && b.effect === 'fatal-edge' && round >= b.readyRound && !raceHolder() && Math.random() < 0.65) {
             await markRival(b);
-            await wait(500);
+            await wait(300);
           }
         }
       }
@@ -1711,6 +1875,8 @@ export function gameScreen(root: HTMLElement, params: Params) {
         clearCorrection();
         currentWord = m.word;
         activeSeat = s.id;
+        turnSeatId = s.id;
+        filledSeat = null;
         if (s.kind === 'you') {
           // your turn: your game times it and tells the host how it went
           yourTurn(m.word, m.seconds).then((o) => {
@@ -1724,12 +1890,14 @@ export function gameScreen(root: HTMLElement, params: Params) {
         const s = seatById(m.seat);
         if (!s) return;
         activeSeat = null;
+        turnSeatId = null;
         otherTimer?.stop();
         otherTimer = null;
         if (s.kind === 'you' && yourTurnActive) endTurnQuietly?.();
         const res = await applyOutcome(s, m.word, m.attempt, m.reason, m.correct, s.kind === 'you' ? lastLeft : 99);
         if (res === 'out') await youOut(s);
         if (markedId === s.id) clearMark();
+        endEdge(s);
         return;
       }
       case 'round':

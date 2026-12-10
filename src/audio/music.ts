@@ -1,4 +1,4 @@
-import { audioCtx, masterOut, noiseBuffer, mtof } from './engine';
+import { audioCtx, masterOut, noiseBuffer, mtof, whenAudioAllowed } from './engine';
 
 /**
  * Each character has its own main-menu theme.
@@ -146,8 +146,15 @@ function startFile(c: AudioContext, dest: AudioNode, src: string): Playing {
   const el = new Audio(src);
   el.loop = true;
   el.crossOrigin = 'anonymous';
+  el.preload = 'auto';
   c.createMediaElementSource(el).connect(out);
-  el.play().catch(() => {});
+  let stopped = false;
+  // phones may refuse to start until a tap finishes: try again on the next tap or key
+  const tryPlay = () => {
+    if (!stopped && el.paused) el.play().catch(() => {});
+  };
+  tryPlay();
+  const unlisten = whenAudioAllowed(tryPlay);
   return {
     out,
     stop(fade) {
@@ -155,6 +162,8 @@ function startFile(c: AudioContext, dest: AudioNode, src: string): Playing {
       out.gain.cancelScheduledValues(t);
       out.gain.setValueAtTime(out.gain.value, t);
       out.gain.linearRampToValueAtTime(0, t + fade);
+      stopped = true;
+      unlisten();
       setTimeout(() => {
         el.pause();
         out.disconnect();

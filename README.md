@@ -34,6 +34,14 @@ No account is needed. The link is new every time you press Start and lasts until
 Without cloudflared, friends on the same Wi-Fi can still join with the "Same Wi-Fi" address the launcher shows
 (Windows may ask you to allow Node.js through the firewall the first time).
 
+### Images and loading speed
+Your original character images stay as they are in `public/characters/` (the studio uses them). When the game is
+built, each one also gets two light WebP copies sized for how it's shown (a large one for the menu portrait,
+a small one for cards and seats), usually 30–800 KB instead of 2–5 MB. The game loads those, warms up every
+character's image in the background on the menu, and the server lets browsers keep them, so reloading or
+re-entering Select character doesn't download them again. This is why changing an image needs a **Rebuild**
+before players see it. (The copies are made with `sharp`, installed by `npm install`.)
+
 ### Developing
 ```bash
 npm run dev      # the game with live reload, at http://localhost:5173 (studio at /studio.html)
@@ -165,14 +173,14 @@ Pick the effect in the character studio, or edit it by hand. `power` tunes it:
 
 | effect | kind | what it does | `power` |
 |---|---|---|---|
-| `speed-duel` | passive | When this few players are left (and this character is one), the match becomes a **Typing Race**: everyone types one running paragraph (easy words first, harder further on) while an eraser wipes it from behind, speeding up from 22 to 150 wpm. Whoever gets caught is out. | players left (2) |
+| `speed-duel` | passive | When this few players are left (and this character is one), the match becomes a **Typing Race**: everyone types one running paragraph (easy words first, harder further on) while an eraser wipes it from behind. It starts at 26 wpm and gains 2.2 wpm a second (up to 180), and on top of that it **surges** when the leading racer is far ahead of it: +1 wpm for every letter of lead past 35, up to +120. Whoever gets caught is out. | players left (2) |
 | `extra-life` | passive | A miss costs a life instead of eliminating. In solo, the player can never be eliminated. | extra lives in multiplayer (1) |
 | `time-freeze` | active | Press the ability key (default **Tab**) on your turn to stop the timer. Recharges after 3 correct words. | seconds (4) |
-| `reveal` | passive | At half time, some letters you haven't typed yet appear in their slots. | share revealed (0.35) |
-| `fatal-edge` | active | Press the ability key to mark a random rival: until their turn ends, one wrong letter eliminates them instantly. Double-edged: the holder is *always* under that rule. | rounds to recharge (3) |
+| `reveal` | active | At half time, some letters you haven't typed yet appear in their slots (passive). Press the ability key on your turn to complete the whole word: it scores but doesn't count toward your streak. Recharges after 4 words spelled without it (`FILL_RECHARGE`). | share revealed (0.35) |
+| `fatal-edge` | active | Press the ability key to mark a random rival: until their turn ends, one wrong letter eliminates them instantly. Double-edged: once the mark lands, the holder is under the same rule until the end of their own next turn (only when they use it). The target roulette takes about 1–1.5 s. | rounds to recharge (3) |
 | `none` | – | Cosmetic. | – |
 
-Bots and other players use their characters' abilities too (bots holding Fatal edge mark someone when it's ready). The typing race lives in `src/game/race.ts`; its eraser speed is set in `ERASER` at the top of that file. The code is in `src/game/abilities.ts` and `src/screens/game.ts`.
+Bots and other players use their characters' abilities too (bots holding Fatal edge mark someone when it's ready). The typing race lives in `src/game/race.ts`; its eraser speed and surge are set in `ERASER` at the top of that file. The code is in `src/game/abilities.ts` and `src/screens/game.ts`.
 
 ## Word lists and progression
 
