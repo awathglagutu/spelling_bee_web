@@ -1,3 +1,4 @@
+import { device } from '../../ui/device';
 import { h, $, $$, esc } from '../../core/dom';
 import { store, DEFAULT_SETTINGS, type Settings } from '../../core/store';
 import { DIFFICULTIES, speedFactor, tierFor } from '../../data/difficulties';
@@ -192,7 +193,9 @@ export function openSettingsPanel() {
           </div>
         </div>
         ${row('Background art', 'Blurred character art behind every screen.', toggle('bgArt', s.bgArt))}
-        ${row('Animated portraits', 'Characters with a video come to life in their details window (and on Character select if set). Off shows the still image.', toggle('artVideo', s.artVideo))}
+        ${device.phone
+          ? row('Animated portraits', 'Off on phones, so the game stays smooth. The still image shows instead.', toggle('artVideo', false).replace('<button', '<button disabled'))
+          : row('Animated portraits', 'Characters with a video come to life in their details window (and on Character select if set). Off shows the still image.', toggle('artVideo', s.artVideo))}
       </section>
       <section class="set-group">
         <h3>Effects</h3>

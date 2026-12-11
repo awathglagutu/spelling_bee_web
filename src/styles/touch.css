@@ -1,0 +1,930 @@
+/* =========================================================
+   Phones and tablets (see src/ui/device.ts)
+   Everything here hangs off html.touch / html.compact / html.phone,
+   which a desktop with a mouse never gets: the desktop look is untouched.
+   ========================================================= */
+
+/* ---------- held upright, or too small: a full-screen message instead of the game ---------- */
+.device-gate {
+  display: none;
+}
+html.portrait-block .device-gate,
+html.too-small .device-gate {
+  position: fixed;
+  inset: 0;
+  z-index: 10000;
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  background:
+    repeating-linear-gradient(-62deg, transparent 0 22px, rgba(255, 255, 255, 0.022) 22px 23px),
+    var(--bg);
+  text-align: center;
+}
+.device-gate-in {
+  display: grid;
+  justify-items: center;
+  gap: 22px;
+}
+.device-gate p {
+  display: none;
+  gap: 6px;
+}
+html.portrait-block .device-gate-rotate,
+html.too-small:not(.portrait-block) .device-gate-small {
+  display: grid;
+}
+.device-gate b {
+  font-family: var(--font-display);
+  font-size: 20px;
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+.device-gate span {
+  font-size: 13px;
+  color: var(--muted);
+}
+.device-gate-phone {
+  position: relative;
+  width: 42px;
+  height: 72px;
+  border: 2px solid var(--text);
+  border-radius: 8px;
+  animation: gateTurn 2.4s var(--ease-in-out) infinite;
+}
+.device-gate-phone b {
+  position: absolute;
+  left: 50%;
+  bottom: 6px;
+  width: 10px;
+  height: 2px;
+  margin-left: -5px;
+  background: var(--text);
+}
+html.too-small:not(.portrait-block) .device-gate-phone {
+  display: none;
+}
+@keyframes gateTurn {
+  0%,
+  25% {
+    transform: rotate(0);
+  }
+  55%,
+  100% {
+    transform: rotate(-90deg);
+  }
+}
+html.portrait-block #app,
+html.portrait-block #overlay-root,
+html.too-small #app,
+html.too-small #overlay-root {
+  visibility: hidden;
+}
+
+/* ---------- touch screens ---------- */
+html.touch,
+html.touch body {
+  height: var(--app-h, 100%);
+  touch-action: manipulation; /* no double-tap zoom */
+  -webkit-tap-highlight-color: transparent;
+  overscroll-behavior: none;
+}
+/* key hints mean nothing without a keyboard */
+html.touch .game kbd,
+html.touch .game .enter-hint,
+html.touch .game .ability-key {
+  display: none;
+}
+
+/* ---------- on-screen keyboard ---------- */
+.tkb {
+  --kh: 46px;
+  --kg: 5px;
+  display: grid;
+  gap: var(--kg);
+  align-content: end;
+  min-width: 0;
+  user-select: none;
+  -webkit-user-select: none;
+  -webkit-touch-callout: none;
+  touch-action: none;
+  transition: opacity 0.25s;
+}
+.tkb-row {
+  display: flex;
+  justify-content: center;
+  gap: var(--kg);
+}
+.tkb-k {
+  position: relative;
+  isolation: isolate;
+  flex: 1 1 0;
+  min-width: 0;
+  max-width: 56px;
+  height: var(--kh);
+  display: grid;
+  place-items: center;
+  font-family: var(--font-display);
+  font-size: calc(var(--kh) * 0.42);
+  font-weight: 700;
+  font-style: italic;
+  text-transform: uppercase;
+  color: var(--text);
+}
+.tkb-k::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  transform: skewX(var(--skew-soft));
+  background: rgba(22, 22, 27, 0.88);
+  border: 1px solid var(--line-2);
+  transition: background 0.12s, border-color 0.12s;
+}
+.tkb-k.is-down {
+  color: var(--bg);
+}
+.tkb-k.is-down::before {
+  background: var(--text);
+  border-color: var(--text);
+  transition: none;
+}
+.tkb-k .ico {
+  width: calc(var(--kh) * 0.46);
+  height: calc(var(--kh) * 0.46);
+}
+.tkb-k--wide {
+  flex-grow: 1.6;
+  max-width: 90px;
+}
+.tkb-enter {
+  flex-grow: 2.3;
+  max-width: 130px;
+  gap: 4px;
+  grid-auto-flow: column;
+  font-size: calc(var(--kh) * 0.3);
+  letter-spacing: 0.1em;
+  color: var(--accent-ink);
+}
+.tkb-enter::before {
+  background: var(--accent);
+  border-color: var(--accent-2);
+}
+.tkb-enter.is-down {
+  color: var(--bg);
+}
+/* Space only matters in the typing race */
+.tkb-k--space {
+  display: none;
+  flex-grow: 2.4;
+  max-width: 150px;
+  font-size: calc(var(--kh) * 0.28);
+  letter-spacing: 0.16em;
+  color: var(--muted);
+}
+.game.is-racing .tkb-k--space {
+  display: grid;
+}
+/* only lit while you can type */
+.game:not(.is-your-turn):not(.is-racing) .tkb {
+  opacity: 0.38;
+}
+.game[data-phase='lobby'] .tkb {
+  display: none;
+}
+
+/* Tablets (touch, full layout): the keyboard is its own row under the definition, ability and stats,
+   so the lineup gives up some height */
+html.touch:not(.compact) .game {
+  grid-template-rows: auto minmax(120px, 24vh) minmax(0, 1fr) auto;
+}
+html.touch:not(.compact) .game-bottom .tkb {
+  order: 10;
+  grid-column: 1 / -1;
+  justify-self: center;
+  width: min(720px, 100%);
+}
+/* …held sideways there's room beside it instead: definition | keyboard | ability + stats */
+@media (orientation: landscape) {
+  html.touch:not(.compact) .game {
+    grid-template-rows: auto minmax(120px, 26vh) minmax(0, 1fr) auto;
+  }
+  html.touch:not(.compact) .game-bottom:has(.tkb) .ability-text em {
+    -webkit-line-clamp: 1;
+  }
+  html.touch:not(.compact) .game-bottom:has(.tkb) {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 520px) minmax(0, 1fr);
+    grid-template-rows: auto minmax(0, 1fr);
+    grid-template-areas:
+      'hint kb ab'
+      'hint kb chips';
+    align-items: stretch;
+  }
+  html.touch:not(.compact) .game-bottom .tkb {
+    order: 0;
+    grid-area: kb;
+    width: auto;
+    justify-self: stretch;
+  }
+  html.touch:not(.compact) .game-bottom:has(.tkb) .hint-card {
+    grid-area: hint;
+    overflow: auto;
+  }
+  html.touch:not(.compact) .game-bottom:has(.tkb) .ability-card {
+    grid-area: ab;
+  }
+  html.touch:not(.compact) .game-bottom:has(.tkb) .chips {
+    grid-area: chips;
+    align-self: end;
+  }
+  html.touch:not(.compact) .game-bottom:has(.tkb) .chips .stat-chip {
+    flex: 1;
+    min-width: 0;
+    padding: 8px 12px;
+  }
+}
+
+/* =========================================================
+   COMPACT: phones held sideways
+   Same look as the desktop, scaled down. Smaller than a typical mobile game on purpose,
+   so every screen keeps the desktop layout's character.
+   ========================================================= */
+html.compact {
+  --pad-l: max(14px, env(safe-area-inset-left));
+  --pad-r: max(14px, env(safe-area-inset-right));
+}
+html.compact body {
+  font-size: 12px;
+}
+html.compact .icon-btn {
+  width: 32px;
+  height: 32px;
+  font-size: 14px;
+}
+html.compact .icon-btn--sm {
+  width: 28px;
+  height: 28px;
+  font-size: 13px;
+}
+html.compact kbd {
+  font-size: 9px;
+}
+
+/* ---------- match ---------- */
+html.compact .game {
+  grid-template-rows: auto clamp(48px, 19vh, 92px) minmax(0, 1fr) auto;
+  gap: 6px;
+  padding: 6px var(--pad-r) 8px var(--pad-l);
+}
+html.compact .game-top-left {
+  gap: 6px;
+}
+html.compact .game-mode {
+  font-size: 10px;
+}
+html.compact .game-meta {
+  gap: 6px;
+}
+html.compact .meta-chip {
+  font-size: 8.5px;
+  padding: 2px 7px;
+}
+html.compact .meta-chip b {
+  font-size: 10px;
+}
+html.compact .game-round {
+  margin-left: 2px;
+  font-size: 10px;
+}
+html.compact .game-round b {
+  font-size: 15px;
+  margin-left: 3px;
+}
+
+/* lineup: short cards */
+html.compact .lineup {
+  gap: 7px;
+  padding: 0 6px;
+}
+html.compact .seat-plate {
+  padding: 4px 8px 4px 9px;
+  gap: 4px;
+}
+html.compact .seat-name {
+  gap: 1px;
+}
+html.compact .seat-name-text {
+  font-size: clamp(8px, calc(100cqw / (var(--ch) * 0.7)), 12px);
+}
+html.compact .seat-name small {
+  font-size: 7px;
+  letter-spacing: 0.14em;
+}
+html.compact .seat-name small .ico {
+  width: 9px;
+  height: 9px;
+}
+html.compact .seat-score {
+  font-size: 15px;
+}
+html.compact .seat.is-active {
+  transform: skewX(var(--skew-soft)) translateY(-2px);
+}
+html.compact .seat.is-active .seat-in {
+  box-shadow:
+    0 0 0 1px var(--accent),
+    0 10px 30px -10px var(--accent-glow);
+}
+html.compact .seat-turn {
+  top: 4px;
+  padding: 2px 7px;
+  font-size: 7.5px;
+}
+html.compact .seat-turn .ico {
+  width: 8px;
+  height: 8px;
+}
+html.compact .seat-lives {
+  margin-left: 3px;
+}
+html.compact .seat-callout {
+  font-size: 10px;
+}
+
+/* stage: status, word, timer */
+html.compact .stage {
+  gap: 4px;
+}
+html.compact .stage-status {
+  font-size: 10px;
+  min-height: 13px;
+  gap: 6px;
+}
+html.compact .word-row {
+  grid-template-columns: 32px auto 32px;
+  gap: 12px;
+  min-height: 0;
+}
+html.compact .replay-btn {
+  width: 32px;
+  height: 32px;
+  font-size: 14px;
+}
+html.compact .replay-count {
+  top: -6px;
+  right: -6px;
+  min-width: 14px;
+  height: 14px;
+  font-size: 8.5px;
+  padding: 0 3px;
+}
+html.compact .tiles {
+  --ts: clamp(16px, min(calc(min(64vw, 560px) / var(--len, 6) - 6px), 9.4vh), 36px);
+  gap: 5px;
+  min-width: 120px;
+}
+html.compact .tile {
+  border-bottom-width: 3px;
+}
+html.compact .caret {
+  width: 3px;
+}
+html.compact .tiles-empty {
+  font-size: 22px;
+}
+html.compact .correction {
+  min-height: 0;
+  font-size: 10.5px;
+}
+html.compact .correction b {
+  font-size: 13px;
+}
+html.compact .timer {
+  width: min(560px, 80%);
+  gap: 10px;
+}
+html.compact .timer-track {
+  height: 7px;
+}
+html.compact .timer-num {
+  width: 34px;
+  font-size: 13px;
+}
+html.compact .cd-num {
+  font-size: 56px;
+}
+
+/* bottom: definition | keyboard | ability + stats */
+html.compact .game-bottom {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 440px) minmax(0, 1fr);
+  grid-template-rows: auto minmax(0, 1fr);
+  grid-template-areas:
+    'hint kb ab'
+    'hint kb chips';
+  gap: 6px 10px;
+  align-items: stretch;
+}
+html.compact .game-bottom:not(:has(.tkb)) {
+  grid-template-columns: minmax(0, 1fr) minmax(0, 210px) auto;
+  grid-template-areas: 'hint ab chips';
+}
+html.compact .hint-card {
+  grid-area: hint;
+  min-height: 0;
+  padding: 6px 10px 8px;
+  border-radius: 10px;
+  overflow: auto;
+}
+html.compact .hint-head {
+  margin-bottom: 2px;
+}
+html.compact .hint-head small {
+  font-size: 8px;
+  gap: 4px;
+}
+html.compact .hint-card p {
+  font-size: 11px;
+  line-height: 1.38;
+}
+html.compact .link-btn {
+  font-size: 10px;
+}
+html.compact .tkb {
+  grid-area: kb;
+  --kh: clamp(27px, 9.6vh, 40px);
+  --kg: 4px;
+}
+html.compact .ability-card {
+  grid-area: ab;
+  gap: 7px;
+  padding: 5px 8px 5px 6px;
+  border-radius: 10px;
+}
+html.compact .ability-ico {
+  width: 28px;
+  height: 28px;
+}
+html.compact .ability-ico i {
+  inset: 5px;
+}
+html.compact .ability-ico .ico {
+  width: 12px;
+  height: 12px;
+}
+html.compact .ability-text small {
+  font-size: 7px;
+}
+html.compact .ability-text b {
+  font-size: 11px;
+}
+html.compact .ability-text em {
+  font-size: 9px;
+  -webkit-line-clamp: 1;
+}
+html.compact .chips {
+  grid-area: chips;
+  gap: 5px;
+  align-self: end;
+}
+html.compact .chips .stat-chip {
+  flex: 1;
+  min-width: 0;
+  padding: 4px 8px;
+  border-radius: 10px;
+}
+html.compact .stat-chip small {
+  font-size: 8.5px;
+}
+html.compact .stat-chip b {
+  font-size: 16px;
+}
+
+/* ---------- main menu ---------- */
+html.touch .menu-keys,
+html.touch .player-badge::after {
+  display: none;
+}
+html.compact .menu-port {
+  left: 3vw;
+  width: min(31vw, 320px);
+  opacity: 1;
+}
+html.compact .menu-port-hint {
+  display: none;
+}
+html.compact .topbar {
+  top: 10px;
+  left: var(--pad-l);
+  right: var(--pad-r);
+}
+html.compact .topbar-right {
+  gap: 8px;
+}
+html.compact .player-badge {
+  height: 38px;
+  gap: 8px;
+  padding: 0 14px 0 6px;
+}
+html.compact .badge-avatar {
+  width: 28px;
+  height: 28px;
+}
+html.compact .badge-text b {
+  font-size: 13px;
+  max-width: 130px;
+}
+html.compact .badge-text small {
+  font-size: 9px;
+}
+html.compact .badge-meta {
+  gap: 2px;
+  margin-left: 2px;
+  padding-left: 9px;
+}
+html.compact .badge-lv {
+  font-size: 8.5px;
+  padding: 0 5px;
+}
+html.compact .badge-ach {
+  font-size: 8.5px;
+  gap: 4px;
+}
+html.compact .badge-ach i {
+  width: 6px;
+  height: 6px;
+}
+/* the play cluster keeps its desktop drawing, scaled to the height */
+html.compact .menu-center {
+  left: 30%;
+  top: 30px;
+}
+html.compact .play-cluster {
+  transform: scale(0.6);
+  translate: 0 0;
+  scale: none;
+  margin: -84px -88px; /* hand back the space the scaled cluster no longer uses */
+}
+@media (max-height: 360px) {
+  html.compact .play-cluster {
+    transform: scale(0.52);
+    margin: -100px -105px;
+  }
+}
+/* labels inside the cluster: bigger before scaling so they stay readable */
+html.compact .mp-label {
+  font-size: 15px;
+  bottom: -16px;
+}
+html.compact .play-label {
+  font-size: 17px;
+  top: 296px;
+}
+html.compact .diff-chip-k {
+  font-size: 14px;
+}
+html.compact .char-tag {
+  left: calc(var(--pad-l) + 4px);
+  bottom: 14px;
+  min-width: 0;
+  gap: 1px;
+  padding: 8px 34px 8px 16px;
+}
+html.compact .char-tag::before {
+  border-left-width: 3px;
+}
+html.compact .char-tag small {
+  font-size: 8px;
+}
+html.compact .char-tag-name {
+  gap: 7px;
+}
+html.compact .char-tag-name b {
+  font-size: 19px;
+}
+html.compact .char-tag-name em {
+  font-size: 10px;
+}
+html.compact .char-tag-go {
+  font-size: 10px;
+}
+html.compact .now-playing {
+  left: auto;
+  right: var(--pad-r);
+  bottom: 12px;
+  gap: 8px;
+  padding: 6px 11px;
+  font-size: 11px;
+  border-radius: 9px;
+}
+html.compact .now-playing small {
+  font-size: 9px;
+}
+
+/* ---------- practice runs: the board beside your card ---------- */
+html.compact .lineup--practice {
+  grid-template-columns: minmax(84px, 0.2fr) minmax(0, 1fr);
+  gap: 12px;
+}
+html.compact .pboard {
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+  align-items: end;
+  gap: 18px;
+  padding: 6px 22px 8px 24px;
+}
+/* the run's name is already in the top bar, and its rules in the record */
+html.compact .pboard-head,
+html.compact .pboard-rules {
+  display: none;
+}
+html.compact .pboard-main {
+  gap: 16px;
+}
+html.compact .pboard-main small {
+  font-size: 7.5px;
+  margin-bottom: 1px;
+}
+html.compact .pboard-count b {
+  font-size: 24px;
+}
+html.compact .pboard-acc b,
+html.compact .pboard-lives b {
+  font-size: 15px;
+}
+html.compact .pboard-acc-bar {
+  width: 60px;
+  height: 3px;
+  margin-top: 4px;
+}
+html.compact .pboard-lives span {
+  font-size: 12px;
+}
+html.compact .pboard-sd {
+  font-size: 11px;
+}
+html.compact .ptrack {
+  min-height: 0;
+  max-height: 100%;
+  height: 100%;
+  gap: 3px;
+  padding-bottom: 3px;
+}
+
+/* =========================================================
+   COMPACT: windows (settings, profile, difficulty, multiplayer, results…)
+   Each window keeps its desktop layout: the overlay is laid out as a desktop-sized
+   viewport (560 px tall) and scaled down to the phone's screen (--ov-s, set in device.ts).
+   `scale` (not zoom) so taps, sliders and positions stay exact on every browser.
+   ========================================================= */
+html.compact .overlay {
+  inset: 0 auto auto 0;
+  width: calc(100vw / var(--ov-s, 1));
+  height: calc(var(--app-h, 100vh) / var(--ov-s, 1));
+  scale: var(--ov-s, 1);
+  transform-origin: 0 0;
+}
+/* the narrow-window layouts (responsive.css) don't apply inside a scaled window */
+html.compact .diff-body {
+  grid-template-columns: 250px 36px minmax(0, 330px);
+  align-content: normal;
+  overflow: visible;
+}
+html.compact .diff-vertical {
+  display: block;
+}
+html.compact .diff-panel-skew {
+  clip-path: polygon(0 0, 100% 0, calc(100% - 120px) 100%, 0 100%);
+}
+html.compact .diff-panel::after {
+  display: block;
+}
+html.compact .result-stats {
+  grid-template-columns: repeat(4, 1fr);
+}
+html.compact .mp-step--choose {
+  grid-template-columns: 1fr 1fr;
+}
+html.compact .mp-choice {
+  min-height: 210px;
+}
+html.compact .code-box {
+  width: 60px;
+  height: 74px;
+  font-size: 34px;
+}
+/* blur behind a scaled layer is drawn wrongly by some browsers, and is costly on phones: tint instead */
+html.compact .overlay-backdrop {
+  backdrop-filter: none;
+  background: rgba(5, 5, 8, 0.84);
+}
+html.compact .overlay *,
+html.compact .pr *,
+html.compact .chars * {
+  backdrop-filter: none !important;
+}
+
+/* =========================================================
+   COMPACT: dense screens (character select, practice) use the same
+   desktop-sized layout, scaled to the screen
+   ========================================================= */
+html.compact .chars,
+html.compact .pr {
+  inset: 0 auto auto 0;
+  width: calc(100vw / var(--ov-s, 1));
+  height: calc(var(--app-h, 100vh) / var(--ov-s, 1));
+  scale: var(--ov-s, 1);
+  transform-origin: 0 0;
+}
+/* practice: its column widths follow the (scaled) window, not the phone's real width */
+html.compact .pr {
+  --vw: calc(1vw / var(--ov-s, 1));
+  --x0: calc(2.5 * var(--vw));
+  --pw-list: clamp(270px, calc(27 * var(--vw)), 500px);
+  --pw-open: 150px;
+  --rw-open: clamp(300px, calc(30 * var(--vw)), 380px);
+  --cw: min(960px, calc(100 * var(--vw) - var(--x0) - var(--pw-open) - var(--rw-open) - 56px));
+}
+html.compact .pr:not(.is-open) {
+  --rw: min(860px, calc(100 * var(--vw) - var(--x0) - var(--pw) - 180px));
+  --rl: calc(var(--x0) + var(--pw) + (100 * var(--vw) - var(--x0) - var(--pw) - var(--rw)) / 2);
+}
+/* undo the narrow-window practice layout (practice.css, max-width: 900px) */
+html.compact .pr.is-open .pr-records {
+  opacity: 1;
+  pointer-events: auto;
+}
+html.compact .pr.is-open .pr-link {
+  opacity: 1;
+  pointer-events: auto;
+}
+html.compact .pr-cfg {
+  padding-left: 96px;
+}
+html.compact .pr-tag {
+  display: flex;
+}
+html.compact .pr-dock {
+  width: calc(var(--cw) - 150px);
+}
+html.touch .switch:disabled {
+  opacity: 0.35;
+  cursor: default;
+}
+/* window sizes given in viewport units follow the scaled window too */
+html.compact .profile {
+  width: min(1060px, calc(95vw / var(--ov-s, 1)));
+  height: min(720px, calc(var(--app-h, 100vh) * 0.92 / var(--ov-s, 1)));
+}
+/* undo the narrow-window layouts of the profile and dossier (they're laid out desktop-sized here) */
+html.compact .profile {
+  grid-template-columns: 320px minmax(0, 1fr);
+  grid-template-rows: none;
+}
+html.compact .pf-tiles {
+  grid-template-columns: repeat(3, 1fr);
+}
+html.compact .pf-ach {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+html.compact .ds-grid {
+  grid-template-columns: 1fr 1fr;
+}
+html.compact .game-meta .meta-chip:not(:empty) {
+  display: inline-block;
+}
+
+/* ---------- typing race ---------- */
+html.compact .race {
+  gap: 5px;
+}
+html.compact .race-hud {
+  gap: 12px;
+}
+html.compact .race-count {
+  min-width: 0;
+  gap: 5px;
+}
+html.compact .race-count b {
+  font-size: 18px;
+}
+html.compact .race-count small,
+html.compact .race-stat small,
+html.compact .race-stat em {
+  font-size: 8.5px;
+}
+html.compact .race-stat {
+  gap: 4px;
+}
+html.compact .race-stat b {
+  font-size: 14px;
+}
+html.compact .race-track {
+  height: 18px;
+}
+html.compact .rt-gap {
+  top: -9px;
+  font-size: 8.5px;
+}
+html.compact .race-view {
+  --lh: 1.9em;
+  font-size: 14px;
+}
+html.compact .race-tip {
+  display: none;
+}
+
+/* ---------- the smallest phones (about 667 × 320) ---------- */
+@media (max-height: 350px) {
+  html.compact .game {
+    grid-template-rows: auto clamp(40px, 15vh, 60px) minmax(0, 1fr) auto;
+    gap: 4px;
+    padding-top: 4px;
+    padding-bottom: 6px;
+  }
+  html.compact .stage {
+    gap: 2px;
+  }
+  html.compact .tkb {
+    --kh: clamp(26px, 9vh, 34px);
+  }
+}
+@media (max-width: 760px) {
+  html.compact .game-bottom {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 380px) minmax(0, 1fr);
+    gap: 5px 8px;
+  }
+  html.compact .ability-text em,
+  html.compact .ability-text small {
+    display: none;
+  }
+  html.compact .chips .stat-chip {
+    padding: 3px 5px;
+  }
+  html.compact .stat-chip small {
+    font-size: 7.5px;
+  }
+  html.compact .stat-chip b {
+    font-size: 13px;
+  }
+  html.compact .now-playing {
+    display: none;
+  }
+}
+
+/* ---------- multiplayer room lobby ---------- */
+html.compact .game[data-phase='lobby'] .lobby {
+  min-height: 0;
+  overflow: auto;
+}
+html.compact .lobby-card {
+  gap: 7px;
+  padding: 12px 24px 10px;
+  border-radius: 12px;
+}
+html.compact .lobby-card .eyebrow {
+  font-size: 9px;
+}
+html.compact .room-code {
+  gap: 5px;
+}
+html.compact .room-code span {
+  width: 32px;
+  height: 40px;
+  font-size: 21px;
+}
+html.compact .lobby-status {
+  gap: 9px;
+  font-size: 11px;
+}
+html.compact .lobby-status b {
+  padding: 1px 7px;
+}
+html.compact .lobby .btn {
+  height: 34px;
+  padding: 0 18px;
+  font-size: 12px;
+}
+html.compact .btn--start,
+html.compact .lobby-actions .btn--ghost {
+  height: 36px;
+  padding: 0 24px;
+  font-size: 13px;
+}
+html.compact .lobby-actions .btn--ghost {
+  padding: 0 16px;
+}
+html.compact .lobby-note {
+  font-size: 10px;
+}
+html.compact .lobby-preview {
+  font-size: 9px;
+}
+/* a seat's remove-bot button is always visible on touch (there's no hover) */
+html.touch .seat-kick {
+  opacity: 1;
+}
+html.compact .game[data-phase='lobby'] .game-bottom {
+  display: none;
+}

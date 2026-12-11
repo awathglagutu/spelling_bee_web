@@ -20,7 +20,8 @@ export type HostMsg =
   | { t: 'mark-clear' }
   | { t: 'freeze'; seat: string; seconds: number }
   | { t: 'callout'; seat: string; text: string; burst?: boolean }
-  | { t: 'race-start'; holder: string; racers: string[]; words: string[]; tiers: number[] }
+  /** soft: a racer is on a touch screen, so the eraser is gentler (game/race.ts → touchTune) */
+  | { t: 'race-start'; holder: string; racers: string[]; words: string[]; tiers: number[]; soft?: boolean }
   | { t: 'race-pos'; pos: Record<string, [number, number]> }
   | { t: 'race-hit'; seat: string; survives: boolean; progress: number }
   | { t: 'race-end'; loser: string; why: 'caught' | 'fatal'; scores: Record<string, number> }
@@ -32,6 +33,8 @@ export type PlayerMsg =
   | { t: 'p-done'; attempt: string; reason: Reason; left: number }
   | { t: 'p-ability' }
   | { t: 'p-fx'; text: string }
+  /** Sent when the match starts by a player on a touch screen (gets a little more time per word). */
+  | { t: 'p-touch' }
   | { t: 'p-race-pos'; progress: number; wi: number }
   | { t: 'p-race-hit'; why: 'caught' | 'fatal' };
 

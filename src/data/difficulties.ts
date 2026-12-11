@@ -55,6 +55,14 @@ export function timeFor(d: Difficulty, word: string, round: number, s: Pick<Sett
   return (d.base + word.length * d.perLetter) * speedFactor(round, s);
 }
 
+/**
+ * Extra seconds for a player on a touch screen: tapping letters on the on-screen keyboard is slower
+ * than typing. About 1 s plus 0.15 s per letter, shrinking with the timer as rounds speed up.
+ */
+export function touchBonus(word: string, round: number, s: Pick<Settings, 'progressive' | 'speedRamp'>) {
+  return (1 + word.length * 0.15) * speedFactor(round, s);
+}
+
 /** Speed Typing duel (Alternate Gameplay): the word is shown, so less time. */
 export function speedDuelTime(word: string) {
   return 1.6 + word.length * 0.3;

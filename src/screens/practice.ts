@@ -270,14 +270,18 @@ export function practiceScreen(root: HTMLElement) {
   };
 
   // Cards follow the panel's slant (Phigros-style list): each one shifts by its height on screen.
+  // On phones the whole screen is drawn scaled down: positions measured on screen are divided by it
+  const screenScale = () =>
+    document.documentElement.classList.contains('compact') ? el.getBoundingClientRect().width / (el.offsetWidth || 1) || 1 : 1;
   const followSlant = () => {
     const pr = panel.getBoundingClientRect();
     if (!pr.height) return;
+    const k = screenScale();
     const cy = pr.top + pr.height / 2;
-    el.style.setProperty('--slant-pad', `${Math.ceil((pr.height / 2) * LEAN) + 10}px`);
+    el.style.setProperty('--slant-pad', `${Math.ceil((pr.height / 2 / k) * LEAN) + 10}px`);
     for (const item of [...$$<HTMLElement>(panel, '.pr-follow'), ...$$<HTMLElement>(scroll, '.rc')]) {
       const b = item.getBoundingClientRect();
-      item.style.setProperty('--shift', `${(-(b.top + b.height / 2 - cy) * LEAN).toFixed(1)}px`);
+      item.style.setProperty('--shift', `${((-(b.top + b.height / 2 - cy) / k) * LEAN).toFixed(1)}px`);
     }
     placeLink();
   };
@@ -325,10 +329,11 @@ export function practiceScreen(root: HTMLElement) {
     const er = el.getBoundingClientRect();
     const sr = scroll.getBoundingClientRect();
     const cr = card.getBoundingClientRect();
-    const y = Math.max(sr.top + 20, Math.min(sr.bottom - 20, cr.top + cr.height / 2));
+    const k = screenScale();
+    const y = Math.max(sr.top + 20 * k, Math.min(sr.bottom - 20 * k, cr.top + cr.height / 2));
     // just past the card's right edge (at the card's middle, allowing for its slant)
-    link.style.setProperty('--y', `${y - er.top}px`);
-    link.style.setProperty('--lx', `${cr.right - (cr.height / 2) * LEAN - er.left + 12}px`);
+    link.style.setProperty('--y', `${(y - er.top) / k}px`);
+    link.style.setProperty('--lx', `${(cr.right - (cr.height / 2) * LEAN - er.left) / k + 12}px`);
   };
 
   // ---------- info line ----------

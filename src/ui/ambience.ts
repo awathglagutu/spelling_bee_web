@@ -1,3 +1,4 @@
+import { device } from './device';
 import { music } from '../audio/music';
 import { store } from '../core/store';
 import { reducedMotion } from '../core/dom';
@@ -667,7 +668,7 @@ export class AmbienceEngine {
   }
 
   private resize() {
-    this.dpr = Math.min(1.5, window.devicePixelRatio || 1);
+    this.dpr = Math.min(device.phone ? 1 : 1.5, window.devicePixelRatio || 1);
     this.W = this.box ? this.box.clientWidth : window.innerWidth;
     this.H = this.box ? this.box.clientHeight : window.innerHeight;
     for (const c of [this.back, this.front]) {
@@ -780,7 +781,8 @@ export class AmbienceEngine {
     if (this.ignoreSettings) return { particles: 1, near: true, rays: 1, moments: true };
     const s = store.get().settings.ambience;
     if (reducedMotion() || s === 'off') return { particles: 0, near: false, rays: 0, moments: false };
-    if (s === 'reduced') return { particles: 0.5, near: false, rays: 0.6, moments: false };
+    // phones: "Full" is drawn like "Reduced" (lighter on the GPU and battery)
+    if (s === 'reduced' || device.phone) return { particles: 0.5, near: false, rays: 0.6, moments: false };
     return { particles: 1, near: true, rays: 1, moments: true };
   }
   private applySettings() {
