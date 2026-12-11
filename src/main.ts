@@ -13,6 +13,10 @@ import { charactersScreen } from './screens/characters';
 import { gameScreen } from './screens/game';
 import { practiceScreen } from './screens/practice';
 import { ambience } from './ui/ambience';
+import { initDevice } from './ui/device';
+
+// Phones and tablets: sets the touch / compact classes before any screen is drawn
+initDevice();
 
 register('splash', splashScreen);
 register('menu', menuScreen);
@@ -56,6 +60,7 @@ store.subscribe(applySettings);
 // Hover tick on anything marked as interactive
 let lastHover: Element | null = null;
 document.addEventListener('pointerover', (e) => {
+  if (e.pointerType === 'touch') return; // a tap isn't a hover
   const el = (e.target as Element).closest('[data-sfx]:not(:disabled)');
   if (el && el !== lastHover) sfx.hover();
   lastHover = el;

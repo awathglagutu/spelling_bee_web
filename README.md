@@ -68,6 +68,26 @@ npm run build    # type-check and build dist/
 
 Space, ? and Tab can be changed in Settings → Controls.
 
+## Phones and tablets
+
+The game also runs on phones held sideways and on tablets. A computer with a mouse never sees any of this:
+everything is switched on by two classes that `src/ui/device.ts` puts on `<html>` only on touch screens.
+
+- **On-screen keyboard** (match, practice and the typing race) instead of the phone's own keyboard, which would
+  cover half the screen and could suggest the spelling. Keys react on touch, Backspace repeats while held,
+  and a Space key appears during the typing race. A physical keyboard still works alongside it.
+- **Compact layout** on phones held sideways: the match and menu are redrawn smaller; windows (settings,
+  profile, difficulty, multiplayer, results), Character select and Practice keep their desktop layout,
+  scaled to fit the screen.
+- **Fair timing:** touch players get about 1 s + 0.15 s per letter extra per word (shrinking as rounds speed up),
+  and the typing race's eraser is gentler when a racer is on touch. In rooms the host applies it.
+- **Phones:** animated portraits are off (they stutter), background effects are lighter, and the first tap goes
+  full screen and stays sideways where the browser allows it (Android; iPhones keep the browser bars).
+- **Limits:** held upright, a phone shows "Turn your phone sideways"; under 600 × 300 the game shows
+  "Screen too small". Studio and the launcher are for computers.
+
+To preview on a computer, add `?compact=1&touch=1` to the address (and make the window about 844 × 390).
+
 ## How multiplayer works
 
 - `server/game-server.mjs` serves the built game and runs rooms over a WebSocket (`/ws`): one-time codes,

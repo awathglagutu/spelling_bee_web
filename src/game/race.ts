@@ -57,6 +57,14 @@ export const ERASER = {
   surgeEase: 1.5,
 };
 
+/**
+ * The eraser when a racer plays on a touch screen (on-screen keyboard): it starts slower and
+ * speeds up more gently, since tapping letters is slower than typing.
+ */
+export function touchTune(t: typeof ERASER): typeof ERASER {
+  return { ...t, startWpm: Math.round(t.startWpm * 0.8), accel: t.accel * 0.75, maxWpm: t.maxWpm * 0.85 };
+}
+
 interface RacerState {
   r: Racer;
   progress: number; // correct characters from the start of the paragraph

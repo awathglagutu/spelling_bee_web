@@ -1,5 +1,6 @@
 import { store } from '../core/store';
 import { reducedMotion } from '../core/dom';
+import { device } from './device';
 
 /**
  * Character videos (animated portraits).
@@ -10,12 +11,13 @@ import { reducedMotion } from '../core/dom';
  * framing. It stays invisible until it is actually playing, then fades in, so there's never a blank or
  * black frame; if it can't load it's removed and the still image simply stays.
  *
- * Videos only play when the "Animated portraits" setting is on and motion isn't reduced, and they pause
+ * Videos only play when the "Animated portraits" setting is on, motion isn't reduced and it isn't a phone
+ * (they stutter there), and they pause
  * while the browser tab is hidden.
  */
 
 /** Whether character videos may play right now. */
-export const artVideoAllowed = () => store.get().settings.artVideo && !reducedMotion();
+export const artVideoAllowed = () => store.get().settings.artVideo && !reducedMotion() && !device.phone;
 
 const live = new Set<HTMLVideoElement>();
 

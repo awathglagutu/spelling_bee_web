@@ -1,6 +1,7 @@
 import { portraitSVG } from './portrait';
 import { imageSrc, type ImageSize } from './images';
 import type { Character, FrameName } from '../data/character-schema';
+import { device } from './device';
 
 /**
  * Draws a character's image inside one of the four frames (menu, select,
@@ -26,7 +27,8 @@ export function artHTML(
   const inner = src
     ? `<img class="art-img" src="${src.replace(/"/g, '&quot;')}" alt="" draggable="false">`
     : portraitSVG(c.placeholder, { locked: c.locked, className: 'art-img' });
-  const vsrc = opts.video && c.video && !c.locked ? (opts.videoBust ? `${c.video}?v=${opts.videoBust}` : c.video) : '';
+  // phones never get the looping videos (they stutter there, and cost data): the still image shows
+  const vsrc = opts.video && c.video && !c.locked && !device.phone ? (opts.videoBust ? `${c.video}?v=${opts.videoBust}` : c.video) : '';
   const vid = vsrc
     ? `<video class="art-img art-vid" src="${vsrc.replace(/"/g, '&quot;')}" muted loop playsinline disablepictureinpicture preload="${opts.video === 'lazy' ? 'none' : 'auto'}" aria-hidden="true" tabindex="-1"></video>`
     : '';

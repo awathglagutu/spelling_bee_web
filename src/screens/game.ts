@@ -3,7 +3,7 @@ import { ambience } from '../ui/ambience';
 import { h, $, $$, esc, shuffle } from '../core/dom';
 import { store } from '../core/store';
 import { PLAYABLE, characterById } from '../data/characters';
-import { DIFFICULTIES, TIER_IDS, difficultyById, timeFor, speedFactor, tierFor, tierIndex } from '../data/difficulties';
+import { DIFFICULTIES, TIER_IDS, difficultyById, timeFor, touchBonus, speedFactor, tierFor, tierIndex } from '../data/difficulties';
 import { WordDeck, isCorrect, isPrefix, definitionFor, type Word } from '../data/words';
 import { artHTML } from '../ui/art';
 import { fitNameHTML } from '../ui/fit';
@@ -17,10 +17,12 @@ import { EFFECTS, FREEZE_RECHARGE, FILL_RECHARGE, effectPower, type EffectId } f
 import { checkAchievements } from '../game/achievements';
 import { createRoom, configFrom, type Room, type MatchConfig } from '../net/room';
 import type { HostMsg, PlayerMsg } from '../net/protocol';
-import { Race, ERASER, type Racer } from '../game/race';
+import { Race, ERASER, touchTune, type Racer } from '../game/race';
 import { PracticeDeck, secondsFor, tierOfWord, estimateLevel, newId, type PracticeRecord, type PracticeResult } from '../game/practice';
 import { keyLabel } from './panels/settings';
 import { reopenPractice } from './practice';
+import { device } from '../ui/device';
+import { createTouchKeys } from '../ui/touch-keys';
 
 type Mode = 'solo' | 'host' | 'guest' | 'practice';
 
@@ -43,6 +45,8 @@ interface Seat {
   lives: number;
   effect: EffectId;
   power: number;
+  /** Plays on a touch screen (on-screen keyboard): gets a little extra time per word. */
+  touch?: boolean;
   /** Akame: round when Fatal edge is ready again. */
   readyRound: number;
   /** Mahiru: word completions ready (0 or 1), and correct words towards the next one. */
@@ -112,7 +116,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
     const power = effectPower(c.ability);
     // Extra lives: can't be eliminated in solo; otherwise `power` extra lives
     const lives = effect === 'extra-life' ? (mode === 'solo' && base.kind === 'you' ? Infinity : Math.max(0, Math.round(power))) : 0;
-    return { ...base, alive: true, score: 0, lives, effect, power, readyRound: 1, fill: effect === 'reveal' ? 1 : 0, fillProgress: 0 };
+    return { ...base, touch: base.kind === 'you' && device.touch, alive: true, score: 0, lives, effect, power, readyRound: 1, fill: effect === 'reveal' ? 1 : 0, fillProgress: 0 };
   };
 
   let seats: Seat[] = [];
@@ -257,6 +261,17 @@ export function gameScreen(root: HTMLElement, params: Params) {
   }
   const tilesEl = $(el, '.js-tiles');
   const ghost = $<HTMLInputElement>(el, '.ghost-input');
+  // Touch screens: an on-screen keyboard instead of the phone's own (which would cover the match)
+  const touchKeys = device.touch ? createTouchKeys() : null;
+  if (touchKeys) {
+    $(el, '.game-bottom').insertBefore(touchKeys.el, $(el, '.js-ability'));
+    ghost.readOnly = true;
+    ghost.inputMode = 'none';
+  }
+  /** Typing goes through the hidden input with a physical keyboard; never on touch (no phone keyboard). */
+  const focusGhost = () => {
+    if (!touchKeys) ghost.focus({ preventScroll: true });
+  };
   const fill = $(el, '.js-fill');
   const num = $(el, '.js-num');
 
@@ -948,7 +963,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
       updateReplay();
       narrator.sayWord(w);
       ghost.value = '';
-      ghost.focus({ preventScroll: true });
+      focusGhost();
 
       const seconds = hostSeconds ?? timeFor(diff, target, round, S);
       const finish = (reason: Outcome['reason']) => {
@@ -1076,9 +1091,9 @@ export function gameScreen(root: HTMLElement, params: Params) {
     ghost.value = '';
   });
   ghost.addEventListener('blur', () => {
-    if ((yourTurnActive || racing) && !hasOverlay()) setTimeout(() => ghost.focus({ preventScroll: true }), 0);
+    if ((yourTurnActive || racing) && !hasOverlay()) setTimeout(focusGhost, 0);
   });
-  $(el, '.stage').addEventListener('pointerdown', () => (yourTurnActive || racing) && ghost.focus({ preventScroll: true }));
+  $(el, '.stage').addEventListener('pointerdown', () => (yourTurnActive || racing) && focusGhost());
 
   const onKey = (e: KeyboardEvent) => {
     if (hasOverlay()) return;
@@ -1420,7 +1435,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
       earlyRaceEnd = null;
     }
     $(el, '.js-race').replaceChildren(r.el);
-    if (racers.some((x) => x.kind === 'you')) ghost.focus({ preventScroll: true });
+    if (racers.some((x) => x.kind === 'you')) focusGhost();
     // positions: the host shares everyone's, a player shares their own
     const sync = net
       ? window.setInterval(() => {
@@ -1467,8 +1482,10 @@ export function gameScreen(root: HTMLElement, params: Params) {
     const tierOf = (i: number) => Math.min(TIER_IDS.length - 1, Math.floor(i / RACE_WORDS_PER_TIER));
     const words = Array.from({ length: 900 }, (_, i) => raceDeck.next(tierOf(i)).word);
     const tiers = words.map((_, i) => tierOf(i));
-    bcast({ t: 'race-start', holder: holder.id, racers: alive.map((s) => s.id), words, tiers });
-    const loser = await playRace(holder, alive, words, tiers);
+    // a racer on a touch screen gets a gentler eraser (for everyone in the race, so it stays one race)
+    const soft = alive.some((s) => s.touch);
+    bcast({ t: 'race-start', holder: holder.id, racers: alive.map((s) => s.id), words, tiers, soft });
+    const loser = await playRace(holder, alive, words, tiers, soft ? touchTune(ERASER) : ERASER);
     if (!loser || dead) return true;
     await eliminate(loser);
     if (await youOut(loser)) return true;
@@ -1728,7 +1745,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
       await wait(450);
       if (dead) return;
 
-      const seconds = timeFor(diff, w.word, round, S);
+      const seconds = timeFor(diff, w.word, round, S) + (s.touch ? touchBonus(w.word, round, S) : 0);
       bcast({ t: 'turn', seat: s.id, word: w, round, tier, seconds });
       const out = s.kind === 'you' ? await yourTurn(w, seconds) : s.kind === 'bot' ? await otherTurn(s, w) : await remoteTurn(s, w, seconds);
       if (dead) return;
@@ -1836,7 +1853,8 @@ export function gameScreen(root: HTMLElement, params: Params) {
       await wait(450);
       if (dead) return;
       const t0 = performance.now();
-      const out = await yourTurn(w, secondsFor(P!, w.word.length, n) ?? Infinity);
+      const base = secondsFor(P!, w.word.length, n);
+      const out = await yourTurn(w, base === null ? Infinity : base + (device.touch ? touchBonus(w.word, 1, S) : 0));
       if (dead) return;
       const correct = out.reason !== 'fatal' && isCorrect(w, out.attempt);
       const guided = guidedWord;
@@ -1864,7 +1882,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
     const tiers = words.map((_, i) => tierOf(i));
     const tune = { ...ERASER, startWpm: { gentle: 18, normal: 26, fierce: 40 }[a.raceStart], surgeMax: a.raceSurge ? ERASER.surgeMax : 0 };
     matchLive = true;
-    const loser = await playRace(youSeat(), [youSeat()], words, tiers, tune);
+    const loser = await playRace(youSeat(), [youSeat()], words, tiers, device.touch ? touchTune(tune) : tune);
     if (!loser || dead) return;
     raceWords = words;
     finishPractice('out');
@@ -2158,7 +2176,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
       onClose: () => {
         timerPaused = false;
         race?.setPaused(false);
-        if (yourTurnActive) ghost.focus({ preventScroll: true });
+        if (yourTurnActive) focusGhost();
       },
     });
     m.addEventListener('click', (e) => {
@@ -2288,6 +2306,9 @@ export function gameScreen(root: HTMLElement, params: Params) {
           }
         }
         break;
+      case 'p-touch':
+        s.touch = true;
+        break;
       case 'p-race-hit':
         race?.remoteHit(from, m.why);
         break;
@@ -2380,6 +2401,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
     switch (m.t) {
       case 'countdown':
         el.dataset.phase = 'play';
+        if (device.touch) toHost({ t: 'p-touch' }); // the host gives touch players a little more time
         updateStats();
         updateMeta();
         renderAbility();
@@ -2443,7 +2465,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
         const holder = seatById(m.holder);
         const alive = m.racers.map(seatById).filter((x): x is Seat => !!x);
         if (!holder || alive.length < 2) return;
-        const loser = await playRace(holder, alive, m.words, m.tiers);
+        const loser = await playRace(holder, alive, m.words, m.tiers, m.soft ? touchTune(ERASER) : ERASER);
         if (!loser || dead) return;
         await eliminate(loser);
         await youOut(loser);
@@ -2539,6 +2561,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
     activeTimer?.stop();
     timeouts.forEach(clearTimeout);
     window.removeEventListener('keydown', onKey);
+    touchKeys?.destroy();
     narrator.stop();
     room?.leave();
     music.duck(false);

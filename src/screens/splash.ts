@@ -7,6 +7,7 @@ import { sfx } from '../audio/sfx';
 import { characterById } from '../data/characters';
 import { themeTrack } from '../audio/presets';
 import { ambience } from '../ui/ambience';
+import { enterGameScreen } from '../ui/device';
 
 /** Title screen. The first tap also unlocks audio (a browser requirement). */
 export function splashScreen(root: HTMLElement) {
@@ -32,6 +33,7 @@ export function splashScreen(root: HTMLElement) {
     if (started) return;
     started = true;
     unlock();
+    enterGameScreen();
     sfx.confirm();
     const p = store.get();
     setLevels(p.settings.volume);
