@@ -6,6 +6,7 @@ import { EFFECTS, FREEZE_RECHARGE, FILL_RECHARGE, effectPower } from '../../game
 import { ERASER } from '../../game/race';
 import { openOverlay } from '../../ui/overlay';
 import { artHTML } from '../../ui/art';
+import { bindArtVideos, playArtVideo } from '../../ui/video';
 import { fitNameHTML } from '../../ui/fit';
 import { icons, abilityIcon } from '../../ui/icons';
 import { sfx } from '../../audio/sfx';
@@ -97,7 +98,7 @@ export function openDossier(portEl: HTMLElement) {
   const el = h(`
   <div class="dossier" style="--c:${c.accent};--s:${s}px" role="dialog" aria-label="${esc(c.name)} — ability">
     <div class="menu-port dossier-port" style="left:${portLeft}px;width:${portW}px">
-      <div class="menu-art">${artHTML(c, 'menu')}</div>
+      <div class="menu-art">${artHTML(c, 'menu', { video: true })}</div>
       <span class="menu-rim"></span>
     </div>
     <div class="dossier-panel" style="left:${panelLeft}px;width:${panelW}px">
@@ -147,6 +148,17 @@ export function openDossier(portEl: HTMLElement) {
   </div>`);
 
   const o = openOverlay(el, { className: 'overlay--dossier' });
+  // The still portrait comes to life: once the panel has unfolded and the video can play, it starts from
+  // its first frame and crossfades in over the still (see .dossier-port .art-vid)
+  const vid = el.querySelector<HTMLVideoElement>('video.art-vid');
+  if (vid) {
+    bindArtVideos(el, 'manual');
+    let ready = vid.readyState >= 3;
+    let opened = false;
+    const start = () => ready && opened && vid.isConnected && playArtVideo(vid);
+    if (!ready) vid.addEventListener('canplay', () => ((ready = true), start()), { once: true });
+    setTimeout(() => ((opened = true), start()), 450);
+  }
   // Clicking the open space (not the panel) closes it
   el.addEventListener('click', (e) => {
     const t = e.target as Element;

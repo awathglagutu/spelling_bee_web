@@ -192,6 +192,7 @@ export function openSettingsPanel() {
           </div>
         </div>
         ${row('Background art', 'Blurred character art behind every screen.', toggle('bgArt', s.bgArt))}
+        ${row('Animated portraits', 'Characters with a video come to life in their details window (and on Character select if set). Off shows the still image.', toggle('artVideo', s.artVideo))}
       </section>
       <section class="set-group">
         <h3>Effects</h3>
@@ -246,7 +247,7 @@ export function openSettingsPanel() {
         audio: { volume: { ...d.volume }, voiceName: d.voiceName, voiceRate: d.voiceRate },
         gameplay: { progressive: d.progressive, speedRamp: d.speedRamp, roundsPerTier: d.roundsPerTier, countdown: d.countdown, charg: d.charg },
         controls: { keys: { ...d.keys } },
-        display: { visualizer: d.visualizer, bgArt: d.bgArt, ambience: d.ambience, bursts: d.bursts, reduceMotion: d.reduceMotion, keyHints: d.keyHints },
+        display: { visualizer: d.visualizer, bgArt: d.bgArt, artVideo: d.artVideo, ambience: d.ambience, bursts: d.bursts, reduceMotion: d.reduceMotion, keyHints: d.keyHints },
       };
       set(resets[tab]);
       showTab(tab, false);

@@ -11,6 +11,7 @@ import '../styles/ambience.css';
 import './studio.css';
 import { h, $, $$, esc } from '../core/dom';
 import { artHTML } from '../ui/art';
+import { bindArtVideos } from '../ui/video';
 import { icons } from '../ui/icons';
 import {
   normalizeCharacter,
@@ -51,7 +52,7 @@ interface PreviewDef {
   plate?: boolean;
 }
 const PREVIEWS: Record<FrameName, PreviewDef[]> = {
-  menu: [{ w: 214, h: 376, skew: -8, inset: '-12%', label: 'Full-height panel on the main menu' }],
+  menu: [{ w: 214, h: 376, skew: -8, inset: '-12%', label: 'Main menu · hover to see the details-window animation' }],
   select: [
     { w: 132, h: 330, skew: -8, inset: '-20%', label: 'Normal', state: 'dim', plate: true },
     { w: 198, h: 330, skew: -8, inset: '-20%', label: 'Hovered / selected', state: 'bright', plate: true },
@@ -74,7 +75,9 @@ let chars: Character[] = [];
 let savedJSON = '';
 let cur = 0;
 let frame: FrameName = 'menu';
-let files: { images: string[]; audio: string[] } = { images: [], audio: [] };
+let files: { images: string[]; audio: string[]; videos: string[] } = { images: [], audio: [], videos: [] };
+/** Keep the main-menu preview's animation playing (otherwise it plays while you hover it, like the game's details window). */
+let pvVideo = false;
 const bust: Record<string, string> = {};
 const history: string[] = [];
 let lastEdit = 0;
@@ -168,6 +171,20 @@ app.append(
           ${icons.join}<b>Drop an image here</b><small>or click to choose · PNG with a transparent background works best</small>
         </div>
         <p class="st-hint js-image-info"></p>
+
+        <div class="st-video">
+          <span class="eyebrow">Video <small class="st-opt">optional</small></span>
+          <label class="st-field"><span>Video file</span><select class="st-input js-video"></select></label>
+          <div class="st-drop js-drop-video" tabindex="0">
+            ${icons.join}<b>Drop a looping video here</b><small>MP4 or WebM · plays in the character's details window (tap the main-menu portrait) · export it on the same canvas as the image so it lines up</small>
+          </div>
+          <p class="st-hint js-video-info"></p>
+          <label class="st-check"><input type="checkbox" class="js-video-select" /> <span>Also play on the hovered card in Character select</span></label>
+          <div class="st-row js-video-tools">
+            <button class="btn btn--ghost js-video-pause">Keep playing</button>
+            <button class="btn btn--ghost js-video-loop" title="Jumps to just before the end so you can watch it loop back">Check the loop</button>
+          </div>
+        </div>
       </section>
 
       <section class="st-card">
@@ -243,7 +260,7 @@ app.append(
       </div>
     </section>
   </main>
-  <input type="file" class="js-file" accept="image/*,audio/*" hidden />
+  <input type="file" class="js-file" accept="image/*,audio/*,video/mp4,video/webm" hidden />
   <div class="st-toast js-toast"></div>
 </div>`),
 );
@@ -267,7 +284,7 @@ function renderList() {
     <div class="st-item ${i === cur ? 'is-current' : ''}" data-i="${i}">
       <button class="st-item-main" data-act="pick">
         <span class="st-thumb">${artHTML(c, 'avatar', { cacheBust: bust[c.image] })}</span>
-        <span class="st-item-text"><b>${esc(c.name)}</b><small>${esc(c.id)}${c.locked ? ' · locked' : ''}${c.image ? '' : ' · placeholder'}</small></span>
+        <span class="st-item-text"><b>${esc(c.name)}</b><small>${esc(c.id)}${c.locked ? ' · locked' : ''}${c.image ? '' : ' · placeholder'}${c.video ? ' · video' : ''}</small></span>
       </button>
       <span class="st-item-move">
         <button data-act="up" aria-label="Move up" ${i === 0 ? 'disabled' : ''}>▲</button>
@@ -290,7 +307,7 @@ function renderPreviews() {
             (p) => `
           <figure class="pv pv--${f} ${p.state ? `pv--${p.state}` : ''}" data-frame="${f}">
             <div class="pv-box" style="width:${p.w}px;height:${p.h}px;--pv-skew:${p.skew}deg">
-              <div class="pv-layer" style="inset:0 ${p.inset}">${artHTML(c, f, { cacheBust: bust[c.image] })}</div>
+              <div class="pv-layer" style="inset:0 ${p.inset}">${artHTML(c, f, { cacheBust: bust[c.image], video: f === 'menu' || (f === 'select' && c.videoOnSelect && p.state === 'bright'), videoBust: bust[c.video] })}</div>
               ${f === 'menu' || p.plate ? '<div class="pv-shade"></div>' : ''}
               ${p.plate ? `<div class="pv-plate"><b>${esc(c.name)}</b>${f === 'match' ? '<span>3</span>' : ''}</div>` : ''}
             </div>
@@ -310,6 +327,98 @@ function renderPreviews() {
     const show = () => (info.textContent = img.naturalWidth ? `${c.image} · ${img.naturalWidth} × ${img.naturalHeight}px` : `${c.image} · could not load`);
     img.complete ? show() : img.addEventListener('load', show, { once: true });
     img.addEventListener('error', () => (info.textContent = `${c.image} · file not found`), { once: true });
+  }
+  startPreviewVideos($(root, '.js-previews'));
+  renderVideoInfo();
+}
+
+// ---------- video ----------
+/**
+ * Previews ignore the game's "Animated portraits" setting. The hovered-card preview always plays; the
+ * main-menu preview stays still (like the menu) and crossfades into the animation while you hover it,
+ * the way the details window does, or all the time with "Keep playing".
+ */
+const setPreviewVideo = (v: HTMLVideoElement, on: boolean) => {
+  if (on) v.play().catch(() => {});
+  else {
+    v.pause();
+    v.classList.remove('is-playing');
+  }
+};
+function startPreviewVideos(scope: ParentNode) {
+  bindArtVideos(scope, 'manual');
+  scope.querySelectorAll<HTMLVideoElement>('video.art-vid').forEach((v) => {
+    const menu = v.closest('.pv--menu');
+    setPreviewVideo(v, !menu || pvVideo);
+    if (menu && !menu.hasAttribute('data-hover-bound')) {
+      menu.setAttribute('data-hover-bound', '');
+      menu.addEventListener('pointerenter', () => setPreviewVideo(menu.querySelector('video.art-vid')!, true));
+      menu.addEventListener('pointerleave', () => !pvVideo && setPreviewVideo(menu.querySelector('video.art-vid')!, false));
+    }
+  });
+}
+const ratioText = (w: number, h: number) => {
+  const g = (a: number, b: number): number => (b ? g(b, a % b) : a);
+  const d = g(w, h);
+  const [a, b] = [w / d, h / d];
+  return a <= 32 && b <= 32 ? `${a}:${b}` : (w / h).toFixed(2);
+};
+let videoInfoFor = '';
+function renderVideoInfo() {
+  const c = char();
+  const info = $(root, '.js-video-info');
+  $(root, '.js-video-tools').hidden = !c.video;
+  $<HTMLInputElement>(root, '.js-video-select').checked = c.videoOnSelect;
+  $(root, '.js-video-select').closest('.st-check')!.classList.toggle('is-muted', !c.video);
+  if (!c.video) {
+    info.textContent = 'No video: the still image is used everywhere.';
+    info.classList.remove('is-bad');
+    return;
+  }
+  const v = $<HTMLVideoElement>(root, '.pv--menu video.art-vid');
+  const img = $<HTMLImageElement>(root, '.pv--menu img.art-img');
+  const key = `${c.id}|${c.video}|${bust[c.video] ?? ''}`;
+  videoInfoFor = key;
+  const show = async () => {
+    if (videoInfoFor !== key) return;
+    if (!v || !v.videoWidth) {
+      info.textContent = `${c.video} · could not load (export as MP4 / H.264 or WebM)`;
+      info.classList.add('is-bad');
+      return;
+    }
+    let size = '';
+    try {
+      const r = await fetch(c.video, { method: 'HEAD' });
+      const n = Number(r.headers.get('content-length'));
+      if (n) size = ` · ${(n / 1024 / 1024).toFixed(1)} MB`;
+    } catch {
+      /* size is just a nice-to-have */
+    }
+    if (videoInfoFor !== key) return;
+    let text = `${c.video.split('/').pop()} · ${v.videoWidth} × ${v.videoHeight}px · ${v.duration.toFixed(1)} s loop${size}`;
+    let warn = false;
+    if (img?.naturalWidth) {
+      const ri = img.naturalWidth / img.naturalHeight;
+      const rv = v.videoWidth / v.videoHeight;
+      if (Math.abs(ri - rv) / ri > 0.02) {
+        warn = true;
+        text += ` · ⚠ not the same shape as the image (${ratioText(v.videoWidth, v.videoHeight)} vs ${ratioText(img.naturalWidth, img.naturalHeight)}), so it won't sit exactly where the still does`;
+      }
+    }
+    if (size && parseFloat(size.slice(3)) > 25) {
+      warn = true;
+      text += ' · heavy for a menu loop: a few seconds at 1080p is usually under 10 MB';
+    }
+    info.textContent = text;
+    info.classList.toggle('is-bad', warn);
+  };
+  info.textContent = `${c.video} · loading…`;
+  info.classList.remove('is-bad');
+  if (!v) return;
+  if (v.readyState >= 1) show();
+  else {
+    v.addEventListener('loadedmetadata', show, { once: true });
+    v.addEventListener('error', show, { once: true });
   }
 }
 
@@ -350,6 +459,7 @@ function optionList(paths: string[], current: string, emptyLabel: string) {
 function renderDetails() {
   const c = char();
   $<HTMLSelectElement>(root, '.js-image').innerHTML = optionList(files.images, c.image, 'Placeholder drawing');
+  $<HTMLSelectElement>(root, '.js-video').innerHTML = optionList(files.videos ?? [], c.video, 'No video (still image)');
   $<HTMLSelectElement>(root, '.js-music').innerHTML = optionList(files.audio, c.theme.music, 'Generated tune');
   $<HTMLSelectElement>(root, '.js-gen').value = c.theme.generated;
   $(root, '.js-gen-wrap').classList.toggle('is-muted', !!c.theme.music);
@@ -442,10 +552,11 @@ function updateStatus() {
 async function loadFiles() {
   try {
     const r = await fetch(`/__studio/files?id=${encodeURIComponent(char().id)}`);
-    files = r.ok ? await r.json() : { images: [], audio: [] };
+    files = r.ok ? await r.json() : { images: [], audio: [], videos: [] };
   } catch {
-    files = { images: [], audio: [] };
+    files = { images: [], audio: [], videos: [] };
   }
+  files.videos ??= [];
 }
 
 async function renderAll() {
@@ -705,6 +816,36 @@ $<HTMLSelectElement>(root, '.js-image').addEventListener('change', (e) => {
   renderAmbience();
   updateStatus();
 });
+$<HTMLSelectElement>(root, '.js-video').addEventListener('change', (e) => {
+  beginEdit();
+  char().video = (e.target as HTMLSelectElement).value;
+  renderList();
+  renderPreviews();
+  renderAmbience();
+  updateStatus();
+});
+$<HTMLInputElement>(root, '.js-video-select').addEventListener('change', (e) => {
+  beginEdit();
+  char().videoOnSelect = (e.target as HTMLInputElement).checked;
+  renderPreviews();
+  updateStatus();
+});
+$(root, '.js-video-pause').addEventListener('click', (e) => {
+  pvVideo = !pvVideo;
+  (e.currentTarget as HTMLElement).textContent = pvVideo ? 'Show the still' : 'Keep playing';
+  $$<HTMLVideoElement>(root, '.pv--menu video.art-vid').forEach((v) => setPreviewVideo(v, pvVideo));
+});
+$(root, '.js-video-loop').addEventListener('click', () => {
+  const vids = $$<HTMLVideoElement>(root, 'video.art-vid').filter((v) => v.duration > 0);
+  if (!vids.length) return toast('The video hasn’t loaded yet', true);
+  vids.forEach((v) => {
+    v.currentTime = Math.max(0, v.duration - 1.5);
+    v.play().catch(() => {});
+  });
+  pvVideo = true;
+  $(root, '.js-video-pause').textContent = 'Show the still';
+  toast('Jumped to 1.5 s before the end: watch it loop back to the start');
+});
 $<HTMLSelectElement>(root, '.js-music').addEventListener('change', (e) => {
   beginEdit();
   char().theme.music = (e.target as HTMLSelectElement).value;
@@ -733,7 +874,10 @@ const fileInput = $<HTMLInputElement>(root, '.js-file');
 async function upload(file: File) {
   const isImage = file.type.startsWith('image/') || /\.(png|jpe?g|webp|gif|avif|svg)$/i.test(file.name);
   const isAudio = file.type.startsWith('audio/') || /\.(mp3|ogg|wav|m4a|aac|flac)$/i.test(file.name);
-  if (!isImage && !isAudio) return toast('Only image or music files', true);
+  const isVideo = /\.(mp4|webm|m4v)$/i.test(file.name);
+  if (!isVideo && (file.type.startsWith('video/') || /\.(mov|avi|mkv|wmv)$/i.test(file.name)))
+    return toast('Videos need to be MP4 (H.264) or WebM: re-export it in one of those', true);
+  if (!isImage && !isAudio && !isVideo) return toast('Only image, video or music files', true);
   const c = char();
   toast(`Uploading ${file.name}…`);
   try {
@@ -742,14 +886,21 @@ async function upload(file: File) {
     if (!r.ok) throw new Error(res.error);
     beginEdit();
     bust[res.path] = String(Date.now());
-    if (isImage) c.image = res.path;
+    if (isVideo) c.video = res.path;
+    else if (isImage) c.image = res.path;
     else c.theme.music = res.path;
     await loadFiles();
     renderList();
     renderPreviews();
     renderDetails();
     updateStatus();
-    toast(`Saved ${res.path.split('/').pop()} to public/characters/${c.id}/`);
+    const mb = file.size / 1024 / 1024;
+    toast(
+      isVideo && mb > 25
+        ? `Saved ${res.path.split('/').pop()} (${mb.toFixed(0)} MB, heavy for a menu loop: try a shorter or 1080p export)`
+        : `Saved ${res.path.split('/').pop()} to public/characters/${c.id}/`,
+      isVideo && mb > 25,
+    );
   } catch (err) {
     toast(`Upload failed: ${(err as Error).message}`, true);
   }
@@ -757,11 +908,12 @@ async function upload(file: File) {
 
 for (const [sel, kind] of [
   ['.js-drop-image', 'image'],
+  ['.js-drop-video', 'video'],
   ['.js-drop-music', 'audio'],
 ] as const) {
   const zone = $(root, sel);
   zone.addEventListener('click', () => {
-    fileInput.accept = kind === 'image' ? 'image/*' : 'audio/*';
+    fileInput.accept = kind === 'image' ? 'image/*' : kind === 'video' ? 'video/mp4,video/webm,.mp4,.webm,.m4v' : 'audio/*';
     fileInput.click();
   });
   zone.addEventListener('keydown', (e) => (e.key === 'Enter' || e.key === ' ') && zone.click());

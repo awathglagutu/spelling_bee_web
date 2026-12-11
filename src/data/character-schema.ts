@@ -41,6 +41,13 @@ export interface Character {
   accent: string;
   /** e.g. "/characters/rin/art.png". Empty = generated placeholder drawing. */
   image: string;
+  /**
+   * Optional looping video (e.g. "/characters/rin/idle.mp4") played over the image on the main menu,
+   * with the same framing. Empty = the still image only. Export it on the same canvas as the image.
+   */
+  video: string;
+  /** Also play the video on this character's card while it's hovered or selected in Character select. */
+  videoOnSelect: boolean;
   frames: Record<FrameName, Framing>;
   theme: {
     /** Song title shown in the menu. */
@@ -181,6 +188,8 @@ export function normalizeCharacter(raw: Partial<Character> & { id: string }): Ch
     locked: !!raw.locked,
     accent: /^#[0-9a-f]{6}$/i.test(raw.accent ?? '') ? raw.accent! : DEFAULT_ACCENT,
     image: raw.image ?? '',
+    video: typeof raw.video === 'string' ? raw.video : '',
+    videoOnSelect: !!raw.videoOnSelect,
     frames,
     theme: {
       title: raw.theme?.title ?? '—',

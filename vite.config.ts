@@ -6,7 +6,7 @@ import crypto from 'node:crypto';
 /**
  * Character studio back-end (development only).
  * Lets /studio.html list, upload and save character files on your computer:
- *   public/characters/<id>/   images and music for each character
+ *   public/characters/<id>/   images, videos and music for each character
  *   src/data/characters.json  names, framing, themes (a backup is kept as characters.backup.json)
  * None of this is included in `npm run build`.
  */
@@ -17,6 +17,7 @@ function characterStudio(): Plugin {
   const charsDir = path.join(root, 'public/characters');
   const IMAGE = /\.(png|jpe?g|webp|gif|avif|svg)$/i;
   const AUDIO = /\.(mp3|ogg|wav|m4a|aac|flac)$/i;
+  const VIDEO = /\.(mp4|webm|m4v)$/i;
   const validId = (id: string | null) => !!id && /^[a-z0-9][a-z0-9-]{0,31}$/.test(id);
   const cleanName = (n: string) =>
     path
@@ -68,15 +69,16 @@ function characterStudio(): Plugin {
             return send(200, {
               images: files.filter((f) => IMAGE.test(f)).map(toPath),
               audio: files.filter((f) => AUDIO.test(f)).map(toPath),
+              videos: files.filter((f) => VIDEO.test(f)).map(toPath),
             });
           }
 
-          // Upload an image or music file into public/characters/<id>/
+          // Upload an image, video or music file into public/characters/<id>/
           if (req.method === 'POST' && url.pathname === '/upload') {
             const name = cleanName(url.searchParams.get('name') ?? '');
             if (!validId(id)) return send(400, { error: 'Bad character id' });
-            if (!name || !(IMAGE.test(name) || AUDIO.test(name))) return send(400, { error: 'Only image or audio files' });
-            const body = await readBody(req, 60 * 1024 * 1024);
+            if (!name || !(IMAGE.test(name) || AUDIO.test(name) || VIDEO.test(name))) return send(400, { error: 'Only image, video (MP4 / WebM) or audio files' });
+            const body = await readBody(req, (VIDEO.test(name) ? 300 : 60) * 1024 * 1024);
             const dir = path.join(charsDir, id!);
             fs.mkdirSync(dir, { recursive: true });
             fs.writeFileSync(path.join(dir, name), body);
@@ -175,7 +177,9 @@ function characterImages(): Plugin {
       }
       if (images.length) this.info?.(`character images: ${Object.keys(out).length} shrunk, ${(saved / 1e6).toFixed(1)} MB lighter`);
       // turn the placeholders into real asset URLs
-      return `export default ${JSON.stringify(out).replace(/"__FILE_(\w+)__"/g, 'import.meta.ROLLUP_FILE_URL_$1')};`;
+      // (reference ids can contain "$", so match anything up to the closing "__", and use a function so
+      // "$" in the id isn't read as a replacement pattern)
+      return `export default ${JSON.stringify(out).replace(/"__FILE_([^"]+?)__"/g, (_, ref: string) => `import.meta.ROLLUP_FILE_URL_${ref}`)};`;
     },
   };
 }

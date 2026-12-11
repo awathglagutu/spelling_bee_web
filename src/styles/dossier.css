@@ -18,6 +18,17 @@
   box-shadow: 0 0 18px var(--accent), 0 0 80px var(--accent-glow);
 }
 
+/* the still comes to life: the animation dissolves in over it (soft focus pulling sharp) */
+.dossier-port .menu-art .art-vid {
+  filter: blur(8px) brightness(1.12);
+  transition:
+    opacity 1.3s var(--ease-out),
+    filter 1.6s var(--ease-out);
+}
+.dossier-port .menu-art .art-vid.is-playing {
+  filter: none;
+}
+
 /* the panel unfolds from the portrait's slanted edge */
 .dossier-panel {
   position: absolute;

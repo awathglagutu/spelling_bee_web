@@ -19,6 +19,8 @@ export interface Settings {
   reduceMotion: 'system' | 'on' | 'off';
   visualizer: 'bars' | 'wave' | 'off';
   bgArt: boolean;
+  /** Play characters' looping videos (where they have one) instead of only the still image. */
+  artVideo: boolean;
   keyHints: boolean;
   /** Character atmosphere (particles, god rays, rare moments). 'off' keeps only the still colour wash and light. */
   ambience: 'full' | 'reduced' | 'off';
@@ -82,6 +84,7 @@ export const DEFAULT_SETTINGS: Settings = {
   reduceMotion: 'system',
   visualizer: 'bars',
   bgArt: true,
+  artVideo: true,
   keyHints: true,
   ambience: 'full',
   bursts: 'all',

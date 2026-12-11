@@ -3,6 +3,7 @@ import { h, $, $$ } from '../core/dom';
 import { store } from '../core/store';
 import { CHARACTERS, characterById, type Character } from '../data/characters';
 import { artHTML } from '../ui/art';
+import { bindArtVideos, playArtVideo, pauseArtVideo } from '../ui/video';
 import { fitNameHTML } from '../ui/fit';
 import { EFFECTS } from '../game/abilities';
 import { keyLabel } from './panels/settings';
@@ -30,7 +31,7 @@ export function charactersScreen(root: HTMLElement) {
           (c, i) => `
           <button class="char-card ${c.locked ? 'is-locked' : ''}" data-id="${c.id}" data-sfx style="--i:${i}" aria-label="${c.locked ? 'Locked character' : c.name}">
             <span class="char-card-in">
-              <span class="char-card-art">${artHTML(c, 'select')}</span>
+              <span class="char-card-art">${artHTML(c, 'select', { video: c.videoOnSelect ? 'lazy' : false })}</span>
               <span class="char-card-num">${String(i + 1).padStart(2, '0')}</span>
               ${c.locked ? `<span class="char-card-lock">${icons.lock}</span>` : ''}
               <span class="char-card-label">
@@ -85,9 +86,21 @@ export function charactersScreen(root: HTMLElement) {
     el.classList.toggle('info-locked', !!c.locked);
   };
 
+  // Animated cards (characters with "also play on Character select"): only the hovered card plays,
+  // or the selected one when nothing is hovered
+  bindArtVideos(el, 'manual');
+  const syncCardVideos = () => {
+    const on = $(el, '.char-card.is-focus') ?? $(el, '.char-card.is-selected');
+    $$(el, '.char-card').forEach((card) => {
+      const v = card.querySelector<HTMLVideoElement>('video.art-vid');
+      if (v) card === on ? playArtVideo(v) : pauseArtVideo(v);
+    });
+  };
+
   const markSelected = () => {
     const id = store.get().characterId;
     $$(el, '.char-card').forEach((card) => card.classList.toggle('is-selected', card.dataset.id === id));
+    syncCardVideos();
   };
 
   const selected = characterById(store.get().characterId);
@@ -105,6 +118,7 @@ export function charactersScreen(root: HTMLElement) {
     if (!card || card.dataset.id === focusId) return;
     focusId = card.dataset.id!;
     $$(el, '.char-card').forEach((c) => c.classList.toggle('is-focus', c === card));
+    syncCardVideos();
     const c = CHARACTERS.find((c) => c.id === card.dataset.id)!;
     showInfo(c);
     previewAmbience(c);
@@ -114,6 +128,7 @@ export function charactersScreen(root: HTMLElement) {
   rail.addEventListener('pointerleave', () => {
     focusId = '';
     $$(el, '.char-card').forEach((c) => c.classList.remove('is-focus'));
+    syncCardVideos();
     showInfo(characterById(store.get().characterId));
     previewAmbience(null);
   });

@@ -124,6 +124,14 @@ The easy way to edit them is the **character studio**. Run `npm run dev` and ope
 3. Line it up in each of the four frames (main menu, character select, match lineup, profile badge):
    drag to move, scroll to zoom, arrow keys to nudge (Shift for bigger steps), `+`/`-` to zoom, `Ctrl+Z` to undo.
    The sliders show exact numbers; "Copy framing from" reuses one frame's framing as a starting point.
+   Optional: drop a looping **video** (MP4 or WebM) into the **Video** box under the image. It plays in the character's
+   **details window** (tap the main-menu portrait), using the main-menu framing: the still shows first and the
+   animation dissolves in over it once the window has opened. The main menu itself always shows the still image.
+   In the studio, hover the Main menu preview to see the animation (or press **Keep playing**). Export it on the same canvas as the image so it lines up (the studio warns if the
+   shape differs). Tick "Also play on the hovered card" to animate that character's card in Character select too.
+   **Check the loop** jumps to just before the end so you can watch the seam. Keep it short: a few seconds at
+   1080p is usually under 10 MB. Players can turn videos off in Settings → Display → **Animated portraits**
+   (they also stay still when motion is reduced).
 4. In **Theme**, set the accent colour, the song title, and drop a music file (or pick a generated tune).
    **Preview** plays it.
 5. Press **Save** (`Ctrl+S`), then reload the game tab to see it.

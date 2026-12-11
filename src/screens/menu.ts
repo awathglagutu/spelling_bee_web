@@ -4,6 +4,7 @@ import { store } from '../core/store';
 import { characterById } from '../data/characters';
 import { difficultyById } from '../data/difficulties';
 import { artHTML } from '../ui/art';
+import { warmArtVideo } from '../ui/video';
 import { icons } from '../ui/icons';
 import { hasOverlay } from '../ui/overlay';
 import { music } from '../audio/music';
@@ -185,7 +186,11 @@ export function menuScreen(root: HTMLElement) {
 
   // ---------- portrait: hover tilt + parallax ----------
   const port = $(el, '.menu-port');
+  // the animation lives in the details window: start loading it as soon as the pointer (or focus) arrives
+  const warm = () => warmArtVideo(characterById(store.get().characterId).video);
+  port.addEventListener('focus', warm);
   port.addEventListener('pointerenter', () => {
+    warm();
     port.classList.remove('is-hover');
     void port.offsetWidth;
     port.classList.add('is-hover');
