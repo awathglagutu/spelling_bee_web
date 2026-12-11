@@ -41,6 +41,13 @@ export interface Character {
   accent: string;
   /** e.g. "/characters/rin/art.png". Empty = generated placeholder drawing. */
   image: string;
+  /**
+   * Optional looping video (e.g. "/characters/rin/idle.mp4") played over the image on the main menu,
+   * with the same framing. Empty = the still image only. Export it on the same canvas as the image.
+   */
+  video: string;
+  /** Also play the video on this character's card while it's hovered or selected in Character select. */
+  videoOnSelect: boolean;
   frames: Record<FrameName, Framing>;
   theme: {
     /** Song title shown in the menu. */
@@ -181,6 +188,8 @@ export function normalizeCharacter(raw: Partial<Character> & { id: string }): Ch
     locked: !!raw.locked,
     accent: /^#[0-9a-f]{6}$/i.test(raw.accent ?? '') ? raw.accent! : DEFAULT_ACCENT,
     image: raw.image ?? '',
+    video: typeof raw.video === 'string' ? raw.video : '',
+    videoOnSelect: !!raw.videoOnSelect,
     frames,
     theme: {
       title: raw.theme?.title ?? '—',
@@ -200,5 +209,23 @@ export function normalizeCharacter(raw: Partial<Character> & { id: string }): Ch
 
 /** Set the UI highlight colour (the lighter tint and glow are derived in CSS). */
 export function applyAccent(color: string) {
-  document.documentElement.style.setProperty('--accent', color || DEFAULT_ACCENT);
+  const c = color || DEFAULT_ACCENT;
+  const root = document.documentElement.style;
+  root.setProperty('--accent', c);
+  // text on a solid accent fill: dark on light colours (gold, mint), white on deep ones (blue, red)
+  root.setProperty('--accent-ink', accentIsLight(c) ? '#0b0b0e' : '#ffffff');
+}
+
+/** True when dark text reads better than white on this colour. */
+export function accentIsLight(hex: string) {
+  const m = /^#?([0-9a-f]{6})$/i.exec(hex);
+  if (!m) return false;
+  const n = parseInt(m[1], 16);
+  const lin = (v: number) => {
+    const x = v / 255;
+    return x <= 0.04045 ? x / 12.92 : Math.pow((x + 0.055) / 1.055, 2.4);
+  };
+  const L = 0.2126 * lin((n >> 16) & 255) + 0.7152 * lin((n >> 8) & 255) + 0.0722 * lin(n & 255);
+  // contrast against near-black vs against white; white wins ties (it suits saturated reds)
+  return (L + 0.05) / 0.0545 > (1.05 / (L + 0.05)) * 1.35;
 }

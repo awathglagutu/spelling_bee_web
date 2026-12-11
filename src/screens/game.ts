@@ -17,14 +17,18 @@ import { EFFECTS, FREEZE_RECHARGE, FILL_RECHARGE, effectPower, type EffectId } f
 import { checkAchievements } from '../game/achievements';
 import { createRoom, configFrom, type Room, type MatchConfig } from '../net/room';
 import type { HostMsg, PlayerMsg } from '../net/protocol';
-import { Race, type Racer } from '../game/race';
+import { Race, ERASER, type Racer } from '../game/race';
+import { PracticeDeck, secondsFor, tierOfWord, estimateLevel, newId, type PracticeRecord, type PracticeResult } from '../game/practice';
 import { keyLabel } from './panels/settings';
+import { reopenPractice } from './practice';
 
-type Mode = 'solo' | 'host' | 'guest';
+type Mode = 'solo' | 'host' | 'guest' | 'practice';
 
 interface Params {
   mode: Mode;
   room?: Room;
+  /** Practice: the record whose setup this run uses. */
+  recordId?: string;
 }
 
 interface Seat {
@@ -63,6 +67,19 @@ export function gameScreen(root: HTMLElement, params: Params) {
   const profile = store.get();
   let S = profile.settings;
   let diff = difficultyById(profile.difficulty);
+
+  // ---------- practice: just you, with the record's own words, timer and assists ----------
+  const prec: PracticeRecord | null = mode === 'practice' ? (profile.practice.records.find((r) => r.id === params.recordId) ?? null) : null;
+  const P = prec?.config ?? null;
+  if (mode === 'practice' && !P) {
+    // the record is gone (deleted elsewhere): back to the list
+    setTimeout(() => go('practice'), 1000);
+    return;
+  }
+  if (P) {
+    const top = Math.max(...P.tiers.map((t) => tierIndex(t)));
+    diff = { ...DIFFICULTIES[top], hint: P.hint, replays: P.replays < 0 ? Infinity : P.replays };
+  }
   /** Everyone in a room plays with the host's difficulty and progression settings. */
   const applyConfig = (c: MatchConfig | null | undefined) => {
     if (!c) return;
@@ -108,14 +125,39 @@ export function gameScreen(root: HTMLElement, params: Params) {
     const you = makeSeat({ id: 'me', name: profile.name, characterId: profile.characterId, kind: 'you' });
     // You sit in the middle; the order never changes during the match.
     seats = [...bots.slice(0, 2), you, ...bots.slice(2)];
+  } else if (P) {
+    seats = [makeSeat({ id: 'me', name: profile.name, characterId: profile.characterId, kind: 'you' })];
   } else if (room) {
     seats = fromRoom(room);
   }
   const youSeat = () => seats.find((s) => s.kind === 'you')!;
   const seatById = (id: string | null | undefined) => seats.find((s) => s.id === id);
   const yourChar = characterById(profile.characterId);
-  const yourEffect = yourChar.ability.effect;
-  const yourPower = effectPower(yourChar.ability);
+  /** In practice the ability is off unless the record turns it on, and then uses the record's settings. */
+  const yourEffect: EffectId = P && !P.ability.on ? 'none' : yourChar.ability.effect;
+  const yourPower = P && yourEffect === 'time-freeze' ? P.ability.freezeSec : P && yourEffect === 'reveal' ? P.ability.revealShare : effectPower(yourChar.ability);
+  const freezeRecharge = P ? Math.max(1, P.ability.freezeEvery) : FREEZE_RECHARGE;
+  /** Mahiru: share of the timer that passes before letters appear, and whether the ability key completes words. */
+  const revealAt = P ? P.ability.revealAt : 0.5;
+  const canComplete = !P || P.ability.complete;
+  if (P) {
+    const me = youSeat();
+    me.effect = yourEffect;
+    me.lives = 0; // practice has its own lives (see plives)
+    me.fill = yourEffect === 'reveal' && canComplete ? 1 : 0;
+  }
+  const pdeck = P ? new PracticeDeck(P) : null;
+  /** Every word of the run so far. */
+  const plog: Array<{ w: Word; ok: boolean; again: boolean; attempt: string; secs: number; guided?: boolean }> = [];
+  /** Words spelled without help (guided words don't count toward accuracy). */
+  const cleanOk = () => plog.filter((x) => x.ok && !x.guided).length;
+  /** Misses left before the run ends (Infinity: keep going). */
+  let plives = P?.onMiss === 'lives' ? P.lives : P?.onMiss === 'sudden' ? 1 : Infinity;
+  /** Akame's edge drill: this word fails on one wrong letter. Nene: this word's letters have been shown. */
+  let edgeWord = false;
+  let guidedWord = false;
+  const guiding = !!P && yourEffect === 'extra-life';
+  let inWord = false;
 
   /** Is an alive opponent of `s` holding this effect? */
   // ---------- Fatal edge (Akame) ----------
@@ -127,13 +169,17 @@ export function gameScreen(root: HTMLElement, params: Params) {
   const edged = new Map<string, boolean>();
   /** Whose turn it is right now (null between turns). */
   let turnSeatId: string | null = null;
-  const fatalFor = (s: Seat) => edged.has(s.id) || markedId === s.id;
+  const fatalFor = (s: Seat) => edged.has(s.id) || markedId === s.id || (edgeWord && s.kind === 'you');
 
   // ---------- DOM ----------
-  const modeLabel = mode === 'solo' ? `Solo · <b>${diff.label}</b> Lv.${diff.level}` : `Room <b>${room?.code ?? ''}</b> · ${diff.label}`;
+  const modeLabel = P
+    ? `<span class="mode-tag">${icons.target}Practice</span><b class="mode-name">${esc(prec!.name)}</b>`
+    : mode === 'solo'
+      ? `Solo · <b>${diff.label}</b> Lv.${diff.level}`
+      : `Room <b>${room?.code ?? ''}</b> · ${diff.label}`;
 
   const el = h(`
-  <div class="game" data-phase="${mode === 'solo' ? 'play' : 'lobby'}">
+  <div class="game ${P ? 'game--practice' : ''}" data-phase="${mode === 'solo' || P ? 'play' : 'lobby'}">
     <header class="game-top reveal-down">
       <div class="game-top-left">
         <button class="icon-btn js-exit" data-sfx aria-label="Leave match">${icons.exit}</button>
@@ -202,6 +248,13 @@ export function gameScreen(root: HTMLElement, params: Params) {
   root.append(el);
 
   const lineup = $(el, '.lineup');
+  if (P) {
+    // practice names its counters differently: words instead of rounds, accuracy instead of players alive
+    $(el, '.game-round').innerHTML = `Word <b class="js-round">–</b><em class="js-rtotal"></em>`;
+    const smalls = $$(el, '.stat-chip small');
+    smalls[0].textContent = 'Correct';
+    smalls[2].textContent = 'Accuracy';
+  }
   const tilesEl = $(el, '.js-tiles');
   const ghost = $<HTMLInputElement>(el, '.ghost-input');
   const fill = $(el, '.js-fill');
@@ -236,7 +289,98 @@ export function gameScreen(root: HTMLElement, params: Params) {
     </div>`;
   };
 
+  /** The rules of this run, as small chips on the board. */
+  const ruleChips = () => {
+    if (!P) return '';
+    const out: string[] = [];
+    if (yourEffect === 'speed-duel') {
+      const a = P.ability;
+      out.push(`${icons.bolt} Typing race`, `Words: ${a.raceTier < 0 ? 'climb' : DIFFICULTIES[a.raceTier].label}`, `${a.raceStart} eraser`, a.raceSurge ? 'Surge on' : 'No surge');
+    } else {
+      out.push(P.timer === 'off' ? 'No timer' : P.timer === 'fixed' ? `${P.fixed}s per word` : `${P.base}s + ${P.perLetter}s/letter`);
+      if (P.speedUp && P.timer !== 'off') out.push('Speeding up');
+      out.push(`Hints: ${{ full: 'full', definition: 'definition', 'on-request': 'on request', none: 'none' }[P.hint]}`);
+      if (P.requeue) out.push('Missed words return');
+      if (guiding) out.push(`${icons.heart} Guided letters on Enter`);
+      else if (yourEffect !== 'none') out.push(`${abilityIcon(yourEffect)} ${esc(yourChar.ability.name)}`);
+    }
+    return out.map((t) => `<span>${t}</span>`).join('');
+  };
+  const boardHTML = () => `
+    <div class="pboard">
+      <span class="pboard-bg" aria-hidden="true"></span>
+      <div class="pboard-head">
+        <span class="pboard-tag">${icons.target}<b>Practice</b></span>
+        <b class="pboard-name">${esc(prec!.name)}</b>
+        <span class="pboard-lv">≈ Lv.${estimateLevel(P!, yourChar.ability.effect)}</span>
+      </div>
+      <div class="pboard-main">
+        <div class="pboard-count"><small class="js-pcount-k">Word</small><b><span class="js-pnum">0</span><em class="js-ptotal"></em></b></div>
+        <div class="pboard-acc"><small class="js-pacc-k">Accuracy</small><b class="js-pacc">–</b><i class="pboard-acc-bar"><i class="js-paccbar"></i></i></div>
+        <div class="pboard-lives js-plives"></div>
+      </div>
+      <div class="ptrack js-ptrack" aria-label="Words in this run"></div>
+      <div class="pboard-rules">${ruleChips()}</div>
+    </div>`;
+
+  let boardLogged = 0;
+  /** Words done, the current one, and what's left: one slanted marker each. */
+  const updateBoard = () => {
+    if (!P || !pdeck) return;
+    const board = lineup.querySelector('.pboard');
+    if (!board) return;
+    const you = youSeat();
+    if (yourEffect === 'speed-duel') {
+      // the race: words typed now, against this record's best
+      const best = prec?.best?.correct ?? 0;
+      $(board, '.js-pcount-k').textContent = 'Words typed';
+      $(board, '.js-pnum').textContent = String(you.score);
+      $(board, '.js-ptotal').textContent = '';
+      $(board, '.js-pacc-k').textContent = 'Best run';
+      $(board, '.js-pacc').textContent = best ? `${best} words` : '–';
+      $(board, '.js-paccbar').style.width = best ? `${Math.min(100, (you.score / best) * 100)}%` : '0%';
+      $(board, '.js-ptrack').innerHTML = '';
+      return;
+    }
+    const done = plog.length;
+    const ok = cleanOk();
+    const rem = pdeck.remaining();
+    const planned = done + (inWord ? 1 : 0) + rem;
+    $(board, '.js-pnum').textContent = String(Math.max(pdeck.dealt, 0));
+    $(board, '.js-ptotal').textContent = planned === Infinity ? ' / ∞' : ` / ${planned}`;
+    $(el, '.js-rtotal').textContent = planned === Infinity ? '' : `/${planned}`;
+    const acc = done ? Math.round((ok / done) * 100) : null;
+    $(board, '.js-pacc').textContent = acc === null ? '–' : `${acc}%`;
+    $(board, '.js-paccbar').style.width = `${acc ?? 0}%`;
+    // lives
+    const lv = $(board, '.js-plives');
+    if (P.onMiss === 'lives') lv.innerHTML = `<small>Lives</small><span>${Array.from({ length: P.lives }, (_, i) => `<i class="${i < plives ? '' : 'is-lost'}">${icons.heart}</i>`).join('')}</span>`;
+    else if (P.onMiss === 'sudden') lv.innerHTML = `<small>Sudden death</small><span class="pboard-sd">One miss ends it</span>`;
+    else lv.innerHTML = `<small>Misses</small><b>${plog.filter((x) => !x.ok).length}</b>`;
+    // the track: endless runs show the latest words
+    const fresh = plog.length !== boardLogged;
+    boardLogged = plog.length;
+    // finished words stand as tall as they are long, so the track reads like a waveform of the run
+    const tall = (w: Word) => Math.min(1, 0.32 + w.word.length / 22);
+    const marks = plog.map(
+      (x, i) =>
+        `<i class="pt ${x.guided && x.ok ? 'is-guided' : x.ok ? 'is-ok' : 'is-miss'} ${x.again ? 'is-again' : ''} ${fresh && i === plog.length - 1 ? 'is-last' : ''}" style="--h:${tall(x.w).toFixed(2)}" title="${esc(x.w.word)}"></i>`,
+    );
+    if (inWord) marks.push(`<i class="pt is-now"></i>`);
+    if (rem !== Infinity) for (let i = 0; i < rem; i++) marks.push(`<i class="pt"></i>`);
+    const shown = planned === Infinity ? marks.slice(-48) : marks;
+    const track = $(board, '.js-ptrack');
+    track.style.setProperty('--n', String(Math.max(shown.length, 10)));
+    track.innerHTML = shown.join('');
+  };
+
   const renderLineup = (newIds: string[] = []) => {
+    if (P) {
+      lineup.classList.add('lineup--practice');
+      lineup.innerHTML = seatHTML(youSeat(), true) + boardHTML();
+      updateBoard();
+      return;
+    }
     const inLobby = el.dataset.phase === 'lobby';
     const empty = inLobby ? Math.max(0, (room?.maxPlayers ?? SEATS) - seats.length) : 0;
     lineup.innerHTML =
@@ -258,7 +402,11 @@ export function gameScreen(root: HTMLElement, params: Params) {
     const you = youSeat();
     $(el, '.js-score').textContent = String(you?.score ?? 0);
     $(el, '.js-streak').textContent = String(streak);
-    $(el, '.js-alive').textContent = `${seats.filter((s) => s.alive).length}/${seats.length}`;
+    if (P) {
+      const ok = cleanOk();
+      $(el, '.js-alive').textContent = plog.length ? `${Math.round((ok / plog.length) * 100)}%` : '–';
+      updateBoard();
+    } else $(el, '.js-alive').textContent = `${seats.filter((s) => s.alive).length}/${seats.length}`;
     seats.forEach((s) => {
       const sc = seatEl(s)?.querySelector('.seat-score');
       if (sc) sc.textContent = String(s.score);
@@ -294,6 +442,24 @@ export function gameScreen(root: HTMLElement, params: Params) {
     const d = DIFFICULTIES[tier];
     const tierChip = $(el, '.js-tier');
     tierChip.innerHTML = `Words <b class="tier-text-${tier}">${d.label}</b>`;
+    if (P) {
+      const sp = $(el, '.js-speed');
+      const n = Math.max(1, pdeck?.dealt ?? 1);
+      if (yourEffect === 'speed-duel') {
+        tierChip.innerHTML = '';
+        sp.innerHTML = `<b>Typing race</b>`;
+        return;
+      }
+      sp.innerHTML = racing
+        ? `<b>Typing race</b>`
+        : P.timer === 'off'
+          ? `Timer <b>Off</b>`
+          : P.speedUp
+            ? `Timer <b>${Math.round(Math.max(0.5, 1 - 0.02 * (n - 1)) * 100)}%</b>`
+            : `Timer <b>${P.timer === 'fixed' ? `${P.fixed}s` : `${P.base}s+`}</b>`;
+      sp.classList.toggle('is-hot', P.speedUp && n > 10);
+      return;
+    }
     const f = racing ? null : speedFactor(round, S);
     $(el, '.js-speed').innerHTML = f === null ? `<b>Typing race</b>` : `Timer <b>${Math.round(f * 100)}%</b>`;
     $(el, '.js-speed').classList.toggle('is-hot', f !== null && f < 0.8);
@@ -307,8 +473,10 @@ export function gameScreen(root: HTMLElement, params: Params) {
     caret?: boolean;
     /** Letters shown faintly in empty slots (Speed typing word, revealed letters). */
     ghosts?: Map<number, string>;
-    /** Mark typed letters that don't match the shown word (Speed typing). */
+    /** Mark typed letters that don't match the shown word (Speed typing, guided letters). */
     target?: string;
+    /** Nene's guided letters: the ghosts are the whole word, shown faintly. */
+    guide?: boolean;
   }
   const renderTiles = (text: string, opts: TileOpts = {}) => {
     const len = Math.max(text.length, opts.slots ?? 0, 1);
@@ -323,7 +491,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
         const wrong = opts.target && opts.target[i] !== ch;
         html += `<span class="tile ${wrong ? 'tile--wrong' : ''}">${esc(ch)}</span>`;
       } else if (g) {
-        html += `<span class="tile tile--ghost">${esc(g)}</span>`;
+        html += `<span class="tile tile--ghost ${opts.guide ? `tile--guide ${i === text.length ? 'is-next' : ''}` : ''}" style="--i:${i}">${esc(g)}</span>`;
       } else {
         html += `<span class="tile tile--slot"></span>`;
       }
@@ -341,11 +509,20 @@ export function gameScreen(root: HTMLElement, params: Params) {
     fraction(): number;
     freeze(seconds: number): void;
     frozen(): boolean;
+    /** Back to full time (Nene's guided letters). */
+    refill(): void;
   }
   let activeTimer: TimerCtl | null = null;
   /** In a room: the timer shown while someone else spells (their own game decides when it ends). */
   let otherTimer: TimerCtl | null = null;
-  const startTimer = (seconds: number, onTimeout: () => void, onTick?: (fractionUsed: number) => void): TimerCtl => {
+  /**
+   * `seconds` may be Infinity (practice without a timer): the bar stays full and never runs out;
+   * `ref` is then the length used for time-based effects (letters revealing).
+   */
+  const startTimer = (seconds: number, onTimeout: () => void, onTick?: (fractionUsed: number) => void, ref?: number): TimerCtl => {
+    const untimed = !Number.isFinite(seconds);
+    const base = untimed ? (ref ?? 10) : seconds;
+    el.classList.toggle('is-untimed', untimed);
     let elapsed = 0;
     let frozenLeft = 0;
     let last = performance.now();
@@ -366,16 +543,16 @@ export function gameScreen(root: HTMLElement, params: Params) {
       } else if (!timerPaused) {
         elapsed += dt;
       }
-      const left = Math.max(0, seconds - elapsed);
-      fill.style.transform = `scaleX(${left / seconds})`;
-      num.textContent = frozenLeft > 0 ? `❄ ${frozenLeft.toFixed(1)}` : left > 0 ? left.toFixed(1) : '0.0';
-      const whole = Math.ceil(left);
-      if (left <= 3 && left > 0 && frozenLeft <= 0) {
+      const left = untimed ? Infinity : Math.max(0, seconds - elapsed);
+      fill.style.transform = untimed ? 'scaleX(1)' : `scaleX(${left / seconds})`;
+      num.textContent = frozenLeft > 0 ? `❄ ${frozenLeft.toFixed(1)}` : untimed ? '∞' : left > 0 ? left.toFixed(1) : '0.0';
+      const whole = untimed ? 0 : Math.ceil(left);
+      if (!untimed && left <= 3 && left > 0 && frozenLeft <= 0) {
         el.classList.add('is-danger');
         if (whole < lastWhole) sfx.tick();
       } else el.classList.remove('is-danger');
       lastWhole = whole;
-      onTick?.(elapsed / seconds);
+      onTick?.(elapsed / base);
       if (left <= 0) {
         stopped = true;
         el.classList.remove('is-danger');
@@ -392,14 +569,22 @@ export function gameScreen(root: HTMLElement, params: Params) {
         el.classList.remove('is-danger', 'is-frozen');
         if (activeTimer === ctl) activeTimer = null;
       },
-      left: () => Math.max(0, seconds - elapsed),
-      fraction: () => elapsed / seconds,
+      left: () => (untimed ? Infinity : Math.max(0, seconds - elapsed)),
+      fraction: () => elapsed / base,
       freeze(sec) {
         frozenLeft = sec;
         el.classList.add('is-frozen');
         el.classList.remove('is-danger');
       },
       frozen: () => frozenLeft > 0,
+      refill() {
+        elapsed = 0;
+        lastWhole = Math.ceil(seconds);
+        el.classList.remove('is-danger');
+        fill.classList.remove('is-refill');
+        void fill.offsetWidth;
+        fill.classList.add('is-refill');
+      },
     };
     activeTimer = ctl;
     return ctl;
@@ -451,6 +636,15 @@ export function gameScreen(root: HTMLElement, params: Params) {
     }
     const you = youSeat();
     const chips: string[] = [];
+    if (P) {
+      if (edgeWord) chips.push(`<span class="fx fx--danger fx--marked">${icons.sword} Edge drill: one wrong letter fails this word</span>`);
+      if (P.onMiss === 'sudden') chips.push(`<span class="fx fx--danger">${icons.bolt} Sudden death: one miss ends the run</span>`);
+      else if (P.onMiss === 'lives') chips.push(`<span class="fx">${icons.heart} ${plives} ${plives === 1 ? 'life' : 'lives'} left</span>`);
+      if (guiding) chips.push(`<span class="fx">${icons.heart} ${guidedWord ? 'Follow the letters' : 'Stuck? Press Enter to see the letters'}</span>`);
+      if (yourEffect === 'reveal') chips.push(`<span class="fx">${icons.eye} Letters reveal at ${Math.round(revealAt * 100)}% ${P.timer === 'off' ? 'of a usual timer' : 'of the timer'}</span>`);
+      box.innerHTML = chips.join('');
+      return;
+    }
     if (markedId === you.id && markedBy)
       chips.push(`<span class="fx fx--danger fx--marked">${icons.sword} Marked by ${esc(markedBy.name)}: one wrong letter and you’re out</span>`);
     else if (edged.has(you.id))
@@ -477,8 +671,29 @@ export function gameScreen(root: HTMLElement, params: Params) {
     if (yourEffect === 'none') {
       card.classList.add('is-none');
       kind.textContent = 'Ability';
-      status.textContent = 'Cosmetic character';
+      status.textContent = P && yourChar.ability.effect !== 'none' ? 'Off in this practice' : 'Cosmetic character';
       key.textContent = '';
+      return;
+    }
+    if (yourEffect === 'reveal' && !canComplete) {
+      card.classList.add('is-passive');
+      kind.textContent = 'Practice · passive';
+      status.textContent = `Letters appear at ${Math.round(revealAt * 100)}% of the timer`;
+      key.textContent = '';
+      return;
+    }
+    if (P && yourEffect === 'fatal-edge') {
+      card.classList.add(edgeWord ? 'is-active' : 'is-passive');
+      kind.textContent = 'Practice · edge drill';
+      status.textContent = edgeWord ? 'This word is on the edge: no slips' : P.ability.edgeEvery > 1 ? `Every ${P.ability.edgeEvery}rd word is on the edge` : 'Every word is on the edge';
+      key.textContent = '';
+      return;
+    }
+    if (guiding) {
+      card.classList.add(guidedWord ? 'is-active' : yourTurnActive ? 'is-ready' : 'is-passive');
+      kind.textContent = 'Practice · guided letters';
+      status.textContent = guidedWord ? 'Showing this word’s letters' : 'Stuck? Enter shows the letters';
+      key.innerHTML = '<kbd>Enter</kbd>';
       return;
     }
     if (yourEffect === 'reveal') {
@@ -504,8 +719,8 @@ export function gameScreen(root: HTMLElement, params: Params) {
     }
     if (fx.kind === 'passive') {
       card.classList.add('is-passive');
-      kind.textContent = 'Passive ability';
-      status.textContent = yourChar.ability.desc || fx.summary;
+      kind.textContent = P ? 'Practice · typing race' : 'Passive ability';
+      status.textContent = P ? 'A race on your own: stay ahead of the eraser' : yourChar.ability.desc || fx.summary;
       key.textContent = '';
       return;
     }
@@ -545,8 +760,8 @@ export function gameScreen(root: HTMLElement, params: Params) {
       status.textContent = racing ? `Ready · freezes the eraser ${yourPower}s` : yourTurnActive ? `Ready · freezes the timer ${yourPower}s` : 'Ready · use it on your turn';
     } else {
       card.classList.add('is-cooldown');
-      status.textContent = `Recharging · ${freezeProgress}/${FREEZE_RECHARGE} correct words`;
-      charge.style.setProperty('--p', String(freezeProgress / FREEZE_RECHARGE));
+      status.textContent = `Recharging · ${freezeProgress}/${freezeRecharge} correct words`;
+      charge.style.setProperty('--p', String(freezeProgress / freezeRecharge));
     }
   };
 
@@ -562,6 +777,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
   const useAbility = () => {
     const you = youSeat();
     if (!you?.alive || el.dataset.phase !== 'play') return nudgeAbility();
+    if (P && yourEffect === 'fatal-edge') return nudgeAbility();
     if (yourEffect === 'fatal-edge') {
       if (racing || marking || round < you.readyRound || !matchLive) return nudgeAbility();
       abilityUses++;
@@ -594,8 +810,10 @@ export function gameScreen(root: HTMLElement, params: Params) {
     sfx.freeze();
     ambience.burstAt(yourChar, seatEl(you), true);
     callout(you, yourChar.ability.name);
-    store.updateStats((st) => (st.counters.freezes = (st.counters.freezes ?? 0) + 1));
-    checkAchievements();
+    if (!P) {
+      store.updateStats((st) => (st.counters.freezes = (st.counters.freezes ?? 0) + 1));
+      checkAchievements();
+    }
     renderAbility();
     setTimeout(renderAbility, yourPower * 1000 + 50);
   };
@@ -713,6 +931,8 @@ export function gameScreen(root: HTMLElement, params: Params) {
       typed = '';
       hintRevealed = false;
       yourTurnActive = true;
+      guidedWord = false;
+      tilesEl.classList.remove('is-guided', 'is-guide-in');
       replaysLeft = diff.replays;
       el.classList.add('is-your-turn');
       const target = w.word;
@@ -746,7 +966,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
       };
       // Reveal letters (Mahiru): at half time, show some letters not typed yet
       const onTick = (used: number) => {
-        if (revealed || filling || yourEffect !== 'reveal' || used < 0.5) return;
+        if (revealed || filling || yourEffect !== 'reveal' || used < revealAt) return;
         revealed = true;
         const remaining = Array.from({ length: target.length }, (_, i) => i).filter((i) => i >= typed.length);
         const count = Math.max(1, Math.ceil(remaining.length * Math.min(1, Math.max(0.05, yourPower))));
@@ -761,8 +981,40 @@ export function gameScreen(root: HTMLElement, params: Params) {
         abilityUses++;
       };
       // (a word being completed by Little Heart's Voices can't run out of time)
-      const t = startTimer(seconds, () => !filling && finish('timeout'), onTick);
+      const t = startTimer(seconds, () => !filling && finish('timeout'), onTick, 6 + target.length * 0.5);
+      /**
+       * Nene's guided letters (practice): the letters you got right stay, wrong ones dissolve, and the
+       * rest of the word drifts into its slots faintly in her colour. Type over them. Once per word.
+       */
+      const guide = () => {
+        guidedWord = true;
+        let ok = 0;
+        while (ok < typed.length && ok < target.length && typed[ok] === target[ok]) ok++;
+        const wrong = typed.length > ok;
+        typed = typed.slice(0, ok);
+        shareTyped();
+        const ghosts = new Map<number, string>();
+        for (let i = ok; i < target.length; i++) ghosts.set(i, target[i]);
+        tileState = { ...tileState, slots: target.length, ghosts, target, guide: true, caret: true };
+        tilesEl.style.setProperty('--gc', yourChar.accent);
+        tilesEl.classList.toggle('is-guide-clear', P?.ability.guide === 'clear');
+        tilesEl.classList.add('is-guided', 'is-guide-in');
+        setTimeout(() => tilesEl.classList.remove('is-guide-in'), 1200);
+        renderTiles(typed, tileState);
+        t.refill();
+        sfx.reveal();
+        if (wrong) sfx.erase();
+        callout(youSeat(), yourChar.ability.name);
+        ambience.burstAt(yourChar, tilesEl, true);
+        setStatus('Guided', ok ? `The first ${ok} ${ok === 1 ? 'letter was' : 'letters were'} right · follow the rest` : 'Follow the letters');
+        renderEffects(true);
+        renderAbility();
+      };
       submit = () => {
+        if (guiding && !guidedWord && !isCorrect(w, typed)) {
+          guide();
+          return;
+        }
         if (!typed) {
           sfx.deny();
           tilesEl.classList.remove('is-nudge');
@@ -1102,7 +1354,9 @@ export function gameScreen(root: HTMLElement, params: Params) {
    * Plays a typing race between `alive`. Solo and the host decide every hit; in a room,
    * other players type their own part and wait for the host's call. Resolves with the loser.
    */
-  const playRace = async (holder: Seat, alive: Seat[], words: string[], tiers: number[]): Promise<Seat | null> => {
+  let raceStartedAt = 0;
+  let raceEndedAt = 0;
+  const playRace = async (holder: Seat, alive: Seat[], words: string[], tiers: number[], tune = ERASER): Promise<Seat | null> => {
     racing = true;
     raceWi.clear();
     clearMark();
@@ -1125,7 +1379,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
     renderAbility();
     renderEffects(false);
     setStatus('<b>Typing race</b>', `${alive.map((s) => s.name).join(' vs ')}`);
-    await banner(`${holder.name} · ${c.ability.name}`, 'Typing race', 'Type the paragraph. The eraser keeps speeding up, and surges if anyone pulls far ahead. Don’t get caught.', c.accent);
+    await banner(P ? `Practice · ${c.ability.name}` : `${holder.name} · ${c.ability.name}`, 'Typing race', 'Type the paragraph. The eraser keeps speeding up, and surges if anyone pulls far ahead. Don’t get caught.', c.accent);
     if (dead) return null;
 
     const racers: Racer[] = alive.map((s) => ({
@@ -1158,7 +1412,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
         s.score++;
         updateStats();
       },
-    });
+    }, tune);
     race = r;
     if (earlyRaceEnd) {
       // the host already called it while we were still showing the banner
@@ -1177,7 +1431,9 @@ export function gameScreen(root: HTMLElement, params: Params) {
           }
         }, 100)
       : 0;
+    raceStartedAt = performance.now();
     const res = await r.run();
+    raceEndedAt = performance.now();
     clearInterval(sync);
     if (dead) return null;
     r.destroy();
@@ -1264,6 +1520,16 @@ export function gameScreen(root: HTMLElement, params: Params) {
   // ---------- stats ----------
   const startedAt = Date.now();
   const recordWord = (correct: boolean, w: Word, timeLeft: number) => {
+    if (P) {
+      // practice counts toward your level, but sets no records and unlocks no match achievements
+      store.updateStats((st) => {
+        if (correct) st.wordsCorrect++;
+        else st.wordsMissed++;
+        st.counters.practiceWords = (st.counters.practiceWords ?? 0) + 1;
+      });
+      checkAchievements();
+      return;
+    }
     const events: string[] = [];
     store.updateStats((st) => {
       if (correct) {
@@ -1297,7 +1563,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
       if (mode !== 'solo') st.counters.mpMatches = (st.counters.mpMatches ?? 0) + 1;
       st.history.unshift({
         date: Date.now(),
-        mode,
+        mode: mode === 'practice' ? 'solo' : mode,
         difficulty: diff.id,
         characterId: profile.characterId,
         result,
@@ -1347,7 +1613,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
     if (correct) {
       s.score++;
       // Little Heart's Voices recharges on words spelled without it
-      if (s.effect === 'reveal' && !filled && s.fill === 0) {
+      if (s.effect === 'reveal' && !filled && s.fill === 0 && canComplete) {
         s.fillProgress++;
         if (s.fillProgress >= FILL_RECHARGE) {
           s.fill = 1;
@@ -1360,7 +1626,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
         bestStreak = Math.max(bestStreak, streak);
         if (yourEffect === 'time-freeze' && freezeCharges === 0) {
           freezeProgress++;
-          if (freezeProgress >= FREEZE_RECHARGE) {
+          if (freezeProgress >= freezeRecharge) {
             freezeCharges = 1;
             freezeProgress = 0;
             callout(s, `${yourChar.ability.name} ready`);
@@ -1370,7 +1636,8 @@ export function gameScreen(root: HTMLElement, params: Params) {
       }
       renderTiles(attempt, { other: s.kind !== 'you' });
       tilesEl.classList.add('is-ok');
-      if (filled) setStatus(s.kind === 'you' ? 'Completed' : `<b>${esc(s.name)}</b>`, s.kind === 'you' ? `+1 · ${yourChar.ability.name}` : 'was guided to the answer');
+      if (filled && guiding) setStatus('Guided', '+1 · you followed the letters');
+      else if (filled) setStatus(s.kind === 'you' ? 'Completed' : `<b>${esc(s.name)}</b>`, s.kind === 'you' ? `+1 · ${yourChar.ability.name}` : 'was guided to the answer');
       else setStatus(s.kind === 'you' ? 'Correct' : `<b>${esc(s.name)}</b>`, s.kind === 'you' ? `+1 · streak ${streak}` : 'spelled it correctly');
       sfx.correct();
       updateStats();
@@ -1500,6 +1767,251 @@ export function gameScreen(root: HTMLElement, params: Params) {
     }
   };
 
+  // ---------- practice run ----------
+  /** A missed word in practice. Returns true when it ends the run (lives or sudden death). */
+  const practiceMiss = async (s: Seat, w: Word, attempt: string, reason: Outcome['reason']): Promise<boolean> => {
+    filledSeat = null;
+    if (reason === 'fatal') {
+      callout(s, 'Edge drill');
+      await slash();
+    }
+    renderTiles(attempt, {});
+    tilesEl.classList.add('is-bad');
+    sfx.wrong();
+    if (!attempt) renderTiles('', {});
+    if (P!.showAnswer) showCorrection(w, attempt);
+    streak = 0;
+    missesThisMatch++;
+    recordWord(false, w, 0);
+    pdeck!.missed(w);
+    if (P!.onMiss !== 'continue') plives--;
+    const over = plives <= 0;
+    updateStats();
+    renderEffects(true);
+    if (P!.onMiss === 'lives' && !over) callout(s, `${plives} ${plives === 1 ? 'life' : 'lives'} left`);
+    setStatus(
+      over ? (P!.onMiss === 'sudden' ? 'Sudden death' : 'Out of lives') : reason === 'fatal' ? 'Cut' : reason === 'timeout' ? 'Time' : 'Wrong',
+      over ? 'The run ends here' : !P!.showAnswer ? 'The answer stays hidden' : P!.requeue ? 'It comes back later in the run' : 'On to the next word',
+    );
+    await wait(P!.showAnswer ? 1900 : 1100);
+    if (over && !dead) {
+      seatEl(s)?.classList.add('is-out');
+      sfx.eliminate();
+      await wait(1000);
+    }
+    return over;
+  };
+
+  /** Practice: words one after another from the record's deck, until the run is done. */
+  const runPractice = async () => {
+    el.dataset.phase = 'play';
+    const you = youSeat();
+    updateStats();
+    updateMeta();
+    renderAbility();
+    if (yourEffect === 'speed-duel') return practiceRace();
+    await countdown();
+    if (dead) return;
+    matchLive = true;
+    setActive(you);
+    turnSeatId = you.id;
+    let ended: 'clear' | 'out' = 'clear';
+    while (!dead) {
+      const d = pdeck!.next();
+      if (!d) break;
+      const n = pdeck!.dealt;
+      const w = d.word;
+      currentWord = w;
+      inWord = true;
+      tier = tierOfWord(w);
+      highestTier = Math.max(highestTier, tier);
+      edgeWord = yourEffect === 'fatal-edge' && (n - 1) % Math.max(1, P!.ability.edgeEvery) === 0;
+      seatEl(you)?.classList.toggle('is-edged', edgeWord);
+      $(el, '.js-round').textContent = String(n);
+      clearCorrection();
+      updateMeta();
+      updateBoard();
+      renderAbility();
+      if (d.again) callout(you, 'Again');
+      await wait(450);
+      if (dead) return;
+      const t0 = performance.now();
+      const out = await yourTurn(w, secondsFor(P!, w.word.length, n) ?? Infinity);
+      if (dead) return;
+      const correct = out.reason !== 'fatal' && isCorrect(w, out.attempt);
+      const guided = guidedWord;
+      inWord = false;
+      plog.push({ w, ok: correct, again: d.again, attempt: out.attempt, secs: (performance.now() - t0) / 1000, guided });
+      // a guided word scores, like a completed one, but isn't a clean spelling (no streak, no level)
+      if (correct && guided) filledSeat = you.id;
+      if (correct) await applyOutcome(you, w, out.attempt, out.reason, true, out.left ?? 99);
+      else if (await practiceMiss(you, w, out.attempt, out.reason)) {
+        ended = 'out';
+        break;
+      }
+      updateBoard();
+    }
+    if (!dead) finishPractice(ended);
+  };
+
+  /** Miku's practice: a typing race on your own, with the record's word list and eraser. */
+  const practiceRace = async () => {
+    el.dataset.race = '';
+    const a = P!.ability;
+    const tierOf = (i: number) => (a.raceTier >= 0 ? a.raceTier : Math.min(TIER_IDS.length - 1, Math.floor(i / RACE_WORDS_PER_TIER)));
+    const raceDeck = new WordDeck(false);
+    const words = Array.from({ length: 900 }, (_, i) => raceDeck.next(tierOf(i)).word);
+    const tiers = words.map((_, i) => tierOf(i));
+    const tune = { ...ERASER, startWpm: { gentle: 18, normal: 26, fierce: 40 }[a.raceStart], surgeMax: a.raceSurge ? ERASER.surgeMax : 0 };
+    matchLive = true;
+    const loser = await playRace(youSeat(), [youSeat()], words, tiers, tune);
+    if (!loser || dead) return;
+    raceWords = words;
+    finishPractice('out');
+  };
+  let raceWords: string[] = [];
+
+  let practiceDone = false;
+  /** The run is over (finished, out of lives, or ended early): save it to the record and show how it went. */
+  const finishPractice = (kind: 'clear' | 'out' | 'quit') => {
+    if (practiceDone || !P || !prec) return;
+    practiceDone = true;
+    matchLive = false;
+    activeTimer?.stop();
+    race?.setPaused(true);
+    narrator.stop();
+    setActive(null);
+    const isRace = yourEffect === 'speed-duel';
+    const you = youSeat();
+    const total = isRace ? you.score : plog.length;
+    // the record keeps clean spellings (words spelled with guided letters don't count)
+    const correct = isRace ? you.score : cleanOk();
+    let best = false;
+    if (total > 0) {
+      const res: PracticeResult = { date: Date.now(), correct, total };
+      const rate = (r: PracticeResult) => (isRace ? r.correct : r.correct / Math.max(1, r.total) + r.correct / 1e4);
+      store.set({
+        practice: {
+          ...store.get().practice,
+          records: store.get().practice.records.map((r) => {
+            if (r.id !== prec.id) return r;
+            best = !r.best || rate(res) > rate(r.best);
+            return { ...r, plays: r.plays + 1, last: res, best: best ? res : r.best };
+          }),
+        },
+      });
+      store.updateStats((st) => {
+        st.counters.practiceRuns = (st.counters.practiceRuns ?? 0) + 1;
+        st.playSeconds += (Date.now() - startedAt) / 1000;
+      });
+    }
+    if (kind === 'quit' && total === 0) {
+      reopenPractice(prec.id);
+      go('practice');
+      return;
+    }
+    showPracticeResult(kind, { total, correct, best, isRace, guided: plog.filter((x) => x.guided && x.ok).length });
+  };
+
+  const showPracticeResult = (kind: 'clear' | 'out' | 'quit', r: { total: number; correct: number; best: boolean; isRace: boolean; guided: number }) => {
+    el.classList.add('is-over');
+    const acc = r.total ? Math.round((r.correct / r.total) * 100) : 0;
+    const perfect = kind === 'clear' && r.total > 0 && r.correct === r.total;
+    perfect || (kind === 'clear' && acc >= 70) ? sfx.win() : sfx.lose();
+    // words missed at least once (and whether they were got right later)
+    // (guided words are listed too: they're the ones worth drilling)
+    const missed = new Map<string, { w: Word; attempt: string; later: boolean; guided: boolean }>();
+    for (const x of plog) {
+      const m = missed.get(x.w.word);
+      if (!x.ok || x.guided) missed.set(x.w.word, { w: x.w, attempt: x.attempt, later: false, guided: !!x.guided && x.ok });
+      else if (m) m.later = true;
+    }
+    const misses = [...missed.values()];
+    const avg = plog.length ? plog.reduce((s2, x) => s2 + x.secs, 0) / plog.length : 0;
+    let title = perfect ? 'PERFECT' : kind === 'clear' ? 'CLEAR' : kind === 'out' ? 'OVER' : 'ENDED';
+    let sub = perfect
+      ? 'Every word spelled right.'
+      : kind === 'clear'
+        ? `<b>${r.correct}</b> of ${r.total} spelled right${r.guided ? `, ${r.guided} more with guided letters` : ''}.`
+        : kind === 'out'
+          ? `${P!.onMiss === 'sudden' ? 'Sudden death' : 'Out of lives'} after <b>${r.total}</b> ${r.total === 1 ? 'word' : 'words'}.`
+          : `Ended after <b>${r.total}</b> ${r.total === 1 ? 'word' : 'words'}.`;
+    let stats = `
+      <div><small>Correct</small><b>${r.correct}<em>/${r.total}</em></b></div>
+      <div><small>Accuracy</small><b>${acc}<em>%</em></b></div>
+      <div><small>Best streak</small><b>${bestStreak}</b></div>
+      ${guiding ? `<div><small>Guided</small><b>${r.guided}<em> ${r.guided === 1 ? 'word' : 'words'}</em></b></div>` : `<div><small>Avg. time</small><b>${avg ? avg.toFixed(1) : '–'}<em>s</em></b></div>`}`;
+    if (r.isRace) {
+      const chars = raceWords.slice(0, r.correct).reduce((s2, w) => s2 + w.length + 1, 0);
+      const mins = Math.max(0.05, (raceEndedAt - raceStartedAt - 2400) / 60000);
+      title = 'CAUGHT';
+      sub = `The eraser caught you after <b>${r.correct}</b> ${r.correct === 1 ? 'word' : 'words'}.`;
+      stats = `
+      <div><small>Words</small><b>${r.correct}</b></div>
+      <div><small>Speed</small><b>${Math.round(chars / 5 / mins)}<em> wpm</em></b></div>
+      <div><small>Eraser start</small><b>${{ gentle: 18, normal: 26, fierce: 40 }[P!.ability.raceStart]}<em> wpm</em></b></div>
+      <div><small>Word list</small><b>${P!.ability.raceTier < 0 ? 'Climb' : DIFFICULTIES[P!.ability.raceTier].label}</b></div>`;
+    }
+    const panel = h(`
+      <div class="result result--practice result--${perfect ? 'perfect' : kind}">
+        <div class="result-panel">
+          <span class="result-kicker"><span class="mode-tag">${icons.target}Practice</span>${esc(prec!.name)} · ≈ Lv.${estimateLevel(P!, yourChar.ability.effect)}</span>
+          <h2 class="result-title">${title}</h2>
+          <p class="result-sub">${sub}${r.best && prec!.plays > 0 ? ' <i class="result-best">New best for this record</i>' : ''}</p>
+          <div class="result-stats">${stats}</div>
+          ${
+            misses.length
+              ? `<div class="result-missed">
+                  <small>${guiding ? 'To practice' : 'Missed'} · ${misses.length}</small>
+                  <ul>${misses
+                    .map(
+                      (m) =>
+                        `<li class="${m.later ? 'is-later' : ''} ${m.guided ? 'is-guided' : ''}"><b>${esc(m.w.word)}</b><span>${m.guided ? 'spelled with guided letters' : m.attempt ? `typed “${esc(m.attempt)}”` : 'time ran out'}</span>${m.later ? `<em>${icons.check} got it later</em>` : ''}</li>`,
+                    )
+                    .join('')}</ul>
+                </div>`
+              : ''
+          }
+          <div class="result-actions">
+            <button class="btn btn--ghost js-back" data-sfx>${icons.back} Practice</button>
+            ${misses.length ? `<button class="btn btn--ghost js-drill" data-sfx>${icons.target} Drill ${misses.length === 1 ? 'this word' : `these ${misses.length}`}</button>` : ''}
+          </div>
+          <button class="retry-diamond js-retry" data-sfx aria-label="Run it again"><span>${icons.retry}</span></button>
+        </div>
+      </div>`);
+    resultOverlay = openOverlay(panel, { className: 'overlay--result', dismissable: false, backdrop: false });
+    panel.addEventListener('click', (e) => {
+      const t = e.target as Element;
+      if (t.closest('.js-back')) {
+        sfx.back();
+        reopenPractice(prec!.id);
+        go('practice');
+      } else if (t.closest('.js-retry')) {
+        sfx.confirm();
+        go('game', { mode: 'practice', recordId: prec!.id });
+      } else if (t.closest('.js-drill')) {
+        sfx.confirm();
+        // a new record with just these words, each once (missed ones come back until they stick)
+        const now = Date.now();
+        const d = new Date(now);
+        const rec: PracticeRecord = {
+          id: newId(),
+          name: `Missed words · ${d.getDate()} ${d.toLocaleString('en', { month: 'short' })}`,
+          named: true,
+          pinned: false,
+          created: now,
+          edited: now,
+          plays: 0,
+          image: '',
+          config: { ...structuredClone(P!), words: misses.map((m) => m.w.word), batch: -1, order: 'shuffle', requeue: true, ability: { ...P!.ability, on: P!.ability.on && yourEffect !== 'speed-duel' } },
+        };
+        store.set({ practice: { ...store.get().practice, records: [...store.get().practice.records, rec] } });
+        reopenPractice(rec.id);
+        go('practice');
+      }
+    });
+  };
+
   // ---------- results ----------
   let resultOverlay: OverlayHandle | null = null;
   let resultKind: 'win' | 'lose' | 'final' | null = null;
@@ -1617,10 +2129,21 @@ export function gameScreen(root: HTMLElement, params: Params) {
   const confirmExit = () => {
     if (hasOverlay()) return;
     sfx.click();
-    timerPaused = mode === 'solo';
-    if (mode === 'solo') race?.setPaused(true);
+    timerPaused = mode === 'solo' || !!P;
+    if (mode === 'solo' || P) race?.setPaused(true);
     narrator.stop();
-    const m = h(`
+    const m = P
+      ? h(`
+    <div class="confirm">
+      <span class="eyebrow">Practice</span>
+      <h2>End this run?</h2>
+      <p class="muted">${plog.length ? 'You’ll see how it went, and the record keeps the result.' : 'Nothing has been spelled yet, so nothing is saved.'}</p>
+      <div class="confirm-actions">
+        <button class="btn btn--ghost js-stay" data-sfx>Keep going</button>
+        <button class="btn btn--danger js-leave" data-sfx>${icons.exit} End run</button>
+      </div>
+    </div>`)
+      : h(`
     <div class="confirm">
       <span class="eyebrow">${el.dataset.phase === 'lobby' ? 'Leave room' : 'Leave match'}</span>
       <h2>Leave ${el.dataset.phase === 'lobby' ? 'this room' : 'the match'}?</h2>
@@ -1645,7 +2168,10 @@ export function gameScreen(root: HTMLElement, params: Params) {
         o.close();
       } else if (t.closest('.js-leave')) {
         sfx.back();
-        go('menu');
+        if (P) {
+          o.close();
+          finishPractice('quit');
+        } else go('menu');
       }
     });
   };
@@ -2002,6 +2528,8 @@ export function gameScreen(root: HTMLElement, params: Params) {
     });
     room.on('left', (id) => isHost && playerLeft(id));
     room.on('closed', (reason) => roomGone(reason));
+  } else if (P) {
+    runPractice();
   } else {
     runMatch();
   }

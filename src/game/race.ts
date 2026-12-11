@@ -102,7 +102,12 @@ export class Race {
   private paused = false;
   private endReq: { id: string; why: 'caught' | 'fatal' } | null = null;
 
-  constructor(racers: Racer[], private hooks: RaceHooks) {
+  /** `tune` changes the eraser for this race only (Practice: gentler or fiercer start, no surge). */
+  constructor(
+    racers: Racer[],
+    private hooks: RaceHooks,
+    private tune: typeof ERASER = ERASER,
+  ) {
     this.racers = racers.map((r) => ({ r, progress: 0, wi: 0, input: '', out: false, pauseLeft: 0, correctChars: 0, pending: false }));
     this.you = this.racers.find((s) => s.r.kind === 'you') ?? null;
     const others = this.racers.filter((s) => s !== this.you);
@@ -117,7 +122,7 @@ export class Race {
             ${this.you ? `<span class="rt-mark rt-you" data-id="${this.you.r.id}" style="--c:${this.you.r.color}"></span>` : ''}
             <span class="rt-gap js-gap"></span>
           </div>
-          <div class="race-stat"><small>Eraser</small><b class="js-erase">${ERASER.startWpm}</b><em>wpm</em><i class="race-surge js-surge"></i></div>
+          <div class="race-stat"><small>Eraser</small><b class="js-erase">${this.tune.startWpm}</b><em>wpm</em><i class="race-surge js-surge"></i></div>
           ${this.you ? `<div class="race-stat race-stat--you"><small>You</small><b class="js-wpm">0</b><em>wpm</em></div>` : ''}
         </div>
         <div class="race-view">
@@ -273,15 +278,15 @@ export class Race {
   }
 
   eraserWpm() {
-    return Math.min(ERASER.maxWpm, ERASER.startWpm + ERASER.accel * Math.max(0, this.elapsed - ERASER.grace)) + this.surge;
+    return Math.min(this.tune.maxWpm, this.tune.startWpm + this.tune.accel * Math.max(0, this.elapsed - this.tune.grace)) + this.surge;
   }
 
   /** The further the leader is ahead of the eraser, the harder it pushes. */
   private updateSurge(dt: number) {
     let lead = 0;
     for (const s of this.racers) if (!s.out) lead = Math.max(lead, s.progress - this.eraser);
-    const target = Math.min(ERASER.surgeMax, Math.max(0, (lead - ERASER.surgeFrom) * ERASER.surgePerLetter));
-    this.surge += (target - this.surge) * Math.min(1, dt * ERASER.surgeEase);
+    const target = Math.min(this.tune.surgeMax, Math.max(0, (lead - this.tune.surgeFrom) * this.tune.surgePerLetter));
+    this.surge += (target - this.surge) * Math.min(1, dt * this.tune.surgeEase);
   }
 
   private frame = (now: number) => {
@@ -299,7 +304,7 @@ export class Race {
       if (this.frozenLeft <= 0) this.el.classList.remove('is-frozen');
     } else {
       this.elapsed += dt;
-      if (this.elapsed > ERASER.grace) {
+      if (this.elapsed > this.tune.grace) {
         this.updateSurge(dt);
         this.eraser += cps(this.eraserWpm()) * dt;
       }

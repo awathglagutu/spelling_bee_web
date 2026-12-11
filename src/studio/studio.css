@@ -739,3 +739,32 @@ select.st-input {
 .st-amb.no-rays .st-range:has([data-k='glow']) {
   opacity: 0.45;
 }
+
+/* ---------- optional looping video (under the Image box) ---------- */
+/* the main-menu preview dissolves into the animation like the game's details window does */
+.pv--menu .art-vid {
+  filter: blur(8px) brightness(1.12);
+  transition:
+    opacity 1.3s var(--ease-out),
+    filter 1.6s var(--ease-out);
+}
+.pv--menu .art-vid.is-playing {
+  filter: none;
+}
+.st-video {
+  display: grid;
+  gap: 12px;
+  margin-top: 6px;
+  padding-top: 16px;
+  border-top: 1px solid var(--line);
+}
+.st-opt {
+  margin-left: 6px;
+  font-size: 10px;
+  letter-spacing: 0.12em;
+  color: var(--dim);
+}
+.st-check.is-muted {
+  opacity: 0.45;
+  pointer-events: none;
+}

@@ -1,4 +1,4 @@
-import { h, $, esc } from '../../core/dom';
+import { h, $, esc, sleep, reducedMotion } from '../../core/dom';
 import { store } from '../../core/store';
 import { go } from '../../core/router';
 import { characterById, type Character } from '../../data/characters';
@@ -6,6 +6,7 @@ import { EFFECTS, FREEZE_RECHARGE, FILL_RECHARGE, effectPower } from '../../game
 import { ERASER } from '../../game/race';
 import { openOverlay } from '../../ui/overlay';
 import { artHTML } from '../../ui/art';
+import { bindArtVideos, playArtVideo, pauseArtVideo } from '../../ui/video';
 import { fitNameHTML } from '../../ui/fit';
 import { icons, abilityIcon } from '../../ui/icons';
 import { sfx } from '../../audio/sfx';
@@ -27,7 +28,11 @@ function abilityFacts(c: Character): string[] {
         `The further the leader gets ahead, the harder it surges (up to +${ERASER.surgeMax} wpm)`,
       ];
     case 'extra-life':
-      return ['Solo: can never be eliminated', `Multiplayer: ${p} extra ${p === 1 ? 'life' : 'lives'}. A miss costs a life instead`];
+      return [
+        'Solo: can never be eliminated',
+        `Multiplayer: ${p} extra ${p === 1 ? 'life' : 'lives'}. A miss costs a life instead`,
+        'Practice: stuck on a word? Press <kbd>Enter</kbd> and its letters appear faintly, ready to type over',
+      ];
     case 'time-freeze':
       return [
         `Press <kbd>${esc(key)}</kbd> on your turn`,
@@ -97,7 +102,7 @@ export function openDossier(portEl: HTMLElement) {
   const el = h(`
   <div class="dossier" style="--c:${c.accent};--s:${s}px" role="dialog" aria-label="${esc(c.name)} — ability">
     <div class="menu-port dossier-port" style="left:${portLeft}px;width:${portW}px">
-      <div class="menu-art">${artHTML(c, 'menu')}</div>
+      <div class="menu-art">${artHTML(c, 'menu', { video: true })}</div>
       <span class="menu-rim"></span>
     </div>
     <div class="dossier-panel" style="left:${panelLeft}px;width:${panelW}px">
@@ -146,17 +151,63 @@ export function openDossier(portEl: HTMLElement) {
     </div>
   </div>`);
 
-  const o = openOverlay(el, { className: 'overlay--dossier' });
+  // closing is ours (not the overlay's), so it can play the opening in reverse
+  const o = openOverlay(el, {
+    className: 'overlay--dossier',
+    dismissable: false,
+    // also when something else closes it (e.g. changing screens)
+    onClose: () => window.removeEventListener('keydown', onEsc, true),
+  });
+  // The still portrait comes to life: once the panel has unfolded and the video can play, it starts from
+  // its first frame and crossfades in over the still (see .dossier-port .art-vid)
+  const vid = el.querySelector<HTMLVideoElement>('video.art-vid');
+  let leaving = false;
+  if (vid) {
+    bindArtVideos(el, 'manual');
+    let ready = vid.readyState >= 3;
+    let opened = false;
+    const start = () => ready && opened && !leaving && vid.isConnected && playArtVideo(vid);
+    if (!ready) vid.addEventListener('canplay', () => ((ready = true), start()), { once: true });
+    setTimeout(() => ((opened = true), start()), 450);
+  }
+
+  /**
+   * Close in reverse: the animation slips back out of focus and dissolves into the still image
+   * while the panel folds back into the portrait's edge; then the window goes.
+   */
+  const leave = async (then?: () => void) => {
+    if (leaving) return;
+    leaving = true;
+    window.removeEventListener('keydown', onEsc, true);
+    const wasPlaying = !!vid?.classList.contains('is-playing');
+    el.classList.add('is-leaving');
+    if (vid) pauseArtVideo(vid);
+    if (!reducedMotion()) await sleep(wasPlaying ? 560 : 340);
+    then?.();
+    await o.close();
+  };
+  const onEsc = (e: KeyboardEvent) => {
+    if (e.key !== 'Escape') return;
+    e.preventDefault();
+    e.stopImmediatePropagation();
+    sfx.back();
+    leave();
+  };
+  window.addEventListener('keydown', onEsc, true);
+  o.el.parentElement?.querySelector('.overlay-backdrop')?.addEventListener('click', () => {
+    sfx.back();
+    leave();
+  });
+
   // Clicking the open space (not the panel) closes it
   el.addEventListener('click', (e) => {
     const t = e.target as Element;
     if (t.closest('.js-change')) {
       sfx.click();
-      o.close();
-      go('characters');
+      leave(() => go('characters'));
     } else if (t.closest('.js-close') || t === el || t.closest('.dossier-port')) {
       sfx.back();
-      o.close();
+      leave();
     }
   });
   requestAnimationFrame(() => $<HTMLElement>(el, '.js-change').focus({ preventScroll: true }));

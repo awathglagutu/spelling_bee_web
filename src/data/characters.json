@@ -6,16 +6,18 @@
       "title": "End Wrapper",
       "locked": false,
       "accent": "#1fbda2",
-      "image": "/characters/rin/Miku_Upscaled.jpeg",
+      "image": "/characters/rin/Miku_Upscaled_WideScreen.jpeg",
+      "video": "/characters/rin/HatsuneMiku_animated.mp4",
+      "videoOnSelect": true,
       "frames": {
         "menu": {
-          "x": 1.35,
-          "y": 6.27,
+          "x": 0.28,
+          "y": 3.04,
           "scale": 1.0849
         },
         "select": {
-          "x": 4.19,
-          "y": -0.96,
+          "x": 3.29,
+          "y": -0.65,
           "scale": 1.063
         },
         "match": {
@@ -64,25 +66,27 @@
       "title": "Precious Purrfection!",
       "locked": false,
       "accent": "#ff00bb",
-      "image": "/characters/kael/Edited_Expanded_NENE-Silky8.jpeg",
+      "image": "/characters/kael/NENESilky8_Expanded_Upscaled.jpeg",
+      "video": "/characters/kael/NENESilky8_animated.mp4",
+      "videoOnSelect": true,
       "frames": {
         "menu": {
-          "x": 0.23,
-          "y": 5.16,
+          "x": -7.11,
+          "y": 3.46,
           "scale": 1.0849
         },
         "select": {
-          "x": -1.75,
-          "y": -3.32,
+          "x": -8.18,
+          "y": -5.37,
           "scale": 1.256
         },
         "match": {
-          "x": 6.36,
-          "y": -28.06,
-          "scale": 2.1036
+          "x": -12.16,
+          "y": -15.16,
+          "scale": 1.7439
         },
         "avatar": {
-          "x": -1.47,
+          "x": -15.28,
           "y": -21.32,
           "scale": 2.0016
         }
@@ -123,27 +127,29 @@
       "title": "Maid Of The Evening Storm",
       "locked": false,
       "accent": "#2522c9",
-      "image": "/characters/nova/Upscaled_Sakuya_Izayoi.jpeg",
+      "image": "/characters/nova/WideScreen_Sakuya_Upscaled.jpeg",
+      "video": "/characters/nova/Sakuya_animated.mp4",
+      "videoOnSelect": true,
       "frames": {
         "menu": {
-          "x": 0.77,
-          "y": 8.03,
+          "x": 2.73,
+          "y": 3.72,
           "scale": 1.0849
         },
         "select": {
-          "x": -0.88,
-          "y": -1.76,
+          "x": 1.42,
+          "y": 1.22,
           "scale": 1.256
         },
         "match": {
-          "x": 1.53,
-          "y": -10.64,
-          "scale": 2.1036
+          "x": -2.05,
+          "y": -2.57,
+          "scale": 1.7439
         },
         "avatar": {
-          "x": -8.84,
-          "y": -15.79,
-          "scale": 2.3646
+          "x": 1.1,
+          "y": -0.21,
+          "scale": 1.9603
         }
       },
       "theme": {
@@ -183,27 +189,29 @@
       "title": "Archangel",
       "locked": false,
       "accent": "#dbbe00",
-      "image": "/characters/sable/ExpandUpscale_Mahiru_Shiina.jpeg",
+      "image": "/characters/sable/Mahiru_expandedUpscaled.jpeg",
+      "video": "/characters/sable/Mahiru_animated.mp4",
+      "videoOnSelect": true,
       "frames": {
         "menu": {
-          "x": 0.04,
-          "y": 6.01,
+          "x": 0.23,
+          "y": 3.33,
           "scale": 1.0849
         },
         "select": {
-          "x": -6.55,
-          "y": -1.22,
+          "x": -3.95,
+          "y": 0.02,
           "scale": 1.256
         },
         "match": {
-          "x": -8.8,
-          "y": -18.67,
-          "scale": 2.4851
+          "x": -10.76,
+          "y": -0.75,
+          "scale": 2.0602
         },
         "avatar": {
-          "x": -26.08,
-          "y": -11.49,
-          "scale": 2.3646
+          "x": -18.67,
+          "y": -6.5,
+          "scale": 1.9603
         }
       },
       "theme": {
@@ -241,27 +249,29 @@
       "title": "Red-Eyed Killer",
       "locked": false,
       "accent": "#ff0026",
-      "image": "/characters/ivo/Akame.jpeg",
+      "image": "/characters/ivo/Akame_expanded_upscaled.jpeg",
+      "video": "/characters/ivo/Akame_animated.mp4",
+      "videoOnSelect": true,
       "frames": {
         "menu": {
-          "x": -5.24,
-          "y": 0.79,
-          "scale": 1.5142
+          "x": -1.78,
+          "y": 1.15,
+          "scale": 1.2553
         },
         "select": {
-          "x": -2.69,
-          "y": -5.03,
+          "x": -1.36,
+          "y": -2.54,
           "scale": 1.4838
         },
         "match": {
-          "x": 13.92,
-          "y": -22.31,
-          "scale": 2.4853
+          "x": -2.35,
+          "y": -2.29,
+          "scale": 2.0604
         },
         "avatar": {
-          "x": -19.39,
-          "y": -12.04,
-          "scale": 2.7934
+          "x": -14.77,
+          "y": -2.59,
+          "scale": 2.3158
         }
       },
       "theme": {
@@ -301,6 +311,8 @@
       "locked": true,
       "accent": "#787878",
       "image": "/characters/locked-1/ExpandUpscale_Mahiru_Shiina.jpeg",
+      "video": "",
+      "videoOnSelect": false,
       "frames": {
         "menu": {
           "x": 1.18,
@@ -358,6 +370,8 @@
       "locked": true,
       "accent": "#808080",
       "image": "/characters/locked-2/ExpandUpscale_Mahiru_Shiina.jpeg",
+      "video": "",
+      "videoOnSelect": false,
       "frames": {
         "menu": {
           "x": 0.68,

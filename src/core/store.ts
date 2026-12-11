@@ -1,4 +1,5 @@
 import type { DifficultyId } from '../data/difficulties';
+import { normalizeRecord, type PracticeData } from '../game/practice';
 
 /** Everything that's remembered between visits (saved in the browser). */
 
@@ -19,6 +20,8 @@ export interface Settings {
   reduceMotion: 'system' | 'on' | 'off';
   visualizer: 'bars' | 'wave' | 'off';
   bgArt: boolean;
+  /** Play characters' looping videos (where they have one) instead of only the still image. */
+  artVideo: boolean;
   keyHints: boolean;
   /** Character atmosphere (particles, god rays, rare moments). 'off' keeps only the still colour wash and light. */
   ambience: 'full' | 'reduced' | 'off';
@@ -65,6 +68,8 @@ export interface Profile {
   best: Partial<Record<DifficultyId, number>>;
   settings: Settings;
   stats: Stats;
+  /** Saved practice setups (see game/practice.ts). */
+  practice: PracticeData;
 }
 
 const KEY = 'spellingbee.profile.v1';
@@ -82,6 +87,7 @@ export const DEFAULT_SETTINGS: Settings = {
   reduceMotion: 'system',
   visualizer: 'bars',
   bgArt: true,
+  artVideo: true,
   keyHints: true,
   ambience: 'full',
   bursts: 'all',
@@ -111,6 +117,7 @@ const defaults: Profile = {
   best: {},
   settings: DEFAULT_SETTINGS,
   stats: DEFAULT_STATS,
+  practice: { records: [] },
 };
 
 function load(): Profile {
@@ -128,6 +135,7 @@ function load(): Profile {
           keys: { ...DEFAULT_SETTINGS.keys, ...(p.settings?.keys ?? {}) },
         },
         stats: { ...DEFAULT_STATS, ...(p.stats ?? {}) },
+        practice: { records: Array.isArray(p.practice?.records) ? p.practice.records.map(normalizeRecord) : [] },
       };
     }
   } catch {

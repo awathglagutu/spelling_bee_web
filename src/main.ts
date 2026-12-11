@@ -11,12 +11,14 @@ import { splashScreen } from './screens/splash';
 import { menuScreen } from './screens/menu';
 import { charactersScreen } from './screens/characters';
 import { gameScreen } from './screens/game';
+import { practiceScreen } from './screens/practice';
 import { ambience } from './ui/ambience';
 
 register('splash', splashScreen);
 register('menu', menuScreen);
 register('characters', charactersScreen);
 register('game', gameScreen);
+register('practice', practiceScreen);
 
 // Background art and ambience follow the selected character
 const bgArt = document.querySelector<HTMLElement>('#bg .bg-art')!;

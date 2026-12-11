@@ -420,6 +420,53 @@
   color: var(--text);
 }
 
+.mp-btn--practice {
+  /* mirrors Multiplayer on the other side of Play */
+  left: 320px;
+}
+.mp-btn--practice .ico {
+  width: 32px;
+  height: 32px;
+  overflow: visible;
+}
+.mp-btn--practice .tg-i {
+  transform-origin: 12px 12px;
+  transition: transform 0.5s var(--ease-back);
+}
+.mp-btn--practice:hover .ico {
+  transform: none;
+}
+.mp-btn--practice:hover .tg-i {
+  transform: scale(0.72);
+}
+/* four sights at the diamond's corners lock on to the centre on hover */
+.pr-ticks {
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+}
+.pr-ticks i {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  width: 9px;
+  height: 1.5px;
+  margin: -0.75px 0 0 -4.5px;
+  background: var(--accent-2);
+  opacity: 0;
+  transform: rotate(var(--a)) translateX(72px);
+  transition: transform 0.45s var(--ease-out), opacity 0.25s;
+}
+.pr-ticks i:nth-child(1) { --a: 0deg; }
+.pr-ticks i:nth-child(2) { --a: 90deg; }
+.pr-ticks i:nth-child(3) { --a: 180deg; }
+.pr-ticks i:nth-child(4) { --a: 270deg; }
+.mp-btn--practice:hover .pr-ticks i,
+.mp-btn--practice:focus-visible .pr-ticks i {
+  opacity: 1;
+  transform: rotate(var(--a)) translateX(60px);
+}
+
 .play-label {
   position: absolute;
   left: 120px;

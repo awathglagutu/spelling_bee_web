@@ -4,6 +4,7 @@ import { store } from '../core/store';
 import { characterById } from '../data/characters';
 import { difficultyById } from '../data/difficulties';
 import { artHTML } from '../ui/art';
+import { warmArtVideo } from '../ui/video';
 import { icons } from '../ui/icons';
 import { hasOverlay } from '../ui/overlay';
 import { music } from '../audio/music';
@@ -63,6 +64,11 @@ export function menuScreen(root: HTMLElement) {
           <span class="diamond-inner">${icons.multi}</span>
           <span class="mp-label">Multiplayer</span>
         </button>
+        <button class="mp-btn mp-btn--practice reveal-pop" style="--d:.4s" data-act="practice" data-sfx aria-label="Practice">
+          <span class="pr-ticks" aria-hidden="true"><i></i><i></i><i></i><i></i></span>
+          <span class="diamond-inner">${icons.target}</span>
+          <span class="mp-label">Practice</span>
+        </button>
         <button class="play-btn reveal-pop" style="--d:.25s" data-act="play" data-sfx aria-label="Play solo">
           <span class="play-beat"></span>
           <span class="play-ring"></span>
@@ -91,7 +97,7 @@ export function menuScreen(root: HTMLElement) {
     </div>
 
     <div class="menu-keys reveal" style="--d:.7s">
-      <span><kbd>Enter</kbd> Play</span><span><kbd>A</kbd> Ability</span><span><kbd>M</kbd> Multiplayer</span><span><kbd>D</kbd> Difficulty</span><span><kbd>C</kbd> Character</span>
+      <span><kbd>Enter</kbd> Play</span><span><kbd>A</kbd> Ability</span><span><kbd>M</kbd> Multiplayer</span><span><kbd>P</kbd> Practice</span><span><kbd>D</kbd> Difficulty</span><span><kbd>C</kbd> Character</span>
     </div>
   </div>`);
   root.append(el);
@@ -139,6 +145,10 @@ export function menuScreen(root: HTMLElement) {
       sfx.click();
       openMultiplayerPanel();
     },
+    practice: () => {
+      sfx.confirm();
+      go('practice');
+    },
     difficulty: () => {
       sfx.click();
       openDifficultyPanel();
@@ -177,6 +187,7 @@ export function menuScreen(root: HTMLElement) {
     const k = e.key.toLowerCase();
     if (k === 'enter') actions.play();
     else if (k === 'm') actions.multi();
+    else if (k === 'p') actions.practice();
     else if (k === 'd') actions.difficulty();
     else if (k === 'c') actions.characters();
     else if (k === 'a') actions.dossier();
@@ -185,7 +196,11 @@ export function menuScreen(root: HTMLElement) {
 
   // ---------- portrait: hover tilt + parallax ----------
   const port = $(el, '.menu-port');
+  // the animation lives in the details window: start loading it as soon as the pointer (or focus) arrives
+  const warm = () => warmArtVideo(characterById(store.get().characterId).video);
+  port.addEventListener('focus', warm);
   port.addEventListener('pointerenter', () => {
+    warm();
     port.classList.remove('is-hover');
     void port.offsetWidth;
     port.classList.add('is-hover');
@@ -238,7 +253,7 @@ export function menuScreen(root: HTMLElement) {
 
   // Music visualizer + beat pulse on the play button, the EQ in "now playing" and the difficulty meter
   const eqBars = Array.from(el.querySelectorAll<HTMLElement>('.now-playing .eq i'));
-  const labels = [$(el, '.mp-label'), $(el, '.play-label')];
+  const labels = [...el.querySelectorAll<HTMLElement>('.mp-label'), $(el, '.play-label')];
   const stopViz = mountVisualizer(canvas, {
     style: () => store.get().settings.visualizer,
     rotation: -7,
