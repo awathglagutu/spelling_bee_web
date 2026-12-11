@@ -1,4 +1,5 @@
 import type { DifficultyId } from '../data/difficulties';
+import { normalizeRecord, type PracticeData } from '../game/practice';
 
 /** Everything that's remembered between visits (saved in the browser). */
 
@@ -67,6 +68,8 @@ export interface Profile {
   best: Partial<Record<DifficultyId, number>>;
   settings: Settings;
   stats: Stats;
+  /** Saved practice setups (see game/practice.ts). */
+  practice: PracticeData;
 }
 
 const KEY = 'spellingbee.profile.v1';
@@ -114,6 +117,7 @@ const defaults: Profile = {
   best: {},
   settings: DEFAULT_SETTINGS,
   stats: DEFAULT_STATS,
+  practice: { records: [] },
 };
 
 function load(): Profile {
@@ -131,6 +135,7 @@ function load(): Profile {
           keys: { ...DEFAULT_SETTINGS.keys, ...(p.settings?.keys ?? {}) },
         },
         stats: { ...DEFAULT_STATS, ...(p.stats ?? {}) },
+        practice: { records: Array.isArray(p.practice?.records) ? p.practice.records.map(normalizeRecord) : [] },
       };
     }
   } catch {

@@ -19,6 +19,8 @@
   --accent: #7c5cff;
   --accent-2: color-mix(in srgb, var(--accent) 68%, white);
   --accent-glow: color-mix(in srgb, var(--accent) 38%, transparent);
+  /* text on a solid accent fill (set with the accent: dark on light accents, white on deep ones) */
+  --accent-ink: #ffffff;
   --danger: #ff3b4e;
 
   /* Word-list colours (EZ → MAST), Phigros-style */

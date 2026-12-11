@@ -15,7 +15,7 @@ import { DEFAULT_AMBIENCE, type Ambience, type Character, type LightDir, type Pa
  * any size and costs a few dozen image draws per frame.
  */
 
-export type Scene = 'quiet' | 'menu' | 'select' | 'match' | 'race';
+export type Scene = 'quiet' | 'menu' | 'select' | 'practice' | 'match' | 'race';
 
 interface SceneMix {
   particles: number;
@@ -29,6 +29,7 @@ const SCENES: Record<Scene, SceneMix> = {
   quiet: { particles: 0, near: false, rays: 0, light: 0.6, tint: 0.8, moments: false },
   menu: { particles: 1, near: true, rays: 1, light: 1, tint: 1, moments: true },
   select: { particles: 0.6, near: false, rays: 0.6, light: 0.85, tint: 1, moments: true },
+  practice: { particles: 0.85, near: true, rays: 0.9, light: 0.95, tint: 1, moments: true },
   match: { particles: 0.28, near: false, rays: 0, light: 0.45, tint: 0.75, moments: false },
   race: { particles: 0, near: false, rays: 0, light: 0.3, tint: 0.5, moments: false },
 };

@@ -28,6 +28,29 @@
 .dossier-port .menu-art .art-vid.is-playing {
   filter: none;
 }
+/* closing: the same move backwards, a little quicker. The animation slips out of focus and
+   dissolves into the still; the rim settles back to the menu's glow */
+.dossier.is-leaving .dossier-port .menu-art .art-vid {
+  filter: blur(6px) brightness(1.08);
+  transition:
+    opacity 0.5s ease,
+    filter 0.45s ease-out;
+}
+.dossier.is-leaving .dossier-port .menu-rim {
+  width: 2px;
+  opacity: 0.7;
+  box-shadow: 0 0 14px var(--accent), 0 0 48px var(--accent-glow);
+}
+.overlay--dossier.is-open .dossier.is-leaving .dossier-panel {
+  clip-path: polygon(calc(var(--s) * 2) 0, calc(var(--s) * 2 + 1px) 0, 1px 100%, 0 100%);
+  transition: clip-path 0.42s var(--ease-in-out) 0.08s;
+}
+.overlay--dossier.is-open .dossier.is-leaving .ds-in > * {
+  opacity: 0;
+  transform: translateX(-18px);
+  transition: opacity 0.2s, transform 0.3s var(--ease-in-out);
+  transition-delay: 0s;
+}
 
 /* the panel unfolds from the portrait's slanted edge */
 .dossier-panel {
