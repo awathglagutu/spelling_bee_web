@@ -17,12 +17,12 @@ import { ambience } from '../ui/ambience';
 /** Character select: tall slanted cards in a scrolling rail. */
 export function charactersScreen(root: HTMLElement, params: { back?: string } = {}) {
   /** Where Back and Esc go: the menu, or the screen that opened Character select (e.g. Practice). */
-  const backTo = params.back === 'practice' ? 'practice' : 'menu';
+  const backTo = params.back === 'practice' || params.back === 'rooms' ? params.back : 'menu';
   const playable = CHARACTERS.filter((c) => !c.locked).length;
   const el = h(`
   <div class="chars">
     <header class="chars-head reveal-down">
-      <button class="icon-btn js-back" data-sfx aria-label="${backTo === 'practice' ? 'Back to practice' : 'Back to menu'}">${icons.back}</button>
+      <button class="icon-btn js-back" data-sfx aria-label="${backTo === 'practice' ? 'Back to practice' : backTo === 'rooms' ? 'Back to rooms' : 'Back to menu'}">${icons.back}</button>
       <div><span class="eyebrow">Choose who stands at the podium</span><h1>Select character</h1></div>
       <span class="chars-count">${String(playable).padStart(2, '0')} <small>/ ${String(CHARACTERS.length).padStart(2, '0')}</small></span>
     </header>

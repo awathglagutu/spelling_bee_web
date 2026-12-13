@@ -3,7 +3,7 @@ import { ambience } from '../ui/ambience';
 import { h, $, $$, esc, shuffle } from '../core/dom';
 import { store } from '../core/store';
 import { PLAYABLE, characterById } from '../data/characters';
-import { DIFFICULTIES, TIER_IDS, difficultyById, timeFor, touchBonus, speedFactor, tierFor, tierIndex } from '../data/difficulties';
+import { DIFFICULTIES, TIER_IDS, HINT_TEXT, difficultyById, timeFor, touchBonus, speedFactor, tierFor, tierIndex, type DifficultyId } from '../data/difficulties';
 import { WordDeck, isCorrect, isPrefix, definitionFor, type Word } from '../data/words';
 import { artHTML } from '../ui/art';
 import { fitNameHTML } from '../ui/fit';
@@ -91,6 +91,10 @@ export function gameScreen(root: HTMLElement, params: Params) {
     diff = difficultyById(c.difficulty);
   };
   if (net) applyConfig(net.config);
+  /** The top bar in a room: its name and difficulty (the code is in the room panel). */
+  function roomLabel() {
+    return `${esc(room?.name || `Room ${room?.code ?? ''}`)} · <b>${diff.label}</b>`;
+  }
   const deck = new WordDeck(S.charg);
   const keys = S.keys;
   const bcast = (m: HostMsg) => {
@@ -180,7 +184,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
     ? `<span class="mode-tag">${icons.target}Practice</span><b class="mode-name">${esc(prec!.name)}</b>`
     : mode === 'solo'
       ? `Solo · <b>${diff.label}</b> Lv.${diff.level}`
-      : `Room <b>${room?.code ?? ''}</b> · ${diff.label}`;
+      : roomLabel();
 
   const el = h(`
   <div class="game ${P ? 'game--practice' : ''}" data-phase="${mode === 'solo' || P ? 'play' : 'lobby'}">
@@ -2103,7 +2107,8 @@ export function gameScreen(root: HTMLElement, params: Params) {
           if (mode === 'solo') go('game', { mode: 'solo' });
           else {
             const p = store.get();
-            createRoom({ name: p.name, characterId: p.characterId }, configFrom(p))
+            const keep = isHost && room?.config ? { difficulty: room.config.difficulty, progressive: room.config.progressive } : {};
+            createRoom({ name: p.name, characterId: p.characterId }, { ...configFrom(p), ...keep }, { isPublic: p.mp.isPublic })
               .then((r) => go('game', { mode: 'host', room: r }))
               .catch(() => go('menu'));
           }
@@ -2197,44 +2202,154 @@ export function gameScreen(root: HTMLElement, params: Params) {
 
   // ---------- lobby (multiplayer) ----------
   const lobby = $(el, '.lobby');
+  /** The address friends open (temporary link or your own domain), from the launcher's game server. */
+  let publicLink = '';
+  let askedLink = false;
+  const askPublicLink = () => {
+    if (askedLink) return;
+    askedLink = true;
+    fetch('/api/info', { cache: 'no-store' })
+      .then((r) => r.json())
+      .then((j: { publicUrl?: string }) => {
+        if (!j.publicUrl) return;
+        publicLink = j.publicUrl.replace(/^https?:\/\//, '').replace(/\/$/, '');
+        if (el.isConnected) renderLobby();
+      })
+      .catch(() => {});
+  };
+  /** The match settings the room will start with (the host can change them while waiting). */
+  const roomConfig = (): MatchConfig => room?.config ?? configFrom(store.get());
+  /** A short line under the room panel's settings ("Host switched to HARD"), shown for a few seconds. */
+  let lobbyFlash = '';
+  let lobbyFlashTimer = 0;
+  const flashLobby = (text: string) => {
+    lobbyFlash = text;
+    clearTimeout(lobbyFlashTimer);
+    lobbyFlashTimer = window.setTimeout(() => {
+      lobbyFlash = '';
+      if (el.isConnected && el.dataset.phase === 'lobby') renderLobby();
+    }, 3600);
+  };
+  /** Room settings changed (by you as host, or the host's change arriving): follow them everywhere. */
+  const settingsChanged = () => {
+    applyConfig(room?.config);
+    tier = tierIndex(diff.id);
+    highestTier = tier;
+    $(el, '.game-mode').innerHTML = roomLabel();
+    updateMeta();
+    renderLobby();
+  };
+  const diffFacts = (id: DifficultyId) => {
+    const d = difficultyById(id);
+    const replays = d.replays === Infinity ? 'Unlimited replays' : d.replays === 0 ? 'No replays' : `${d.replays} replay${d.replays > 1 ? 's' : ''}`;
+    return [`Hints: ${HINT_TEXT[d.hint]}`, replays, `${d.base}s + ${d.perLetter}s/letter`];
+  };
   const renderLobby = () => {
     if (!room) return;
     const host = room.role === 'host';
     const canStart = host && room.players.length >= 2;
     const canAddBot = host && room.bots !== 'off' && room.players.length < room.maxPlayers;
     const bots = room.players.filter((p) => p.isBot).length;
+    const cfg = roomConfig();
+    const dis = host ? '' : 'disabled';
+    if (host) askPublicLink();
+    // keep what the host is typing in the name box
+    const typing = document.activeElement?.matches?.('.js-room-name') ? (document.activeElement as HTMLInputElement) : null;
+    const typed = typing?.value;
     lobby.innerHTML = `
-      <div class="lobby-card">
-        <span class="eyebrow">${host ? 'Your room code' : 'Joined room'}</span>
-        <div class="room-code">
-          ${room.code
-            .split('')
-            .map((ch, i) => `<span style="--i:${i}">${ch}</span>`)
-            .join('')}
-          ${host ? `<button class="icon-btn icon-btn--sm js-copy" data-sfx aria-label="Copy code">${icons.copy}</button>` : ''}
-        </div>
-        <p class="lobby-status">
-          <span class="dots">${host ? (room.players.length < 2 ? 'Waiting for players' : 'Ready when you are') : 'Waiting for the host to start'}</span>
-          <b>${room.players.length}/${room.maxPlayers}</b>
-        </p>
-        ${
+      <div class="lobby-card lobby-card--room ${host ? 'is-host' : 'is-guest'}">
+        <div class="lc-main">
+          <span class="eyebrow">${host ? 'Your room code' : 'Room code'}</span>
+          <div class="room-code">
+            ${room.code
+              .split('')
+              .map((ch, i) => `<span style="--i:${i}">${ch}</span>`)
+              .join('')}
+            ${host ? `<button class="icon-btn icon-btn--sm js-copy" data-sfx aria-label="Copy code">${icons.copy}</button>` : ''}
+          </div>
+          <p class="lobby-status">
+            <span class="dots">${host ? (room.players.length < 2 ? 'Waiting for players' : 'Ready when you are') : 'Waiting for the host'}</span>
+            <b>${room.players.length}/${room.maxPlayers}</b>
+          </p>
+          ${
+            host
+              ? `<div class="lobby-actions">
+                   <button class="btn btn--primary btn--start js-start" data-sfx ${canStart ? '' : 'disabled'}>${icons.play} Start match</button>
+                   ${room.bots !== 'off' ? `<button class="btn btn--ghost js-add-bot" data-sfx ${canAddBot ? '' : 'disabled'}>${icons.plus} Bot</button>` : ''}
+                 </div>
+                 <small class="lobby-note">${
+                   canStart
+                     ? `Players sit in the order they joined.${bots ? ' Tap × on a bot to remove it.' : ''}`
+                     : room.bots === 'off'
+                       ? 'Start unlocks once at least one player joins.'
+                       : 'Start unlocks once someone joins, or add a bot.'
+                 }</small>`
+              : `<small class="lobby-note">You’ll sit in the order you joined. The host picks the difficulty.</small>`
+          }
+          <small class="lobby-preview">${
           host
-            ? `<div class="lobby-actions">
-                 <button class="btn btn--primary btn--start js-start" data-sfx ${canStart ? '' : 'disabled'}>${icons.play} Start match</button>
-                 ${room.bots !== 'off' ? `<button class="btn btn--ghost js-add-bot" data-sfx ${canAddBot ? '' : 'disabled'}>${icons.plus} Bot</button>` : ''}
-               </div>
-               <small class="lobby-note">${
-                 canStart
-                   ? `Players sit in the order they joined.${bots ? ' Click × on a bot to remove it.' : ''}`
-                   : room.bots === 'off'
-                     ? 'Start unlocks once at least one player joins.'
-                     : 'Start unlocks once someone joins, or add a bot.'
-               }</small>`
-            : `<small class="lobby-note">You’ll sit in the order you joined. You’re playing on ${esc(diff.label)} (the host’s setting).</small>`
-        }
-        <small class="lobby-preview">${host ? 'Share the game link and this code. If you leave, the room closes.' : 'If the host leaves, the room closes.'}</small>
+            ? publicLink
+              ? `Friends open <b class="lobby-link">${esc(publicLink)}</b>${room.isPublic ? ' and find your room in Join, or enter this code.' : ' and enter this code.'} If you leave, the room closes.`
+              : `${room.isPublic ? 'Players on this server can find your room in Join, or enter this code.' : 'Share the game link and this code.'} If you leave, the room closes.`
+            : 'If the host leaves, the room closes.'
+        }</small>
+        </div>
+
+        <div class="lc-set" aria-label="Room settings">
+          <header class="lc-head">
+            <b>Room settings</b><i class="pr-hatch"></i>
+            <small>${host ? 'Only you can change these' : 'Set by the host'}</small>
+          </header>
+
+          <label class="lc-row lc-row--name">
+            <span class="lc-label">Name</span>
+            ${
+              host
+                ? `<input class="lc-name js-room-name" type="text" maxlength="28" value="${esc(typed ?? room.name)}" placeholder="${esc(store.get().name)}’s room" spellcheck="false" autocomplete="off">`
+                : `<span class="lc-name lc-name--read">${esc(room.name)}</span>`
+            }
+          </label>
+
+          <div class="lc-row">
+            <span class="lc-label">Visibility</span>
+            <div class="lc-vis" role="radiogroup" aria-label="Who can find this room">
+              <button class="lc-vis-opt ${room.isPublic ? 'is-on' : ''}" data-vis="public" role="radio" aria-checked="${room.isPublic}" data-sfx ${dis}>${icons.globe}<span>Public</span></button>
+              <button class="lc-vis-opt ${room.isPublic ? '' : 'is-on'}" data-vis="private" role="radio" aria-checked="${!room.isPublic}" data-sfx ${dis}>${icons.lock}<span>Private</span></button>
+            </div>
+            <small class="lc-help">${
+              room.isPublic ? 'Listed in Browse rooms: anyone on this server can join.' : 'Hidden from Browse rooms: friends join with the code.'
+            }</small>
+          </div>
+
+          <div class="lc-row lc-row--diff">
+            <span class="lc-label">Difficulty</span>
+            <div class="lc-tiers">
+              ${DIFFICULTIES.map(
+                (d, i) =>
+                  `<button class="rb-chip tier-${i} ${cfg.difficulty === d.id ? 'is-on' : ''}" data-diff="${d.id}" aria-pressed="${cfg.difficulty === d.id}" data-sfx ${dis}><i></i><b>${d.label}</b></button>`,
+              ).join('')}
+            </div>
+            <small class="lc-help lc-facts">${diffFacts(cfg.difficulty)
+              .map((f) => `<span>${esc(f)}</span>`)
+              .join('')}</small>
+          </div>
+
+          <div class="lc-row lc-row--prog">
+            <span class="lc-label">Progressive</span>
+            <span class="lc-help">Words get harder and faster as rounds go on.</span>
+            <button class="switch js-prog ${cfg.progressive ? 'is-on' : ''}" role="switch" aria-checked="${cfg.progressive}" aria-label="Progressive" data-sfx ${dis}><span></span></button>
+          </div>
+          <p class="lc-flash ${lobbyFlash ? 'is-in' : ''}" role="status" aria-live="polite">${esc(lobbyFlash)}</p>
+        </div>
+
+
       </div>`;
     lobby.classList.toggle('can-start', canStart);
+    if (typing) {
+      const input = $<HTMLInputElement>(lobby, '.js-room-name');
+      input.focus();
+      input.setSelectionRange(input.value.length, input.value.length);
+    }
   };
 
   /** The room closed (host left, server stopped, connection lost): say so and head back. */
@@ -2501,7 +2616,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
       const t = e.target as Element;
       if (t.closest('.js-start')) {
         sfx.confirm();
-        room.start(configFrom(store.get()));
+        room.start(roomConfig());
       } else if (t.closest('.js-add-bot')) {
         sfx.click();
         room.addBot();
@@ -2511,7 +2626,56 @@ export function gameScreen(root: HTMLElement, params: Params) {
         const b = t.closest('.js-copy')!;
         b.innerHTML = icons.check;
         setTimeout(() => (b.innerHTML = icons.copy), 1200);
+      } else if (isHost) {
+        // room settings (host only; guests see them disabled)
+        const vis = t.closest<HTMLElement>('[data-vis]');
+        const d = t.closest<HTMLElement>('[data-diff]');
+        if (vis) {
+          const isPublic = vis.dataset.vis === 'public';
+          if (isPublic === room.isPublic) return;
+          sfx.click();
+          room.update({ isPublic });
+          store.set({ mp: { ...store.get().mp, isPublic } });
+          renderLobby();
+        } else if (d) {
+          if (d.dataset.diff === roomConfig().difficulty) return;
+          sfx.click();
+          room.update({ config: { ...roomConfig(), difficulty: d.dataset.diff as DifficultyId } });
+          settingsChanged();
+        } else if (t.closest('.js-prog')) {
+          sfx.click();
+          room.update({ config: { ...roomConfig(), progressive: !roomConfig().progressive } });
+          settingsChanged();
+        }
       }
+    });
+    // room name: sent when the host finishes typing (Enter, or leaving the box)
+    lobby.addEventListener('change', (e) => {
+      const input = (e.target as Element).closest<HTMLInputElement>('.js-room-name');
+      if (!input || !isHost) return;
+      const name = input.value.trim().slice(0, 28) || `${store.get().name}’s room`;
+      room.update({ name });
+      input.value = name;
+      $(el, '.game-mode').innerHTML = roomLabel();
+    });
+    lobby.addEventListener('keydown', (e) => {
+      const input = (e.target as Element).closest<HTMLInputElement>('.js-room-name');
+      if (!input) return;
+      e.stopPropagation(); // typing a name isn't playing (no shortcuts)
+      if (e.key === 'Enter' || e.key === 'Escape') input.blur();
+    });
+    room.on('settings', () => {
+      if (el.dataset.phase !== 'lobby') return;
+      const before = diff.id;
+      const wasPublic = lobby.querySelector('.lc-vis-opt.is-on')?.getAttribute('data-vis') === 'public';
+      applyConfig(room.config);
+      if (isGuest) {
+        if (diff.id !== before) {
+          flashLobby(`Host switched to ${diff.label}`);
+          sfx.click();
+        } else if (room.isPublic !== wasPublic) flashLobby(room.isPublic ? 'The room is now public' : 'The room is now private');
+      }
+      settingsChanged();
     });
     lineup.addEventListener('click', (e) => {
       const kick = (e.target as Element).closest<HTMLElement>('.js-kick');
@@ -2534,7 +2698,7 @@ export function gameScreen(root: HTMLElement, params: Params) {
       seats = fromRoom(room);
       if (isGuest) {
         applyConfig(room.config);
-        $(el, '.game-mode').innerHTML = `Room <b>${esc(room.code)}</b> · ${esc(diff.label)}`;
+        $(el, '.game-mode').innerHTML = roomLabel();
         tier = tierIndex(diff.id);
         highestTier = tier;
       }

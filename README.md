@@ -15,15 +15,16 @@ The launcher opens in your browser at http://localhost:7777 (only your computer 
 
 1. **Start** builds the game if you changed anything, starts the game server, and opens an online link.
 2. **Copy** the link (or Ctrl+click / Open it) and send it to friends.
-3. **Play** opens the game for you. Press **Multiplayer → Host** and tell friends your room code; they open the link,
-   press **Multiplayer → Join** and type it.
+3. **Play** opens the game for you. Press **Multiplayer → Host**. Friends open the link and press **Multiplayer → Join**:
+   public rooms are listed there (tap one, or **Join quickly**); for a private room they type your code in the search box.
 4. **Studio** opens the character studio. **Rebuild** puts your latest changes into the game
    (the launcher shows "Changes not built" when you have some; players see them after reloading).
 
 Also in the launcher:
 - **Bots in rooms:** *Off* (real players only), *Host adds* (a "+ Bot" button in the room lobby; × on a bot removes it),
   or *Auto-join* (two bots join each new room on their own).
-- **Share online:** turn the public link on or off. **Start when the launcher opens** skips pressing Start.
+- **Share online:** turn the public link on or off, and choose **Temporary link** (new every start) or **My domain**
+  (your own address, see below). **Start when the launcher opens** skips pressing Start.
 - **Rooms** shows every room, who's in it and whether it's playing. **Log** (or the `L` key) shows what's happening.
 - The **power button** stops everything. Closing the launcher's console window does too.
 
@@ -33,6 +34,30 @@ The public link comes from Cloudflare's free `cloudflared` tool. Install it once
 No account is needed. The link is new every time you press Start and lasts until you stop.
 Without cloudflared, friends on the same Wi-Fi can still join with the "Same Wi-Fi" address the launcher shows
 (Windows may ask you to allow Node.js through the firewall the first time).
+
+### Your own domain (Cloudflare named tunnel)
+Instead of a new temporary link each time, friends can always use your domain (for example `cecehhelpsketch.my`).
+Set it up once in Cloudflare, then switch the launcher to it.
+
+1. **Cloudflare dashboard → Networks → Tunnels:** create a tunnel (or use yours) and add a route / published
+   application: your domain → service `http://localhost:5173` (any free port works; it must match the launcher).
+2. **Launcher → Options:** keep **Share online** on, pick **My domain**, and fill in:
+   - **Domain:** `cecehhelpsketch.my`
+   - **Local port:** the port your route points to (`5173`)
+   - **Tunnel token:** from the tunnel's page in the dashboard (the long `eyJ…` text in its install command;
+     pasting the whole command works too). Leave it empty if cloudflared already runs as a Windows service for
+     this tunnel (`cloudflared service install <token>`): the launcher then uses that service.
+3. **Start.** The launcher answers on that port too (only this computer can reach it), connects the tunnel, and
+   opens `https://<your domain>` itself to check it really reaches the game. If not, it says what to check
+   (usually the route's port).
+
+Good to know:
+- The token is saved in `launcher/settings.json`, which is not committed to git, and never shown on the launcher page.
+  **Remove** under the field deletes it. You can also set `TUNNEL_TOKEN` in the environment instead.
+- With your domain on port 5173, **Studio** opens on 5174 instead (the studio can save files, so it never shares a
+  port with the internet). `npm run dev` can't use that port while the launcher shares your domain.
+- **Temporary link** still works exactly as before; switch back any time, even while running.
+- The game's room lobby shows the host which address to give friends (your domain or the temporary link).
 
 ### Images and loading speed
 Your original character images stay as they are in `public/characters/` (the studio uses them). When the game is
@@ -59,6 +84,10 @@ npm run build    # type-check and build dist/
 | Practice | N | Create a new record |
 | Practice | ↑ / ↓ | Move between records |
 | Practice | C | Change character (comes back to Practice) |
+| Join (Browse rooms) | / | Search, or type a room code |
+| Join (Browse rooms) | ↑ / ↓, Enter | Pick a room, join it |
+| Join (Browse rooms) | Q | Join quickly |
+| Join (Browse rooms) | F | Filters (narrow windows) |
 | Anywhere | Esc | Close panel, or leave match |
 | Your turn | Type | Spell the word |
 | Your turn | Enter | Submit |
@@ -95,7 +124,12 @@ To preview on a computer, add `?compact=1&touch=1` to the address (and make the 
 - The **host's game runs the match** (turn order, words, timers, abilities, bots, the typing race) and tells everyone
   what happens; the other players' games follow along and send only what they do on their own turn
   (letters typed, submit, ability key, race progress). Messages are listed in `src/net/protocol.ts`.
-- Everyone plays with the host's difficulty and progression settings.
+- Everyone plays with the host's difficulty and progression settings. While the room waits, the host can rename it,
+  switch it **Public** (listed in Join → Browse rooms) or **Private** (joined only with the code), and change the difficulty
+  and Progressive; guests see the changes as they happen. New rooms are public or private as the host last chose.
+- **Browse rooms** (Multiplayer → Join) shows every public room live, with the host's character, name, difficulty and
+  seats. Filters: difficulty, players in the room, Progressive, rooms in a match, rooms with bots. **Join quickly** (Q)
+  asks the server for the fullest open room that fits the filters. The search box also takes a room code.
 - If a player disconnects mid-match they're out; if the **host** leaves, the room closes for everyone.
 
 ## Project layout
@@ -115,6 +149,7 @@ src/
     characters.ts         character select
     game.ts               lobby + match + win/lose
     practice.ts           practice records + configuration window
+    rooms.ts              Browse rooms (Multiplayer → Join): public room list, filters, Join quickly
     panels/               difficulty, settings (name), multiplayer host/join
   audio/
     music.ts              per-character menu music (crossfades)

@@ -29,6 +29,9 @@ export const icons = {
   sword: svg('<path d="M14.5 3H21v6.5L10 20.5 3.5 14z"/><path d="M7 17l-3 3"/>'),
   eye: svg('<path d="M2 12s3.6-7 10-7 10 7 10 7-3.6 7-10 7S2 12 2 12z"/><circle cx="12" cy="12" r="3"/>'),
   bolt: svg('<path d="M13 2L4 14h7l-1 8 9-12h-7z"/>'),
+  search: svg('<circle cx="11" cy="11" r="6.5"/><path d="M20 20l-4.2-4.2"/>'),
+  filter: svg('<path d="M4 5h16l-6.2 7.4V19l-3.6 1.6v-8.2z"/>'),
+  globe: svg('<circle cx="12" cy="12" r="8.5"/><path d="M3.5 12h17M12 3.5c2.4 2.4 3.4 5.3 3.4 8.5S14.4 18.1 12 20.5M12 3.5C9.6 5.9 8.6 8.8 8.6 12s1 6.1 3.4 8.5"/>'),
   /** Practice: nested diamonds with a centre dot, like a target. */
   target: svg('<path class="tg-o" d="M12 2.6 21.4 12 12 21.4 2.6 12z"/><path class="tg-i" d="M12 7.6 16.4 12 12 16.4 7.6 12z"/><circle cx="12" cy="12" r="1.7" fill="currentColor" stroke="none"/>'),
   clock: svg('<circle cx="12" cy="12" r="8.5"/><path d="M12 7.5V12l3 2"/>'),

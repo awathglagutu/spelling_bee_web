@@ -111,14 +111,19 @@ function render() {
   else node('server', 'off', 'Stopped');
 
   const tn = st.tunnel;
+  // a launcher started before the "My domain" update sends no link/domain settings: it needs a restart
+  const outdated = !st.settings.domain;
+  const domain = !outdated && st.settings.link === 'domain';
   if (!st.settings.share) node('tunnel', 'off', 'Sharing off');
-  else if (tn.status === 'online') node('tunnel', 'ok', 'Connected');
+  else if (tn.status === 'online') node('tunnel', 'ok', 'Connected', domain ? tn.url : '');
+  else if (tn.status === 'check') node('tunnel', 'warn', 'Check the route', tn.error);
   else if (tn.status === 'starting') node('tunnel', 'busy', 'Connecting…');
   else if (tn.status === 'missing') node('tunnel', 'warn', 'cloudflared missing', tn.error);
   else if (tn.status === 'error') node('tunnel', 'bad', 'Disconnected', tn.error);
   else node('tunnel', 'off', 'Waiting');
   $('.js-wire[data-wire="1"]').classList.toggle('is-live', running);
   $('.js-wire[data-wire="2"]').classList.toggle('is-live', running && tn.status === 'online');
+  $('.js-node[data-node="tunnel"] small').textContent = domain ? 'Your domain' : 'Online link';
 
   // launch button
   const L = $('.js-launch');
@@ -143,21 +148,38 @@ function render() {
   // share card
   const share = $('.js-share');
   const live = running && tn.status === 'online' && tn.url;
+  const shown = running && (tn.status === 'online' || tn.status === 'check') && tn.url;
   share.classList.toggle('is-live', !!live);
   const url = $('.js-url');
-  url.textContent = live ? tn.url.replace(/^https:\/\//, '') : running ? (st.settings.share ? (tn.status === 'missing' ? 'cloudflared isn’t installed' : 'Getting a link…') : 'Online sharing is off') : 'Press Start to get a link';
-  url.href = live ? tn.url : '#';
-  $('.js-open-url').href = live ? tn.url : '#';
+  url.textContent = shown
+    ? tn.url.replace(/^https:\/\//, '')
+    : running
+      ? st.settings.share
+        ? tn.status === 'missing'
+          ? 'cloudflared isn’t installed'
+          : tn.status === 'error'
+            ? 'No online link'
+            : domain
+              ? 'Connecting your domain…'
+              : 'Getting a link…'
+        : 'Online sharing is off'
+      : 'Press Start to get a link';
+  url.href = shown ? tn.url : '#';
+  $('.js-open-url').href = shown ? tn.url : '#';
   const ss = $('.js-share-state');
-  ss.className = `share-state js-share-state ${live ? 'is-ok' : tn.status === 'missing' || tn.status === 'error' ? 'is-warn' : ''}`;
-  ss.textContent = live ? '● Live' : tn.status === 'missing' ? 'Setup needed' : tn.status === 'error' ? 'Disconnected' : '';
+  ss.className = `share-state js-share-state ${live ? 'is-ok' : ['missing', 'error', 'check'].includes(tn.status) ? 'is-warn' : ''}`;
+  ss.textContent = live ? '● Live' : tn.status === 'missing' ? 'Setup needed' : tn.status === 'error' ? 'Disconnected' : tn.status === 'check' ? 'Check setup' : '';
   const hint = $('.js-share-hint');
-  if (tn.status === 'missing' && st.settings.share) {
+  if (tn.status === 'check' && st.settings.share) {
+    hint.textContent = `${tn.error} The local links below still work.`;
+  } else if (tn.status === 'missing' && st.settings.share) {
     hint.innerHTML = `To share online, install Cloudflare’s free tunnel tool once: <code class="js-copy-cmd" title="Click to copy">winget install --id Cloudflare.cloudflared</code> then close and reopen the launcher. Until then, friends on the same Wi-Fi can use the links below.`;
   } else if (tn.status === 'error' && st.settings.share) {
     hint.textContent = `${tn.error} The local links below still work.`;
   } else {
-    hint.innerHTML = 'Friends open the link, press <b>Multiplayer → Join</b> and type your room code. The link changes every time you start.';
+    hint.innerHTML = domain
+      ? 'Friends open your domain, press <b>Multiplayer → Join</b> and type your room code. The address stays the same every time.'
+      : 'Friends open the link, press <b>Multiplayer → Join</b> and type your room code. The link changes every time you start.';
   }
   $('.js-links').innerHTML = running
     ? [['This computer', st.local], ...st.lan.map((u) => ['Same Wi-Fi', u])]
@@ -178,6 +200,28 @@ function render() {
     sw.setAttribute('aria-checked', String(on));
   });
 
+  // online link: temporary or your domain
+  const lo = $('.js-link-opt');
+  lo.hidden = !st.settings.share;
+  lo.classList.toggle('is-outdated', outdated);
+  lo.title = outdated ? 'Restart the launcher to use this (close its window, then run Launcher.bat again)' : '';
+  lo.classList.toggle('is-domain', domain);
+  $$('.js-link button').forEach((bt) => bt.classList.toggle('is-on', bt.dataset.v === (outdated ? 'quick' : st.settings.link)));
+  if (outdated) return renderRooms(st);
+  const d = st.settings.domain;
+  const focused = document.activeElement;
+  if (focused !== $('.js-d-host')) $('.js-d-host').value = d.host;
+  if (focused !== $('.js-d-port')) $('.js-d-port').value = d.port;
+  $('.js-d-token').placeholder = d.hasToken ? 'Saved · paste to replace' : 'Paste it from Cloudflare';
+  $('.js-d-clear').hidden = !d.hasToken;
+  $('.js-domain-note').innerHTML = d.hasToken
+    ? `Your Cloudflare route should send <b>${esc(d.host || 'your domain')}</b> to <code>http://localhost:${esc(d.port)}</code>.`
+    : 'Token: Cloudflare dashboard → Networks → Tunnels → your tunnel. Leave it empty if cloudflared already runs as a Windows service for this tunnel.';
+  renderRooms(st);
+}
+
+function renderRooms(st) {
+  const running = st.phase === 'running';
   // rooms
   $('.js-online').innerHTML = `<b>${st.online}</b> online`;
   const charById = (id) => chars.find((c) => c.id === id);
@@ -186,7 +230,7 @@ function render() {
         .map(
           (r) => `
       <div class="room">
-        <div class="room-top"><span class="room-code">${esc(r.code)}</span><span class="room-state ${r.started ? 'is-playing' : ''}">${r.started ? 'Playing' : 'Lobby'} · ${r.players.length}/5</span></div>
+        <div class="room-top"><span class="room-code" title="${esc(r.name || '')}">${esc(r.code)}</span><span class="room-state ${r.started ? 'is-playing' : ''}">${r.public === false ? 'Private · ' : ''}${r.started ? 'Playing' : 'Lobby'} · ${r.players.length}/5</span></div>
         <div class="room-players">${r.players
           .map((p) => {
             const c = charById(p.characterId);
@@ -272,6 +316,21 @@ document.addEventListener('click', async (e) => {
   }
   const bot = t.closest('.js-bots button');
   if (bot) return api('settings', { bots: bot.dataset.v });
+  const lk = t.closest('.js-link button');
+  if (lk) {
+    if (!state?.settings.domain) {
+      if (lk.dataset.v === 'quick') return; // that's what an older launcher already uses
+      return veil('Launcher', 'Restart the launcher', 'The launcher still running was started before this update. Close its window (or press the power button), then run Launcher.bat again to use your own domain.', [{ label: 'OK', run: unveil }]);
+    }
+    return api('settings', { link: lk.dataset.v });
+  }
+  if (t.closest('.js-d-clear')) {
+    e.preventDefault();
+    return veil('Tunnel token', 'Remove the saved token?', 'The launcher then uses the cloudflared Windows service for your domain, if one is installed.', [
+      { label: 'Cancel', run: unveil },
+      { label: 'Remove', danger: true, run: () => (unveil(), api('settings', { domain: { clearToken: true } }).then(() => toast('Token removed'))) },
+    ]);
+  }
   const sw = t.closest('.js-toggle');
   if (sw) {
     e.preventDefault();
@@ -292,6 +351,26 @@ document.addEventListener('click', async (e) => {
     ]);
   }
 });
+// domain fields save when you leave them or press Enter
+async function saveDomain(input) {
+  const k = input.name;
+  const v = input.value.trim();
+  if (k === 'token') {
+    if (!v) return;
+    input.value = '';
+    await api('settings', { domain: { token: v } });
+    return toast('Token saved');
+  }
+  if (String(state?.settings.domain[k] ?? '') === v) return;
+  await api('settings', { domain: { [k]: k === 'port' ? Number(v) : v } });
+  toast('Saved');
+}
+$('.js-domain').addEventListener('change', (e) => saveDomain(e.target));
+$('.js-domain').addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (document.activeElement?.name) saveDomain(document.activeElement);
+});
+
 // keyboard: Enter/Space on the launch button work natively; L toggles the log
 document.addEventListener('keydown', (e) => {
   if (e.key.toLowerCase() === 'l' && !e.target.closest('input, textarea')) $('.js-console-toggle').click();

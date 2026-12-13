@@ -1158,3 +1158,88 @@ svg {
     height: 78px;
   }
 }
+
+/* ---------- online link: temporary or your own domain ---------- */
+.link-opt {
+  display: grid;
+  gap: 10px;
+  padding: 4px 0 10px;
+}
+.seg--2 {
+  grid-template-columns: repeat(2, 1fr);
+}
+.domain {
+  display: none;
+  grid-template-columns: minmax(0, 1fr) 84px;
+  gap: 8px;
+}
+.link-opt.is-domain .domain {
+  display: grid;
+}
+.field {
+  display: grid;
+  gap: 4px;
+  min-width: 0;
+}
+.field--wide {
+  grid-column: 1 / -1;
+}
+.field small {
+  display: flex;
+  justify-content: space-between;
+  font-size: 11px;
+  color: var(--muted);
+}
+.field input {
+  width: 100%;
+  height: 32px;
+  padding: 0 10px;
+  font: 500 12.5px var(--font-mono);
+  color: var(--text);
+  background: #0c0c10;
+  border: 1px solid var(--line-2);
+  border-radius: 6px;
+  outline: none;
+  transition: border-color 0.2s;
+}
+.field input:focus {
+  border-color: var(--accent);
+}
+.field input::placeholder {
+  color: var(--muted-2, #5c5c66);
+}
+.field-x {
+  font-size: 11px;
+  color: var(--muted);
+  text-decoration: underline;
+}
+.field-x:hover {
+  color: var(--text);
+}
+.domain .card-note {
+  grid-column: 1 / -1;
+  margin: 2px 0 0;
+  font-size: 11.5px;
+}
+.link-opt[hidden] {
+  display: none;
+}
+.link-opt + .toggle-row {
+  border-top: 1px solid var(--line);
+}
+.card-note b {
+  color: var(--text);
+  font-weight: 600;
+}
+.card-note code {
+  font-family: var(--font-mono);
+  font-size: 11px;
+  padding: 1px 5px;
+  background: #0c0c10;
+  border: 1px solid var(--line-2);
+  border-radius: 5px;
+  color: var(--text);
+}
+.link-opt.is-outdated .seg {
+  opacity: 0.5;
+}

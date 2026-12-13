@@ -290,10 +290,11 @@
   z-index: 2;
 }
 .play-cluster {
+  /* one horizontal row: Multiplayer · Play · Practice on the signal line, Difficulty centred under Play */
   position: relative;
-  width: 440px;
-  height: 420px;
-  translate: -4vw 0;
+  width: 560px;
+  height: 370px;
+  translate: -7vw 0;
 }
 
 /* Diamond buttons: the element stays square, the shape is a rotated ::before */
@@ -322,8 +323,8 @@
 .play-btn {
   width: 230px;
   height: 230px;
-  left: 120px;
-  top: 60px;
+  left: 165px; /* centre (280, 150): the row's axis */
+  top: 35px;
   color: var(--bg);
 }
 .play-btn::before {
@@ -377,10 +378,10 @@
 }
 
 .mp-btn {
-  width: 110px;
-  height: 110px;
-  left: 40px;
-  top: 0;
+  width: 120px;
+  height: 120px;
+  left: 24px; /* centre (84, 150): left of Play, on the same axis */
+  top: 90px;
   color: var(--text);
 }
 .mp-btn::before {
@@ -403,7 +404,7 @@
 }
 .mp-label {
   position: absolute;
-  bottom: -10px;
+  bottom: -18px;
   left: 50%;
   translate: -50% 0;
   font-family: var(--font-display);
@@ -421,8 +422,8 @@
 }
 
 .mp-btn--practice {
-  /* mirrors Multiplayer on the other side of Play */
-  left: 320px;
+  /* mirrors Multiplayer on the other side of Play, centre (476, 150) */
+  left: 416px;
 }
 .mp-btn--practice .ico {
   width: 32px;
@@ -454,7 +455,7 @@
   margin: -0.75px 0 0 -4.5px;
   background: var(--accent-2);
   opacity: 0;
-  transform: rotate(var(--a)) translateX(72px);
+  transform: rotate(var(--a)) translateX(78px);
   transition: transform 0.45s var(--ease-out), opacity 0.25s;
 }
 .pr-ticks i:nth-child(1) { --a: 0deg; }
@@ -464,14 +465,16 @@
 .mp-btn--practice:hover .pr-ticks i,
 .mp-btn--practice:focus-visible .pr-ticks i {
   opacity: 1;
-  transform: rotate(var(--a)) translateX(60px);
+  transform: rotate(var(--a)) translateX(66px);
 }
 
 .play-label {
+  /* the row reads Multiplayer · ▶ · Practice; Play keeps its name for screen readers (aria-label) */
+  display: none;
   position: absolute;
-  left: 120px;
+  left: 165px;
   width: 230px;
-  top: 292px;
+  top: 267px;
   text-align: center;
   font-family: var(--font-display);
   font-size: 13px;
@@ -484,8 +487,9 @@
 
 .diff-chip {
   position: absolute;
-  left: 210px;
-  top: 340px;
+  left: 50%;
+  translate: -50% 0;
+  top: 292px; /* just under Play's bottom tip */
   isolation: isolate;
   display: flex;
   align-items: center;
@@ -507,9 +511,10 @@
 /* a small level meter under the chip that bounces with the music */
 .diff-meter {
   position: absolute;
-  right: -8px;
-  bottom: -12px;
-  width: 80%;
+  left: 50%;
+  translate: -50% 0;
+  bottom: -14px;
+  width: 64%;
   height: 7px;
   display: flex;
   align-items: flex-end;
@@ -527,7 +532,7 @@
   background: color-mix(in srgb, var(--accent-2) calc(10% + var(--lit) * 90%), transparent);
 }
 .diff-chip:hover {
-  transform: translateX(4px);
+  transform: translateY(-2px);
 }
 .diff-chip:hover::before {
   border-color: var(--text);
@@ -670,12 +675,11 @@
   align-items: center;
 }
 
-/* ---------- music visualizer: a horizon line through the play button ---------- */
+/* ---------- music visualizer: a level horizon line through the button row ---------- */
 .menu-viz {
   /* placed from JS: centred on the play button, left end on the portrait's edge */
   position: absolute;
   z-index: 1;
-  rotate: -7deg;
   pointer-events: none;
 }
 .menu-center {
@@ -756,9 +760,9 @@
 
 /* ---------- ring around Play (look: ambience.css) ---------- */
 .menu .orbit {
-  /* centred on the play button (left 120 + 115, top 60 + 115) */
-  left: -65px;
-  top: -125px;
+  /* centred on the play button (left 165 + 115, top 35 + 115) */
+  left: -20px;
+  top: -150px;
 }
 
 /* ---------- portrait HUD: brackets, a ruler rail and the roster number ---------- */

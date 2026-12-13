@@ -694,6 +694,11 @@
   color: var(--dim);
   letter-spacing: 0.04em;
 }
+.lobby-link {
+  color: var(--text);
+  font-weight: 600;
+  user-select: all;
+}
 
 /* ---------- bottom: hint + stats ---------- */
 .game-bottom {
@@ -2461,4 +2466,321 @@
 }
 .result-missed li.is-guided {
   border-left-color: var(--accent);
+}
+
+/* ---------- multiplayer room panel: code + start on the left, room settings on the right ----------
+   Visibility, difficulty and Progressive are the host's; guests see the same panel, read-only. */
+.game[data-phase='lobby'] .lobby {
+  /* flex + margin:auto centres the panel, and when it's taller than the room it scrolls from its top */
+  display: flex;
+  flex-direction: column;
+  min-height: 0;
+  overflow-y: auto;
+  scrollbar-width: none;
+}
+.lobby-card--room {
+  grid-template-columns: minmax(240px, 340px) minmax(0, 1fr);
+  justify-items: stretch;
+  flex: none;
+  align-items: stretch;
+  gap: 0;
+  width: min(1060px, 100%);
+  padding: 0;
+  margin: auto;
+  overflow: hidden;
+  border-radius: 18px;
+  box-shadow: 0 30px 80px -24px rgba(0, 0, 0, 0.75);
+}
+.lc-main {
+  display: grid;
+  justify-items: center;
+  align-content: center;
+  gap: 12px;
+  padding: 22px 26px 18px;
+  border-right: 1px solid var(--line);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.02), transparent 60%);
+  text-align: center;
+}
+.lobby-card--room .room-code {
+  gap: 6px;
+}
+.lobby-card--room .room-code span {
+  width: 42px;
+  height: 54px;
+  font-size: 28px;
+}
+.lobby-card--room .room-code .icon-btn {
+  margin-left: 6px;
+}
+.lobby-card--room .lobby-actions .btn--start {
+  padding: 0 30px;
+}
+.lobby-card--room .lobby-preview {
+  max-width: 290px;
+  margin-top: 2px;
+  line-height: 1.5;
+}
+.lobby-card--room .lobby-status {
+  letter-spacing: 0.06em;
+  text-align: left;
+  white-space: nowrap;
+}
+.lc-set {
+  display: grid;
+  align-content: center;
+  gap: 9px;
+  padding: 16px 28px 14px;
+  min-width: 0;
+}
+.lc-head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding-bottom: 2px;
+}
+.lc-head b {
+  font-family: var(--font-display);
+  font-size: 18px;
+  font-weight: 800;
+  font-style: italic;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  white-space: nowrap;
+}
+.lc-head .pr-hatch {
+  width: 54px;
+  color: var(--muted);
+}
+.lc-head small {
+  margin-left: auto;
+  font-size: 12px;
+  font-style: italic;
+  color: var(--muted);
+  white-space: nowrap;
+}
+.lc-row {
+  display: grid;
+  grid-template-columns: 104px minmax(0, 1fr);
+  align-items: center;
+  column-gap: 16px;
+  row-gap: 4px;
+  padding-top: 9px;
+  border-top: 1px solid var(--line);
+}
+.lc-label {
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  font-style: italic;
+  color: var(--text);
+}
+.lc-label::before {
+  content: '/ ';
+  color: var(--accent);
+}
+.lc-help {
+  grid-column: 2;
+  font-size: 12px;
+  color: var(--muted);
+  line-height: 1.4;
+}
+.lc-name {
+  height: 38px;
+  min-width: 0;
+  padding: 0 14px;
+  font: 600 15px var(--font-ui);
+  color: var(--text);
+  background: #050507;
+  border: 1px solid var(--line-2);
+  border-left: 3px solid var(--text);
+  outline: none;
+  transition: border-color 0.2s, box-shadow 0.2s;
+}
+.lc-name:focus {
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 20%, transparent);
+}
+.lc-name--read {
+  display: flex;
+  align-items: center;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  background: transparent;
+  border-color: transparent;
+  border-left-color: var(--line-2);
+  font-family: var(--font-display);
+  font-size: 17px;
+  font-style: italic;
+}
+.lc-vis {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 150px));
+  gap: 10px;
+  padding-left: 6px;
+}
+.lc-vis-opt {
+  position: relative;
+  isolation: isolate;
+  height: 38px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 8px;
+  font-family: var(--font-display);
+  font-size: 14px;
+  font-weight: 700;
+  color: var(--muted);
+  transition: color 0.2s, transform 0.25s var(--ease-out);
+}
+.lc-vis-opt::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  transform: skewX(var(--skew));
+  background: #0b0b0e;
+  border: 1px solid var(--line-2);
+  transition: background 0.2s, border-color 0.2s;
+}
+.lc-vis-opt .ico {
+  width: 16px;
+  height: 16px;
+}
+.lc-vis-opt:hover:not(:disabled) {
+  color: var(--text);
+  transform: translateY(-2px);
+}
+.lc-vis-opt:hover:not(:disabled)::before {
+  border-color: var(--muted);
+}
+.lc-vis-opt.is-on {
+  color: var(--bg);
+}
+.lc-vis-opt.is-on::before {
+  background: var(--text);
+  border-color: var(--text);
+}
+.lc-tiers {
+  display: grid;
+  grid-template-columns: repeat(5, minmax(0, 1fr));
+  gap: 8px;
+  padding: 0 6px;
+}
+.lc-tiers .rb-chip {
+  height: 40px;
+}
+.lc-facts {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 0;
+}
+.lc-facts span + span::before {
+  content: '·';
+  margin: 0 8px;
+  color: var(--dim);
+}
+.lc-row--prog {
+  grid-template-columns: 104px minmax(0, 1fr) auto;
+}
+.lc-row--prog .lc-help {
+  grid-column: 2;
+}
+/* guests: the host's choices, shown but not changeable */
+.is-guest .rb-chip:disabled,
+.is-guest .lc-vis-opt:disabled,
+.is-guest .switch:disabled {
+  cursor: default;
+  transform: none;
+}
+html .is-guest .switch:disabled {
+  opacity: 0.85;
+}
+.is-guest .rb-chip:disabled:not(.is-on),
+.is-guest .lc-vis-opt:disabled:not(.is-on) {
+  opacity: 0.45;
+}
+.lc-flash {
+  min-height: 0;
+  height: 0;
+  margin-top: -12px;
+  overflow: hidden;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--accent-2);
+  opacity: 0;
+  transition: opacity 0.3s;
+}
+.lc-flash.is-in {
+  height: auto;
+  margin-top: 0;
+  opacity: 1;
+  animation: fadeUp 0.4s var(--ease-out);
+}
+/* while the room waits, the panel takes the footer's place (it only shows match stats) */
+.game[data-phase='lobby'] .game-bottom {
+  display: none;
+}
+.game[data-phase='lobby'] {
+  grid-template-rows: auto minmax(180px, 38vh) minmax(0, 1fr);
+}
+@media (max-height: 820px) {
+  .game[data-phase='lobby'] {
+    grid-template-rows: auto minmax(150px, 32vh) minmax(0, 1fr);
+  }
+}
+/* tighter difficulty chips when the settings column is narrow */
+@media (max-width: 1100px) {
+  .lc-tiers {
+    gap: 6px;
+    padding: 0 4px;
+  }
+  .lc-tiers .rb-chip b {
+    font-size: 12px;
+    letter-spacing: 0;
+  }
+  .lc-tiers .rb-chip i {
+    left: 6px;
+  }
+  .lc-tiers .rb-chip i + b {
+    padding-left: 5px;
+  }
+  .lc-row,
+  .lc-row--prog {
+    grid-template-columns: 92px minmax(0, 1fr);
+    column-gap: 12px;
+  }
+  .lc-row--prog {
+    grid-template-columns: 92px minmax(0, 1fr) auto;
+  }
+}
+@media (max-height: 640px) {
+  .game[data-phase='lobby'] {
+    grid-template-rows: auto minmax(120px, 27vh) minmax(0, 1fr);
+  }
+}
+/* narrow windows: settings go under the code */
+@media (max-width: 760px) {
+  .lobby-card--room {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .lc-main {
+    border-right: 0;
+    border-bottom: 1px solid var(--line);
+  }
+  .lobby-card--room .lobby-preview {
+    max-width: none;
+  }
+}
+@media (max-width: 560px) {
+  .lc-row,
+  .lc-row--prog {
+    grid-template-columns: minmax(0, 1fr) auto;
+  }
+  .lc-row > :not(.lc-label):not(.switch) {
+    grid-column: 1 / -1;
+  }
+  .lc-tiers {
+    gap: 4px;
+  }
 }
