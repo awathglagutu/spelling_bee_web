@@ -564,22 +564,18 @@ html.compact .play-cluster {
   transform: scale(0.6);
   translate: 0 0;
   scale: none;
-  margin: -84px -88px; /* hand back the space the scaled cluster no longer uses */
+  margin: -74px -112px; /* hand back the space the scaled cluster (560 × 370) no longer uses */
 }
 @media (max-height: 360px) {
   html.compact .play-cluster {
     transform: scale(0.52);
-    margin: -100px -105px;
+    margin: -89px -134px;
   }
 }
 /* labels inside the cluster: bigger before scaling so they stay readable */
 html.compact .mp-label {
   font-size: 15px;
-  bottom: -16px;
-}
-html.compact .play-label {
-  font-size: 17px;
-  top: 296px;
+  bottom: -24px;
 }
 html.compact .diff-chip-k {
   font-size: 14px;
@@ -927,4 +923,126 @@ html.touch .seat-kick {
 }
 html.compact .game[data-phase='lobby'] .game-bottom {
   display: none;
+}
+
+/* ---------- multiplayer room panel (compact): two tight columns under the seats ---------- */
+html.compact .lobby-card--room {
+  grid-template-columns: minmax(250px, 36%) minmax(0, 1fr);
+  width: 100%;
+  border-radius: 12px;
+  margin: 0 auto auto;
+}
+html.compact .lc-main {
+  gap: 6px;
+  padding: 10px 12px;
+  border-right: 1px solid var(--line);
+  border-bottom: 0;
+}
+html.compact .lobby-card--room .room-code {
+  gap: 4px;
+}
+html.compact .lobby-card--room .room-code span {
+  width: 25px;
+  height: 34px;
+  font-size: 18px;
+}
+html.compact .lobby-card--room .room-code .icon-btn {
+  margin-left: 4px;
+}
+html.compact .lobby-card--room .lobby-preview {
+  display: none;
+}
+html.compact .lc-set {
+  gap: 6px;
+  padding: 8px 14px 8px;
+}
+html.compact .lc-head b {
+  font-size: 13px;
+}
+html.compact .lc-head small,
+html.compact .lc-row--diff .lc-facts,
+html.compact .lc-row--prog .lc-help {
+  font-size: 10px;
+}
+html.compact .lc-head .pr-hatch {
+  display: none;
+}
+html.compact .lc-row,
+html.compact .lc-row--prog {
+  grid-template-columns: 70px minmax(0, 1fr);
+  column-gap: 10px;
+  row-gap: 3px;
+  padding-top: 6px;
+}
+html.compact .lc-row--prog {
+  grid-template-columns: 70px minmax(0, 1fr) auto;
+}
+html.compact .lc-row > .lc-help:not(.lc-facts) {
+  display: none;
+}
+html.compact .lc-row--prog > .lc-help {
+  display: block;
+}
+html.compact .lc-label {
+  font-size: 11.5px;
+}
+html.compact .lc-name {
+  height: 30px;
+  font-size: 13px;
+  padding: 0 10px;
+}
+html.compact .lc-vis {
+  grid-template-columns: repeat(2, minmax(0, 120px));
+  gap: 8px;
+}
+html.compact .lc-vis-opt,
+html.compact .lc-tiers .rb-chip {
+  height: 30px;
+  font-size: 12px;
+}
+html.compact .lc-tiers .rb-chip b {
+  font-size: 11px;
+  letter-spacing: 0;
+}
+html.compact .lc-tiers .rb-chip i {
+  left: 5px;
+  width: 2px;
+}
+html.compact .lc-tiers .rb-chip i + b {
+  padding-left: 4px;
+}
+html.compact .lc-tiers {
+  gap: 6px;
+}
+html.compact .lc-row--prog .switch {
+  transform: skewX(var(--skew)) scale(0.85);
+}
+html.compact .lc-flash {
+  font-size: 11px;
+}
+html.compact .lobby-card--room .btn--start {
+  padding: 0 14px;
+  white-space: nowrap;
+}
+html.compact .lobby-card--room .lobby-actions .btn--ghost {
+  padding: 0 12px;
+  white-space: nowrap;
+}
+/* phones: the difficulty chips take the whole row (their EZ…MAST labels say what they are) */
+html.compact .lc-row--diff .lc-label {
+  display: none;
+}
+html.compact .lc-row--diff > .lc-tiers,
+html.compact .lc-row--diff > .lc-facts {
+  grid-column: 1 / -1;
+}
+html.compact .lc-label {
+  white-space: nowrap;
+}
+html.compact .lc-row,
+html.compact .lc-row--prog {
+  grid-template-columns: 80px minmax(0, 1fr);
+}
+html.compact .lc-row--prog {
+  grid-template-columns: 80px minmax(0, 1fr) auto;
 }

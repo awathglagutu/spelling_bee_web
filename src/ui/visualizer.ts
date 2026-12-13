@@ -145,7 +145,7 @@ export function mountVisualizer(canvas: HTMLCanvasElement, opts: Options) {
 
     if (style === 'bars') {
       const cx = w / 2;
-      const inner = Math.min(cx * 0.6, opts.centerGap?.() ?? 0);
+      const inner = Math.min(cx * 0.8, opts.centerGap?.() ?? 0);
       // Leave the first stretch of the line clear so it reads as a cable out of the portrait
       const step = Math.max(2, (cx - inner - 70) / BARS);
       const bw = Math.max(1.5, step * 0.5);

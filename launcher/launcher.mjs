@@ -5,7 +5,8 @@
  *
  * Opens http://localhost:7777 (only reachable from this computer) where you can:
  *  - Start / Stop: builds the game if it changed, runs the game server on port 8787 and,
- *    if online sharing is on, a Cloudflare quick tunnel that gives you a public link
+ *    if online sharing is on, a Cloudflare tunnel: either a temporary link (a new one each start)
+ *    or your own domain (a named tunnel whose route points at a local port, 5173 by default)
  *  - copy or open that link, open the game, open the character studio
  *  - choose how bots work in multiplayer rooms, and watch rooms and players live
  */
@@ -26,12 +27,34 @@ const GAME_PORT = Number(process.env.PORT) || 8787;
 const DIST = path.join(ROOT, 'dist');
 
 // ---------- settings (remembered between runs) ----------
-const DEFAULTS = { bots: 'add', share: true, autoStart: false };
-let settings = { ...DEFAULTS };
+/**
+ * link: 'quick' = temporary trycloudflare.com link, 'domain' = your own domain.
+ * domain.port: the local port your Cloudflare route's service points to (http://localhost:<port>).
+ * domain.token: the tunnel's token from the Cloudflare dashboard. Leave it empty if cloudflared is
+ * already installed as a Windows service for that tunnel. It stays in launcher/settings.json (not in git)
+ * and is never sent to the launcher page.
+ */
+const DEFAULTS = { bots: 'add', share: true, autoStart: false, link: 'quick', domain: { host: '', port: 5173, token: '' } };
+let settings = structuredClone(DEFAULTS);
 try {
-  settings = { ...DEFAULTS, ...JSON.parse(fs.readFileSync(SETTINGS_FILE, 'utf8')) };
+  const saved = JSON.parse(fs.readFileSync(SETTINGS_FILE, 'utf8'));
+  settings = { ...settings, ...saved, domain: { ...DEFAULTS.domain, ...(saved.domain ?? {}) } };
 } catch {}
 const saveSettings = () => fs.writeFile(SETTINGS_FILE, JSON.stringify(settings, null, 2), () => {});
+/** The settings as the launcher page sees them: the token itself never leaves this process. */
+const pageSettings = () => {
+  const { token, ...domain } = settings.domain;
+  return { ...settings, domain: { ...domain, hasToken: !!(token || envToken()) } };
+};
+const envToken = () => process.env.TUNNEL_TOKEN || process.env.CLOUDFLARE_TUNNEL_TOKEN || '';
+/** "https://Example.com/" → "example.com" */
+const cleanHost = (h) =>
+  String(h ?? '')
+    .trim()
+    .replace(/^[a-z]+:\/\//i, '')
+    .replace(/[/?#].*$/, '')
+    .replace(/:\d+$/, '')
+    .toLowerCase();
 
 // ---------- state + live updates ----------
 const state = {
@@ -39,9 +62,9 @@ const state = {
   step: '',
   build: { status: 'idle', at: 0, stale: true, error: '' },
   server: { status: 'off', port: GAME_PORT, error: '' },
-  tunnel: { status: 'off', url: '', error: '' },
+  tunnel: { status: 'off', url: '', error: '', mode: 'quick' },
   studio: { status: 'off', url: '', error: '' },
-  settings,
+  settings: pageSettings(),
   rooms: [],
   online: 0,
   local: `http://localhost:${GAME_PORT}`,
@@ -58,6 +81,7 @@ const changed = () => {
   if (pushTimer) return;
   pushTimer = setTimeout(() => {
     pushTimer = null;
+    state.settings = pageSettings();
     push({ type: 'state', state });
   }, 40);
 };
@@ -191,6 +215,7 @@ async function stopServer() {
   if (!gs) return;
   const g = gs;
   gs = null;
+  domainPort = 0;
   await g.close();
   state.server.status = 'off';
   state.rooms = [];
@@ -220,10 +245,29 @@ function findCloudflared() {
   return guesses.find((p) => fs.existsSync(p)) ?? null;
 }
 
+const MISSING_CLOUDFLARED =
+  process.platform === 'win32'
+    ? 'cloudflared is not installed. Install it with: winget install --id Cloudflare.cloudflared (then restart the launcher).'
+    : 'cloudflared is not installed. See developers.cloudflare.com/cloudflare-one/connections/connect-networks/downloads/';
+
+/** The link friends open: the temporary one, or your domain. Also shown in the game's room lobby. */
+function setTunnel(t) {
+  state.tunnel = { mode: settings.link, ...t };
+  gs?.setPublicUrl(state.tunnel.status === 'online' || state.tunnel.status === 'check' ? state.tunnel.url : '');
+  changed();
+}
+
 function startTunnel() {
+  if (settings.link === 'domain') return startDomainTunnel();
+  return startQuickTunnel();
+}
+
+// ---- temporary link (Cloudflare quick tunnel: a new trycloudflare.com address every start) ----
+function startQuickTunnel() {
   const bin = findCloudflared();
   if (!bin) {
     state.tunnel = {
+      mode: 'quick',
       status: 'missing',
       url: '',
       error:
@@ -235,7 +279,7 @@ function startTunnel() {
     changed();
     return;
   }
-  state.tunnel = { status: 'starting', url: '', error: '' };
+  setTunnel({ status: 'starting', url: '', error: '' });
   state.step = 'Opening the online link…';
   changed();
   log('tunnel', `Starting ${path.basename(bin)}…`);
@@ -250,34 +294,172 @@ function startTunnel() {
     }
     const m = text.match(/https:\/\/(?!api\.)[a-z0-9-]+\.trycloudflare\.com/i);
     if (m && tunnel === child && !state.tunnel.url) {
-      state.tunnel.url = m[0];
-      state.tunnel.status = 'online';
+      setTunnel({ status: 'online', url: m[0], error: '' });
       log('tunnel', `Online link: ${m[0]} (it can take a few seconds before it opens)`);
-      changed();
     }
   };
   child.stdout.on('data', onData);
   child.stderr.on('data', onData);
+  watchChild(child);
+}
+
+/** cloudflared failing or stopping on its own shows up as "Disconnected". */
+function watchChild(child) {
   child.on('error', (e) => {
     if (tunnel !== child) return;
-    state.tunnel = { status: 'error', url: '', error: e.message };
+    setTunnel({ status: 'error', url: '', error: e.message });
     log('tunnel', e.message);
-    changed();
   });
-  child.on('exit', (code) => {
+  // 'close' (not 'exit'): fires after its last output was read, so a refused token is already known
+  child.on('close', (code) => {
     if (tunnel !== child) return;
     tunnel = null;
-    state.tunnel = { status: 'error', url: '', error: `cloudflared stopped (code ${code}). Try Stop and Start again.` };
+    if (child.refused) return; // already says why
+    setTunnel({ status: 'error', url: '', error: `cloudflared stopped (code ${code}). Check the log, then Stop and Start again.` });
     log('tunnel', state.tunnel.error);
-    changed();
   });
 }
+
+// ---- your own domain (a named tunnel set up in the Cloudflare dashboard) ----
+// The route (Published application) sends https://<your domain> to http://localhost:<port>.
+// The game server also answers on that port, and cloudflared connects this computer to the tunnel:
+// with the token pasted in the launcher, or through cloudflared already installed as a Windows service.
+let domainPort = 0; // the extra port the game server answers on
+let checkRun = 0;
+
+function windowsServiceRunning() {
+  if (process.platform !== 'win32') return Promise.resolve(false);
+  return new Promise((resolve) => exec('sc query cloudflared', { windowsHide: true }, (err, out) => resolve(!err && /RUNNING/i.test(out))));
+}
+
+async function startDomainTunnel() {
+  const run = ++checkRun;
+  const d = settings.domain;
+  const host = cleanHost(d.host);
+  const port = Number(d.port) || 5173;
+  if (!host) {
+    setTunnel({ status: 'error', url: '', error: 'Enter your domain under Options → Online link.' });
+    log('tunnel', state.tunnel.error);
+    return;
+  }
+  const url = `https://${host}`;
+  setTunnel({ status: 'starting', url: '', error: '' });
+  state.step = `Connecting ${host}…`;
+  changed();
+
+  // 1) the game answers on the port the route points to
+  if (studio && new URL(state.studio.url || 'http://x').port === String(port)) {
+    log('studio', `The studio was on port ${port}, which your domain uses. Closed it: press Studio to reopen it on another port.`);
+    await stopStudio();
+  }
+  if (port !== GAME_PORT && gs) {
+    if (domainPort && domainPort !== port) gs.unlisten(domainPort);
+    try {
+      await gs.listenAlso(port);
+      domainPort = port;
+    } catch (e) {
+      if (run !== checkRun) return;
+      const why =
+        e.code === 'EADDRINUSE'
+          ? `Port ${port} is busy, so ${host} can't reach the game. Close what's using it (for example "npm run dev"), then Stop and Start.`
+          : e.message;
+      setTunnel({ status: 'error', url: '', error: why });
+      log('tunnel', why);
+      return;
+    }
+  }
+  if (run !== checkRun) return;
+
+  // 2) connect this computer to the tunnel
+  const token = d.token || envToken();
+  if (token) {
+    const bin = findCloudflared();
+    if (!bin) {
+      setTunnel({ status: 'missing', url: '', error: MISSING_CLOUDFLARED });
+      log('tunnel', MISSING_CLOUDFLARED);
+      return;
+    }
+    log('tunnel', `Connecting ${host} through your Cloudflare tunnel…`);
+    // the token goes in the environment, not the command line (other programs can read command lines)
+    const child = spawn(bin, ['tunnel', '--no-autoupdate', 'run'], { windowsHide: true, env: { ...process.env, TUNNEL_TOKEN: token } });
+    tunnel = child;
+    let connected = false;
+    const onData = (buf) => {
+      const text = String(buf);
+      for (const line of text.split(/\r?\n/)) {
+        if (!line.trim()) continue;
+        if (/ERR|error|Registered tunnel|failed|Unauthorized|invalid/i.test(line)) log('tunnel', line.replace(/^\S+\s+(INF|WRN|ERR)\s+/, '$1 '));
+        if (/Unauthorized|invalid token|Provided Tunnel token is not valid/i.test(line) && tunnel === child) {
+          child.refused = true;
+          setTunnel({ status: 'error', url: '', error: 'Cloudflare refused the tunnel token. Copy it again from the dashboard (Networks → Tunnels → your tunnel).' });
+        }
+      }
+      if (!connected && /Registered tunnel connection/i.test(text) && tunnel === child) {
+        connected = true;
+        checkDomain(url, port, run);
+      }
+    };
+    child.stdout.on('data', onData);
+    child.stderr.on('data', onData);
+    watchChild(child);
+    return;
+  }
+  if (await windowsServiceRunning()) {
+    if (run !== checkRun) return;
+    log('tunnel', 'Using the cloudflared Windows service for your tunnel.');
+    return checkDomain(url, port, run);
+  }
+  if (run !== checkRun) return;
+  setTunnel({
+    status: 'error',
+    url: '',
+    error: 'No tunnel to connect with. Paste your tunnel token under Options → Online link (Cloudflare dashboard → Networks → Tunnels → your tunnel), or install cloudflared as a service for it.',
+  });
+  log('tunnel', state.tunnel.error);
+}
+
+/** Open https://<domain>/api/info from here: proves the route really reaches this game server. */
+async function checkDomain(url, port, run) {
+  setTunnel({ status: 'starting', url: '', error: '' });
+  log('tunnel', `Checking ${url}…`);
+  let last = '';
+  for (let i = 0; i < 6; i++) {
+    if (run !== checkRun) return;
+    try {
+      const r = await fetch(`${url}/api/info`, { signal: AbortSignal.timeout(6000), cache: 'no-store' });
+      const j = r.ok ? await r.json().catch(() => null) : null;
+      if (j?.ok) {
+        if (run !== checkRun) return;
+        setTunnel({ status: 'online', url, error: '' });
+        log('tunnel', `Online at ${url}`);
+        return;
+      }
+      last = r.status >= 500 ? `the domain answers but can't reach the game (HTTP ${r.status})` : `the domain answers with something else (HTTP ${r.status})`;
+    } catch (e) {
+      last = e.name === 'TimeoutError' ? 'no answer yet' : (e.cause?.code ?? e.message);
+    }
+    if (i < 5) await new Promise((res) => setTimeout(res, 2000 + i * 1000));
+  }
+  if (run !== checkRun) return;
+  // cloudflared may be fine while the route is wrong: keep the link, say what to check
+  setTunnel({
+    status: 'check',
+    url,
+    error: `${url} isn't reaching the game yet: ${last}. In Cloudflare, the route for this domain should point to http://localhost:${port}.`,
+  });
+  log('tunnel', state.tunnel.error);
+}
+
 function stopTunnel() {
+  checkRun++;
   const t = tunnel;
   tunnel = null;
   if (t) t.kill();
-  state.tunnel = { status: 'off', url: '', error: '' };
-  changed();
+  if (domainPort) {
+    gs?.unlisten(domainPort);
+    domainPort = 0;
+  }
+  setTunnel({ status: 'off', url: '', error: '' });
 }
 
 // ---------- studio (vite dev server) ----------
@@ -289,7 +471,15 @@ async function startStudio() {
   log('studio', 'Starting the character studio…');
   try {
     const v = await loadVite();
-    studio = await v.createServer({ root: ROOT, configFile: path.join(ROOT, 'vite.config.ts'), server: { port: 5173, open: false }, customLogger: viteLogger('studio') });
+    // never on your domain's port: the studio can save files, so it must not be reachable from the internet
+    const avoid = settings.link === 'domain' ? Number(settings.domain.port) || 5173 : 0;
+    const studioPort = avoid === 5173 ? 5174 : 5173;
+    studio = await v.createServer({
+      root: ROOT,
+      configFile: path.join(ROOT, 'vite.config.ts'),
+      server: { port: studioPort, open: false },
+      customLogger: viteLogger('studio'),
+    });
     await studio.listen();
     const base = (studio.resolvedUrls?.local?.[0] ?? 'http://localhost:5173/').replace(/\/$/, '');
     state.studio = { status: 'online', url: `${base}/studio.html`, error: '' };
@@ -414,9 +604,34 @@ const ui = http.createServer(async (req, res) => {
           gs?.setBots(body.bots);
           log('game', `Bots: ${{ off: 'off', add: 'host can add them', auto: 'join rooms on their own' }[body.bots]}`);
         }
+        let relink = false;
         if (typeof body.share === 'boolean' && body.share !== settings.share) {
           settings.share = body.share;
           if (state.phase === 'running') body.share ? startTunnel() : stopTunnel();
+        }
+        if (['quick', 'domain'].includes(body.link) && body.link !== settings.link) {
+          settings.link = body.link;
+          log('tunnel', body.link === 'domain' ? 'Online link: your domain' : 'Online link: temporary link');
+          relink = true;
+        }
+        if (body.domain && typeof body.domain === 'object') {
+          const d = settings.domain;
+          const next = { ...d };
+          if (typeof body.domain.host === 'string') next.host = cleanHost(body.domain.host);
+          if (body.domain.port !== undefined) {
+            const n = Math.round(Number(body.domain.port));
+            if (n >= 1 && n <= 65535 && n !== UI_PORT) next.port = n;
+          }
+          if (typeof body.domain.token === 'string') next.token = body.domain.token.trim().replace(/^.*\s(?=eyJ)/, ''); // a pasted install command keeps only the token
+          if (body.domain.clearToken === true) next.token = '';
+          if (next.host !== d.host || next.port !== d.port || next.token !== d.token) {
+            settings.domain = next;
+            if (settings.link === 'domain') relink = true;
+          }
+        }
+        if (relink && state.phase === 'running' && settings.share) {
+          stopTunnel();
+          startTunnel();
         }
         if (typeof body.autoStart === 'boolean') settings.autoStart = body.autoStart;
         saveSettings();
@@ -433,6 +648,7 @@ const ui = http.createServer(async (req, res) => {
 
   if (p === '/api/events') {
     res.writeHead(200, { 'Content-Type': 'text/event-stream', 'Cache-Control': 'no-store', Connection: 'keep-alive' });
+    state.settings = pageSettings();
     res.write(`data: ${JSON.stringify({ type: 'hello', state, logs })}\n\n`);
     clients.add(res);
     req.on('close', () => clients.delete(res));

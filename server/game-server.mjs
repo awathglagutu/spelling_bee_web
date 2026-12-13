@@ -5,6 +5,9 @@
  *  - Runs multiplayer rooms over a WebSocket at /ws:
  *      host  → creates a room and gets a one-time code
  *      join  → enters a room by code (before the match starts)
+ *      watch → receives the live list of public rooms (the Browse rooms screen)
+ *      quick → joins the best open public room that fits the player's filters
+ *      set-room → host changes the room's name, public/private or match settings while waiting
  *      start → host starts the match (needs 2+ players, bots count)
  *      relay → passes match messages between the host and the other players.
  *    The host's game runs the match (turns, words, abilities, bots); everyone
@@ -25,6 +28,8 @@ const CODE_CHARS = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; // no O/0, I/1
 const CODE_LENGTH = 6;
 const MAX_PLAYERS = 5;
 const MAX_ROOMS = 200;
+const NAME_MAX = 28;
+const TIER_IDS = ['ez', 'norm', 'hard', 'ext', 'mast'];
 const BOT_NAMES = ['Mika', 'Jun', 'Aria', 'Theo', 'Lina', 'Hana', 'Zed', 'Iris', 'Kai', 'Noor'];
 
 const TYPES = {
@@ -82,12 +87,15 @@ export function createGameServer(opts = {}) {
   const rooms = new Map();
   let online = 0;
 
+  /** The address friends use (temporary tunnel link or your own domain), set by the launcher. */
+  let publicUrl = '';
+
   // ---------- static files ----------
-  const server = http.createServer((req, res) => {
+  const handle = (req, res) => {
     const url = new URL(req.url ?? '/', 'http://x');
     if (url.pathname === '/api/info') {
       res.writeHead(200, { 'Content-Type': 'application/json', 'Cache-Control': 'no-store' });
-      res.end(JSON.stringify({ ok: true, bots: botsMode, players: online, rooms: rooms.size }));
+      res.end(JSON.stringify({ ok: true, bots: botsMode, players: online, rooms: rooms.size, publicUrl }));
       return;
     }
     let rel;
@@ -158,7 +166,8 @@ export function createGameServer(opts = {}) {
         fs.createReadStream(file).pipe(res);
       });
     });
-  });
+  };
+  const server = http.createServer(handle);
 
   // ---------- rooms ----------
   const makeCode = () => {
@@ -170,17 +179,61 @@ export function createGameServer(opts = {}) {
   const publicPlayer = (p) => ({ id: p.id, name: p.name, characterId: p.characterId, isHost: p.isHost, isBot: p.isBot });
   const roomInfo = (room) => ({
     code: room.code,
+    name: room.name,
+    public: room.public,
     maxPlayers: MAX_PLAYERS,
     players: room.players.map(publicPlayer),
     config: room.config,
     bots: botsMode,
     started: room.started,
   });
+  /** One line of the Browse rooms list (public rooms only). */
+  const summary = (room) => {
+    const host = room.players.find((p) => p.isHost);
+    return {
+      code: room.code,
+      name: room.name,
+      host: { name: host?.name ?? 'Player', characterId: host?.characterId ?? '' },
+      players: room.players.length,
+      bots: room.players.filter((p) => p.isBot).length,
+      maxPlayers: MAX_PLAYERS,
+      difficulty: room.config?.difficulty ?? 'norm',
+      progressive: room.config?.progressive ?? true,
+      started: room.started,
+      created: room.created,
+    };
+  };
+  /** Does a room fit the player's Browse filters? (the same rules as the list on screen) */
+  const fits = (room, f = {}) => {
+    const tiers = Array.isArray(f.tiers) && f.tiers.length ? f.tiers : TIER_IDS;
+    const n = room.players.length;
+    if (!tiers.includes(room.config?.difficulty ?? 'norm')) return false;
+    if (f.prog === 'on' && room.config?.progressive === false) return false;
+    if (f.prog === 'off' && room.config?.progressive !== false) return false;
+    if (f.players === 'few' && n > 2) return false;
+    if (f.players === 'many' && n < 3) return false;
+    if (f.noBots && room.players.some((p) => p.isBot)) return false;
+    return true;
+  };
+  const cleanConfig = (c) => (c && typeof c === 'object' && !Array.isArray(c) && TIER_IDS.includes(c.difficulty) ? c : null);
   const send = (ws, msg) => {
     if (ws && ws.readyState === 1) ws.send(JSON.stringify(msg));
   };
   const toAll = (room, msg, except) => room.players.forEach((p) => p.ws !== except && send(p.ws, msg));
-  const changed = () => events.emit('rooms');
+  /** Sockets on the Browse rooms screen: they get the public list whenever it changes. */
+  const watchers = new Set();
+  let listTimer = null;
+  const roomList = () => [...rooms.values()].filter((r) => r.public).map(summary);
+  const sendList = (ws) => send(ws, { type: 'rooms', rooms: roomList(), online });
+  const changed = () => {
+    events.emit('rooms');
+    if (listTimer || !watchers.size) return;
+    // a burst of changes (a bot joining, the host editing settings) goes out as one update
+    listTimer = setTimeout(() => {
+      listTimer = null;
+      watchers.forEach(sendList);
+    }, 150);
+  };
   const announcePlayers = (room) => {
     toAll(room, { type: 'players', players: room.players.map(publicPlayer) });
     changed();
@@ -227,13 +280,27 @@ export function createGameServer(opts = {}) {
 
   // ---------- websocket ----------
   const wss = new WebSocketServer({ noServer: true, maxPayload: 64 * 1024 });
-  server.on('upgrade', (req, socket, head) => {
+  const upgrade = (req, socket, head) => {
     if (new URL(req.url ?? '/', 'http://x').pathname !== '/ws') {
       socket.destroy();
       return;
     }
     wss.handleUpgrade(req, socket, head, (ws) => wss.emit('connection', ws, req));
-  });
+  };
+  server.on('upgrade', upgrade);
+
+  /** Extra ports serving the same game and rooms (e.g. the one a Cloudflare route points to). */
+  const extra = new Map();
+
+  /** Seat a player in a room (by code or by Quick Join). */
+  const enter = (ws, r, m) => {
+    watchers.delete(ws);
+    r.players.push({ id: ws.id, name: clean(m.name, 24) || 'Player', characterId: clean(m.characterId, 32), isHost: false, isBot: false, ws });
+    ws.room = r;
+    log(`${clean(m.name, 24)} joined room ${r.code}`);
+    send(ws, { type: 'room', role: 'guest', you: ws.id, ...roomInfo(r) });
+    announcePlayers(r);
+  };
 
   wss.on('connection', (ws) => {
     online++;
@@ -257,18 +324,23 @@ export function createGameServer(opts = {}) {
       switch (m.type) {
         case 'host': {
           if (room) leave(ws);
+          watchers.delete(ws);
           if (rooms.size >= MAX_ROOMS) return send(ws, { type: 'error', message: 'The server is full right now. Try again later.' });
+          const hostName = clean(m.name, 24) || 'Player';
           const r = {
             code: makeCode(),
+            name: clean(m.roomName, NAME_MAX) || `${hostName}'s room`,
+            public: m.public !== false,
+            created: Date.now(),
             players: [],
             started: false,
             timers: [],
-            config: m.config ?? null,
+            config: cleanConfig(m.config),
           };
-          r.players.push({ id: ws.id, name: clean(m.name, 24) || 'Player', characterId: clean(m.characterId, 32), isHost: true, isBot: false, ws });
+          r.players.push({ id: ws.id, name: hostName, characterId: clean(m.characterId, 32), isHost: true, isBot: false, ws });
           rooms.set(r.code, r);
           ws.room = r;
-          log(`${r.players[0].name} hosts room ${r.code}`);
+          log(`${r.players[0].name} hosts ${r.public ? 'public' : 'private'} room ${r.code}`);
           send(ws, { type: 'room', role: 'host', you: ws.id, ...roomInfo(r) });
           changed();
           if (botsMode === 'auto') {
@@ -284,13 +356,36 @@ export function createGameServer(opts = {}) {
           if (!r) return send(ws, { type: 'error', message: 'No room with that code. Check it with the host.' });
           if (r.started) return send(ws, { type: 'error', message: 'That match has already started.' });
           if (r.players.length >= MAX_PLAYERS) return send(ws, { type: 'error', message: 'That room is full.' });
-          r.players.push({ id: ws.id, name: clean(m.name, 24) || 'Player', characterId: clean(m.characterId, 32), isHost: false, isBot: false, ws });
-          ws.room = r;
-          log(`${clean(m.name, 24)} joined room ${r.code}`);
-          send(ws, { type: 'room', role: 'guest', you: ws.id, ...roomInfo(r) });
-          announcePlayers(r);
+          enter(ws, r, m);
           return;
         }
+        case 'quick': {
+          if (room) leave(ws);
+          // fullest room first (its match starts sooner), then the one waiting longest
+          const pick = [...rooms.values()]
+            .filter((r) => r.public && !r.started && r.players.length < MAX_PLAYERS && fits(r, m.filters))
+            .sort((a, b) => b.players.length - a.players.length || a.created - b.created)[0];
+          if (!pick) return send(ws, { type: 'error', code: 'no-room', message: 'No open room fits your filters right now.' });
+          enter(ws, pick, m);
+          return;
+        }
+        case 'set-room': {
+          if (!me?.isHost || room.started) return;
+          if (typeof m.public === 'boolean') room.public = m.public;
+          if (typeof m.name === 'string') room.name = clean(m.name, NAME_MAX) || `${me.name}'s room`;
+          const c = cleanConfig(m.config);
+          if (c) room.config = c;
+          toAll(room, { type: 'room-update', name: room.name, public: room.public, config: room.config });
+          changed();
+          return;
+        }
+        case 'watch':
+          watchers.add(ws);
+          sendList(ws);
+          return;
+        case 'unwatch':
+          watchers.delete(ws);
+          return;
         case 'add-bot':
           if (me?.isHost && botsMode !== 'off') addBot(room);
           return;
@@ -327,6 +422,7 @@ export function createGameServer(opts = {}) {
 
     ws.on('close', () => {
       online--;
+      watchers.delete(ws);
       leave(ws);
       changed();
     });
@@ -358,11 +454,64 @@ export function createGameServer(opts = {}) {
       new Promise((resolve) => {
         clearInterval(beat);
         clearInterval(flood);
+        clearTimeout(listTimer);
         for (const r of [...rooms.values()]) closeRoom(r, 'server-stopped');
         wss.clients.forEach((ws) => ws.terminate());
+        for (const list of extra.values())
+          for (const s of list) {
+            s.close();
+            s.closeAllConnections?.();
+          }
+        extra.clear();
         server.close(() => resolve());
         server.closeAllConnections?.();
       }),
+    /**
+     * Also answer on another port: same game, same rooms. Used for a custom domain whose Cloudflare
+     * route points at a fixed local port. Only this computer can reach it by default (cloudflared runs here).
+     */
+    listenAlso: async (p) => {
+      if (p === port || extra.has(p)) return p;
+      // both loopback addresses: "localhost" can mean 127.0.0.1 or ::1 (often ::1 on Windows),
+      // and cloudflared must find the game whichever one it tries
+      const open = (host) =>
+        new Promise((resolve, reject) => {
+          const s = http.createServer(handle);
+          s.on('upgrade', upgrade);
+          s.once('error', reject);
+          s.listen({ port: p, host, ipv6Only: host === '::1' }, () => {
+            s.off('error', reject);
+            resolve(s);
+          });
+        });
+      const list = [await open('127.0.0.1')];
+      try {
+        list.push(await open('::1'));
+      } catch (e) {
+        if (e.code === 'EADDRINUSE') {
+          list[0].close();
+          throw e; // something else holds localhost:<port> over IPv6 (e.g. "npm run dev")
+        }
+        // no IPv6 on this computer: 127.0.0.1 is enough
+      }
+      extra.set(p, list);
+      log(`also listening on http://localhost:${p}`);
+      return p;
+    },
+    /** Stop answering on an extra port. */
+    unlisten(p) {
+      const list = extra.get(p);
+      if (!list) return;
+      extra.delete(p);
+      for (const s of list) {
+        s.close();
+        s.closeAllConnections?.();
+      }
+    },
+    /** Tell the game which address friends should open (shown in the room lobby). */
+    setPublicUrl(u) {
+      publicUrl = u || '';
+    },
     setBots(mode) {
       botsMode = mode;
       for (const r of rooms.values()) toAll(r, { type: 'bots', bots: mode });
@@ -374,6 +523,8 @@ export function createGameServer(opts = {}) {
     rooms: () =>
       [...rooms.values()].map((r) => ({
         code: r.code,
+        name: r.name,
+        public: r.public,
         started: r.started,
         players: r.players.map((p) => ({ name: p.name, characterId: p.characterId, isHost: p.isHost, isBot: p.isBot })),
       })),

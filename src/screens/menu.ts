@@ -228,7 +228,7 @@ export function menuScreen(root: HTMLElement) {
   });
 
   // ---------- signal: from the portrait's edge, through the play button ----------
-  const TILT = (7 * Math.PI) / 180; // matches the canvas rotation
+  const TILT = 0; // the line runs level through the button row
   const SKEW = (8 * Math.PI) / 180; // matches --skew-soft on the portrait
   const canvas = $<HTMLCanvasElement>(el, '.menu-viz');
   const portDot = $(el, '.signal-port');
@@ -242,7 +242,8 @@ export function menuScreen(root: HTMLElement) {
     const x = (R0 + (yc - dcy) * Math.tan(SKEW) - dcx * a) / (1 - a);
     const y = dcy + (dcx - x) * Math.tan(TILT);
     const L = Math.max(200, (dcx - x) / Math.cos(TILT));
-    const H = 300;
+    // bar height follows Play's size, so the bars stay in proportion when the row is scaled
+    const H = Math.round(Math.max(150, pb.height * 1.05));
     Object.assign(canvas.style, { left: `${dcx - L}px`, top: `${dcy - H / 2}px`, width: `${2 * L}px`, height: `${H}px` });
     portDot.style.transform = `translate(${x}px, ${y}px)`;
   };
@@ -256,8 +257,13 @@ export function menuScreen(root: HTMLElement) {
   const labels = [...el.querySelectorAll<HTMLElement>('.mp-label'), $(el, '.play-label')];
   const stopViz = mountVisualizer(canvas, {
     style: () => store.get().settings.visualizer,
-    rotation: -7,
-    centerGap: () => $(el, '.play-btn').getBoundingClientRect().width * 0.42,
+    rotation: 0,
+    // bars start past the side buttons' outer tips; the row itself stays clear
+    centerGap: () => {
+      const pb = $(el, '.play-btn').getBoundingClientRect();
+      const pr = $(el, '.mp-btn--practice').getBoundingClientRect();
+      return pr.right - (pb.left + pb.width / 2) + 8;
+    },
     masks: () => labels.map((l) => l.getBoundingClientRect()),
     onBeat: (bass, bands) => {
       el.style.setProperty('--beat', bass.toFixed(3));
@@ -269,7 +275,7 @@ export function menuScreen(root: HTMLElement) {
   // particles soften where they cross the visualizer line so it stays clean
   ambience.setBand(() => {
     const pb = $(el, '.play-btn').getBoundingClientRect();
-    return { x: pb.left + pb.width / 2, y: pb.top + pb.height / 2, angle: (-7 * Math.PI) / 180 };
+    return { x: pb.left + pb.width / 2, y: pb.top + pb.height / 2, angle: 0 };
   });
 
   ambience.setOpenLeft(() => port.getBoundingClientRect().right - 40);

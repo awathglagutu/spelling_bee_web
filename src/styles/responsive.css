@@ -9,6 +9,16 @@
   }
 }
 
+/* Narrow laptop windows: the wide button row needs a little more room on the right */
+@media (max-width: 1040px) {
+  .menu-center {
+    left: 44%;
+  }
+  .play-cluster {
+    transform: scale(0.72);
+  }
+}
+
 /* Tablets / narrow windows */
 @media (max-width: 860px) {
   .menu-port {
@@ -25,6 +35,7 @@
   }
   .play-cluster {
     transform: scale(0.75);
+    translate: 0 -5vh; /* keep Difficulty clear of the character nameplate */
   }
   .char-tag {
     left: 20px;

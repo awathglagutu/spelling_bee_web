@@ -1,5 +1,6 @@
 import type { DifficultyId } from '../data/difficulties';
 import { normalizeRecord, type PracticeData } from '../game/practice';
+import { DEFAULT_FILTERS, type RoomFilters } from '../net/room';
 
 /** Everything that's remembered between visits (saved in the browser). */
 
@@ -70,6 +71,8 @@ export interface Profile {
   stats: Stats;
   /** Saved practice setups (see game/practice.ts). */
   practice: PracticeData;
+  /** Multiplayer choices remembered between visits: whether new rooms are public, and the Browse filters. */
+  mp: { isPublic: boolean; filters: RoomFilters };
 }
 
 const KEY = 'spellingbee.profile.v1';
@@ -118,6 +121,7 @@ const defaults: Profile = {
   settings: DEFAULT_SETTINGS,
   stats: DEFAULT_STATS,
   practice: { records: [] },
+  mp: { isPublic: true, filters: DEFAULT_FILTERS },
 };
 
 function load(): Profile {
@@ -136,6 +140,7 @@ function load(): Profile {
         },
         stats: { ...DEFAULT_STATS, ...(p.stats ?? {}) },
         practice: { records: Array.isArray(p.practice?.records) ? p.practice.records.map(normalizeRecord) : [] },
+        mp: { ...defaults.mp, ...(p.mp ?? {}), filters: { ...DEFAULT_FILTERS, ...(p.mp?.filters ?? {}) } },
       };
     }
   } catch {

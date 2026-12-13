@@ -12,6 +12,7 @@ import { menuScreen } from './screens/menu';
 import { charactersScreen } from './screens/characters';
 import { gameScreen } from './screens/game';
 import { practiceScreen } from './screens/practice';
+import { roomsScreen } from './screens/rooms';
 import { ambience } from './ui/ambience';
 import { initDevice } from './ui/device';
 
@@ -23,6 +24,7 @@ register('menu', menuScreen);
 register('characters', charactersScreen);
 register('game', gameScreen);
 register('practice', practiceScreen);
+register('rooms', roomsScreen);
 
 // Background art and ambience follow the selected character
 const bgArt = document.querySelector<HTMLElement>('#bg .bg-art')!;

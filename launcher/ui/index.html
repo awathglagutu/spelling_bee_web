@@ -105,6 +105,20 @@
               <span><b>Share online</b><small>Get a public link through a Cloudflare tunnel</small></span>
               <button class="switch js-toggle" data-k="share" role="switch"></button>
             </label>
+            <div class="link-opt js-link-opt">
+              <div class="seg seg--2 js-link" role="radiogroup" aria-label="Online link">
+                <button data-v="quick" title="A new trycloudflare.com link every time you start"><span>Temporary link</span></button><button data-v="domain" title="Your own domain, through your Cloudflare tunnel"><span>My domain</span></button>
+              </div>
+              <form class="domain js-domain" autocomplete="off">
+                <label class="field"><small>Domain</small><input class="js-d-host" name="host" placeholder="example.com" spellcheck="false" /></label>
+                <label class="field field--port"><small>Local port</small><input class="js-d-port" name="port" inputmode="numeric" placeholder="5173" /></label>
+                <label class="field field--wide"
+                  ><small>Tunnel token <button type="button" class="field-x js-d-clear" hidden>Remove</button></small
+                  ><input class="js-d-token" name="token" type="password" placeholder="Paste it from Cloudflare" spellcheck="false"
+                /></label>
+                <p class="card-note js-domain-note"></p>
+              </form>
+            </div>
             <label class="toggle-row">
               <span><b>Start when the launcher opens</b><small>Skip pressing Start</small></span>
               <button class="switch js-toggle" data-k="autoStart" role="switch"></button>
