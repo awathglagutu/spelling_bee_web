@@ -2078,14 +2078,6 @@
   height: 12px;
   background: var(--tier-c);
 }
-.pc-rules-btn {
-  justify-self: start;
-  margin: 10px 6px 0;
-  color: var(--muted);
-}
-.pc-rules-btn:hover {
-  color: var(--text);
-}
 
 /* hand-picked word chips, each with a small × to drop it */
 .pc-words .pc-word {
