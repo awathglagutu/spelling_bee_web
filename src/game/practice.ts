@@ -10,8 +10,8 @@ import type { EffectId } from './abilities';
  * profile (store.ts → practice.records) and are edited in place on the Practice
  * screen; every change is saved straight away.
  *
- * v1 draws words by rules (word lists + length range). A hand-picked word
- * browser can come later: `PracticeConfig.words` is reserved for it.
+ * Words are drawn by rules (word lists + length range), or picked by hand in the word
+ * picker (screens/panels/words.ts): `PracticeConfig.words` holds the picks.
  */
 
 export type TimerMode = 'off' | 'fixed' | 'formula';
@@ -72,8 +72,10 @@ export interface PracticeConfig {
   /** Lives when onMiss = 'lives'. */
   lives: number;
   ability: PracticeAbility;
-  /** Reserved for the word browser (hand-picked words). Empty = draw by rules. */
+  /** Hand-picked words. Empty = draw by rules. */
   words: string[];
+  /** Hand-picked words set aside while the record draws by rules, so switching back finds them again. */
+  kept: string[];
 }
 
 export interface PracticeResult {
@@ -141,6 +143,7 @@ export function defaultConfig(tier: DifficultyId = 'norm'): PracticeConfig {
     lives: 3,
     ability: { ...DEFAULT_ABILITY },
     words: [],
+    kept: [],
   };
 }
 
@@ -153,6 +156,7 @@ export function normalizeConfig(c: Partial<PracticeConfig> | undefined): Practic
   out.minLen = clamp(Math.round(out.minLen), MIN_LETTERS, MAX_LETTERS);
   out.maxLen = clamp(Math.round(out.maxLen), out.minLen, MAX_LETTERS);
   out.words = Array.isArray(out.words) ? out.words : [];
+  out.kept = Array.isArray(out.kept) ? out.kept : [];
   return out;
 }
 
@@ -197,6 +201,25 @@ const handPicked = (c: PracticeConfig) => {
   for (const t of TIER_IDS) for (const w of TIERS[t]) if (want.has(w.word) && !w.charg) (want.delete(w.word), out.push(w));
   return out;
 };
+
+/** Draw by rules (word lists + length). Hand-picked words are set aside, not lost. */
+export function drawByRules(c: PracticeConfig) {
+  if (c.words.length) c.kept = c.words;
+  c.words = [];
+  if (c.batch < 0) c.batch = 20; // "each once" only makes sense for hand-picked words
+}
+
+/** Use these hand-picked words. None = back to drawing by rules. */
+export function pickWords(c: PracticeConfig, words: string[]) {
+  if (words.length) {
+    if (!c.words.length) c.batch = -1;
+    c.words = words;
+  } else {
+    c.words = [];
+    drawByRules(c);
+  }
+  c.kept = [];
+}
 
 /** Words the run draws from: the hand-picked ones, or those matching the rules (word lists + length). */
 export function poolWords(c: PracticeConfig) {

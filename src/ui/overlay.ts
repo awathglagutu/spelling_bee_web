@@ -12,6 +12,9 @@ interface OverlayOptions {
   dismissable?: boolean;
   /** Show a dimmed backdrop. Default true. */
   backdrop?: boolean;
+  /** Runs as soon as it starts closing, however it's closed (button, backdrop or Esc). */
+  onClosing?: () => void;
+  /** Runs once it's gone (after the exit animation). */
   onClose?: () => void;
 }
 
@@ -40,6 +43,7 @@ export function openOverlay(content: HTMLElement, opts: OverlayOptions = {}): Ov
       closed = true;
       const i = stack.indexOf(handle);
       if (i >= 0) stack.splice(i, 1);
+      opts.onClosing?.();
       wrap.classList.remove('is-open');
       wrap.classList.add('is-closing');
       if (!reducedMotion()) await sleep(320);

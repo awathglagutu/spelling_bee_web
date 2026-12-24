@@ -12,17 +12,20 @@ import { ambience } from '../ui/ambience';
 import { music } from '../audio/music';
 import { sfx } from '../audio/sfx';
 import { keyLabel } from './panels/settings';
+import { openWordPicker } from './panels/words';
 import type { EffectId } from '../game/abilities';
 import {
   MAX_LETTERS,
   MIN_LETTERS,
   autoName,
   defaultConfig,
+  drawByRules,
   estimateLevel,
   estimateMinutes,
   lengthHistogram,
   metaLine,
   newId,
+  pickWords,
   poolWords,
   secondsFor,
   tierOfWord,
@@ -59,6 +62,8 @@ const fmtDate = (t: number, time = false) => {
   return `${d.getFullYear()}/${p(d.getMonth() + 1)}/${p(d.getDate())}${time ? `  ${p(d.getHours())}:${p(d.getMinutes())}` : ''}`;
 };
 const num = (n: number) => String(Math.round(n * 100) / 100);
+/** Hand-picked words listed in the record's window; the rest are a tap away in the word picker. */
+const CHIPS_SHOWN = 24;
 
 /** What each ability becomes in practice, and its own settings. */
 const ABILITY_TEXT: Record<EffectId, { title: string; desc: string }> = {
@@ -483,6 +488,33 @@ export function practiceScreen(root: HTMLElement) {
     }
   };
 
+  /** Where the words come from: rules (lists + length), or the player's own picks. */
+  const sourceRow = (c: PracticeConfig) => {
+    const mine = c.words.length || c.kept.length;
+    return row(
+      'Choose words',
+      '',
+      `<div class="seg pc-seg" data-source><button class="seg-opt ${c.words.length ? '' : 'is-on'}" data-v="rules" data-sfx>By rules</button><button class="seg-opt ${c.words.length ? 'is-on' : ''}" data-v="mine" data-sfx>${mine ? `My words · ${mine}` : 'Pick words…'}</button></div>`,
+    );
+  };
+
+  const myWordsRow = (c: PracticeConfig) => {
+    const words = poolWords(c);
+    const more = words.length - CHIPS_SHOWN;
+    return row(
+      'My words',
+      `<b>${words.length}</b> ${words.length === 1 ? 'word' : 'words'} · × drops one`,
+      `<div class="pc-words">${words
+        .slice(0, CHIPS_SHOWN)
+        .map(
+          (w) =>
+            `<span class="pc-word tier-${tierOfWord(w)}" data-word="${esc(w.word)}"><i></i><b>${esc(w.word)}</b><button class="pc-word-x" data-unpick="${esc(w.word)}" aria-label="Remove ${esc(w.word)}" title="Remove" data-sfx>${icons.x}</button></span>`,
+        )
+        .join('')}${more > 0 ? `<button class="pc-more" data-pick data-sfx>+${more} more</button>` : ''}</div><button class="btn pc-pick" data-pick data-sfx>${icons.edit} Add or change words</button>`,
+      'set-row--stack',
+    );
+  };
+
   const renderBody = (r: PracticeRecord, animate = false) => {
     const c = r.config;
     const keep = body.scrollTop;
@@ -493,19 +525,10 @@ export function practiceScreen(root: HTMLElement) {
       ${race ? `<p class="pc-race-note">${icons.bolt}<span>Typing race uses its own paragraph and eraser, so Words, Timer and Assists are set aside. Its options are in <b>04 Ability</b>.</span></p>` : ''}
       <section class="set-group pc-group ${race ? 'is-aside' : ''}">
         <h3><b>01</b> Words</h3>
+        ${sourceRow(c)}
         ${
           c.words.length
-            ? row(
-                'Hand-picked words',
-                `${poolWords(c).length} ${poolWords(c).length === 1 ? 'word' : 'words'} from a run you played · × drops one`,
-                `<div class="pc-words">${poolWords(c)
-                  .map(
-                    (w) =>
-                      `<span class="pc-word tier-${tierOfWord(w)}" data-word="${esc(w.word)}"><i></i><b>${esc(w.word)}</b><button class="pc-word-x" data-unpick="${esc(w.word)}" aria-label="Remove ${esc(w.word)}" title="Remove" data-sfx>${icons.x}</button></span>`,
-                  )
-                  .join('')}</div><button class="link-btn pc-rules-btn" data-rules data-sfx>${icons.sliders} Draw by rules instead</button>`,
-                'set-row--stack',
-              )
+            ? myWordsRow(c)
             : row('Word lists', `<span class="js-pool">${poolText(c)}</span>`, tierChips(c), 'set-row--stack') +
               row('Word length', `<span class="js-len-text">${lengthText(c)}</span>`, lengthBlock(c), 'set-row--stack')
         }
@@ -661,6 +684,21 @@ export function practiceScreen(root: HTMLElement) {
     if (rebuild) renderBody(r);
   };
 
+  /** The word picker, for the open record. Its picks are saved once, when it closes. */
+  const pick = () => {
+    const r = byId(openId);
+    if (!r) return;
+    const had = r.config.words;
+    openWordPicker({
+      picked: had,
+      onDone: (words) => {
+        if (words.length === had.length && words.every((w) => had.includes(w))) return;
+        edit((c) => pickWords(c, words));
+        note(words.length ? `This record now uses your ${words.length === 1 ? 'word' : `${words.length} words`}.` : 'No words picked, so this record draws by rules.');
+      },
+    });
+  };
+
   body.addEventListener('click', (e) => {
     const t = e.target as Element;
     const r = byId(openId);
@@ -672,7 +710,7 @@ export function practiceScreen(root: HTMLElement) {
       if (r.config.words.length <= 1) {
         sfx.deny();
         shake(unpick.closest('.pc-word')!);
-        note('Keep at least one word, or draw by rules instead.');
+        note('Keep at least one word, or switch to By rules.');
         return;
       }
       sfx.back();
@@ -691,13 +729,22 @@ export function practiceScreen(root: HTMLElement) {
       } else apply();
       return;
     }
-    if (t.closest('[data-rules]')) {
+    if (t.closest('[data-pick]')) {
+      pick();
+      return;
+    }
+    const source = t.closest<HTMLElement>('[data-source] [data-v]');
+    if (source) {
+      const mine = source.dataset.v === 'mine';
+      const kept = r.config.kept;
+      if (mine === !!r.config.words.length) return;
+      if (mine && !kept.length) {
+        pick();
+        return;
+      }
       sfx.click();
-      edit((c) => {
-        c.words = [];
-        if (c.batch < 0) c.batch = 20;
-      });
-      note('Now drawing words by rules: pick word lists and a length.');
+      edit((c) => (mine ? pickWords(c, kept) : drawByRules(c)));
+      note(mine ? `Back to your ${kept.length === 1 ? 'word' : `${kept.length} words`}.` : 'Now drawing words by rules. Your own words are kept for later.');
       return;
     }
     const tier = t.closest<HTMLElement>('[data-tier]');

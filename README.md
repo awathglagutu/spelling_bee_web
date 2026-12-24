@@ -150,7 +150,7 @@ src/
     game.ts               lobby + match + win/lose
     practice.ts           practice records + configuration window
     rooms.ts              Browse rooms (Multiplayer → Join): public room list, filters, Join quickly
-    panels/               difficulty, settings (name), multiplayer host/join
+    panels/               difficulty, settings (name), multiplayer host/join, word picker (words.ts)
   audio/
     music.ts              per-character menu music (crossfades)
     presets.ts            generated placeholder tunes
@@ -160,6 +160,7 @@ src/
   net/protocol.ts         the match messages between host and players
   game/bot.ts             placeholder opponents
   game/practice.ts        practice records: settings, defaults, names, estimated level
+  game/word-search.ts     finding words: search, filters, reading a pasted list
   ui/                     overlays, icons, character art (art.ts), placeholder portraits,
                           ambience.ts (particles, light, god rays, bursts), orbit.ts (ring around Play)
   studio/                 the character studio page (dev only)
@@ -270,12 +271,21 @@ to the next list every few rounds, starting from the difficulty you picked. The 
 
 **Practice** (main menu, or `P`) is for drilling words without a match. A *record* is one saved setup:
 
-- **Words**: which word lists (any mix of EZ to MAST), a word length range (the chart shows how many words have each length),
-  words per run, order, and whether missed words come back later in the run.
+- **Words**: *By rules* draws from word lists (any mix of EZ to MAST) within a word length range (the chart shows how many
+  words have each length); *My words* uses exactly the words you pick (see below). Then words per run, order, and whether
+  missed words come back later in the run.
 - **Timer**: off, a fixed number of seconds, or base + seconds per letter (copy any difficulty's timer), optionally speeding up.
 - **Assists**: hints, replays, showing the answer after a miss, and what a miss does (keep going, lives, sudden death).
 - **Ability**: off by default. Each character's ability has a practice version: Miku's typing race (pick its word list and
   eraser speed), Nene's guided letters (Enter on a word you're stuck on shows its letters faintly, to type over), Sakuya's time freeze, Mahiru's letter reveal, Akame's edge drill.
+
+**Picking words** (*Pick words…*, or *Add or change words*) opens every word in the lists. Search by spelling or meaning
+(`Enter` adds the best match, ready for the next one), narrow it by list and length, tap words to add or drop them, or add
+everything shown at once. *Paste a list* takes words from anywhere: one per line, or separated by commas or spaces; it
+ignores numbering and "word - meaning" notes, accepts British and American spellings, and says which words aren't in the
+game's lists (only those can be practiced). Picks are saved when the window closes. Switching to *By rules* sets them
+aside (`kept`) rather than losing them. The window is `src/screens/panels/words.ts`; searching and reading pasted lists
+are in `src/game/word-search.ts`.
 
 Records save as you change them and are kept in the browser with the rest of the profile (`practice.records`).
 *Reset* undoes the changes made since the record was opened. The level shown on each record is an estimate on the same
@@ -287,8 +297,7 @@ reserved for a picture of its own.
 name, the word count, accuracy, lives, and a track with one marker per word (white = spelled, red = missed, outlined = a
 missed word coming back; finished words stand as tall as they are long). `Esc` ends the run early. The results show the
 missed words (and any spelled with guided letters), and **Drill these** makes a new record with just those words (`words`
-on its settings, played "each once"); in its window each word has an × to drop it, and *Draw by rules instead* turns it
-back into a normal record.
+on its settings, played "each once"), which you can then add to or trim like any hand-picked list.
 Practice words count toward your level and word totals, but set no best score, add nothing to match history and unlock
 no match achievements. Each record keeps its last and best result. The run itself is in `src/screens/game.ts`
 (mode `practice`); words are dealt by `PracticeDeck` in `src/game/practice.ts`.
